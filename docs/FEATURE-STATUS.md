@@ -1,5 +1,5 @@
 # Status – preliminär 0.25.1
-Grön = bekräftat användbart, gul = finns/rapporterat men ej fullt verifierat, röd = saknas eller otillräckligt. Ingen ny kodinspektion i detta pass.
+Grön = bekräftat användbart, gul = finns/rapporterat men ej fullt verifierat, röd = saknas eller otillräckligt. Pass 0003 har verifierat källsnapshot och kört Lua/mock samt desktop unit/HTTP; ingen ny spelverifiering.
 
 | System | Status | Underlag |
 |---|---|---|
@@ -21,3 +21,6 @@ Grön = bekräftat användbart, gul = finns/rapporterat men ej fullt verifierat,
 | Hustomten, GPT, overlay | Uppskjutet | Ej denna fas |
 
 Äldre 0.24.0-rapport beskrev 96 PASS-rader, Python desktop-prototyp, Umbral Market, 29 dagars observerade ask-candles, community forever-db, valfri Blizzard OAuth och lokal folder-updater. Detta är historik, inte bevis på 0.25.1:s implementation. Kontrollera aktuellt repo. Tidigare scannerplan: fullscan 1/15 min, browse oftare, SearchForItemKeys upp till 100, SendSearchQuery för orderbook; verifiera server/API-begränsningar innan användning.
+
+## Kodbaslinje – pass 0003
+96 PASS-rader i befintliga Lua 5.1-tester och 12 Python-unit-tester plus HTTP-smoke godkända. Ny reproduktion visar att Markets fortfarande är röd trots godkända tester (MKT-007 och MKT-001–003). Planner och Training förblir gul/röd (PROF-005, TRN-003). Desktop gul (DESK-002–004); UI/Windows/Go och externa data behöver separat verifikation. Se [granskningsrapport](../.hugin/history/0003-2026-12-21/HANDOVER.md).

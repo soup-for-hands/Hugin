@@ -1,5 +1,5 @@
 # Issue-register – öppna från speltest och diskussion
-Alla nedan behöver kodverifiering. P0 = blockerar tillit/spelbarhet, P1 = hög, P2 = polish. Prioritering föreslagen av AI.
+Status: pass 0003 har triagerat registret mot 0.25.1; se detaljrapporten för vad som är reproducerat respektive återstår. Tidigare speltestrader bevaras. P0 = blockerar tillit/spelbarhet, P1 = hög, P2 = polish. Prioritering föreslagen av AI.
 
 | ID | Prioritet | Observation / önskat resultat |
 |---|---|---|
@@ -27,5 +27,15 @@ Alla nedan behöver kodverifiering. P0 = blockerar tillit/spelbarhet, P1 = hög,
 | DATA-001 | P1 | Katalogens täckning och uppdatering, Forever-specifika regler, proveniens och stale data måste verifieras. |
 | DESK-001 | P1 | Auto-sync, desktopuppdatering, versionskompatibilitet, offline, rollback och databevarande behöver verifieras. |
 | PERF-001 | P1 | Mät CPU/RAM, timers, event handlers, cache och scanning. |
+
+| MKT-007 | P0 | Reproducerat: Small trial kan föreslå relist ovanför hundratals kvarvarande billiga enheter. |
+| PROF-005 | P1 | Reproducerat: Cash-route utesluter fullt ägda men oprissatta material. |
+| TRN-003 | P1 | Reproducerat: äldre olärda trainer spells (>4 levels) ignoreras i training tip och budget. |
+| DESK-002 | P1 | Reproducerat: staging av existerande version kan misslyckas igen (Linux); testa Windows och återhämtning. |
+| DESK-003 | P1 | Reproducerat: äldre tidsstämplad snapshot kan ersätta nyare; hantera session/karaktärsbyte. |
+| DESK-004 | P2 | Kodverifierat: Unicode-digit kan ge int-konverteringsfel i view-endpoint; HTTP-regression saknas. |
+| QA-001 | P1 | Enda workflow är versionstyrd release; separat CI för vanliga commits/PR behövs. |
+
+Kodtriage, konkreta filer/rader och testresultat: [Pass 0003](../.hugin/history/0003-2026-12-21/HANDOVER.md). MKT-001–003 har reproducerad mekanism i syntetiska data; MKT-004/PROF-001 kräver fortfarande exakt spelrepro. Ingen issue är stängd.
 
 Bildkopplingar finns i ../.hugin/history/0001-2026-12-21/references/INDEX.md. Exakta marknadsvärden ovan är från tidigare speltestdiskussion, inte ny OCR eller kodinspektion. 22 Pound Lobster nämndes i tidigare AI-utkast men saknar här verifierat användarunderlag; behandla endast som kandidat för kontroll.
