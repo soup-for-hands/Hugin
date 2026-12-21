@@ -24,8 +24,8 @@ with tempfile.TemporaryDirectory() as d:
             page.get_by_role("button",name="Copper Ore").click()
             page.wait_for_selector("#chart rect");assert "Copper Ore" in page.inner_text("#detail")
             assert "Earlier daily reference data" in page.inner_text("#refs")
-            page.select_option("#viewMode","deals");page.wait_for_function("document.querySelector('#offers').textContent.includes('50%')")
-            page.fill("#search","nonexistent");page.wait_for_function("document.querySelector('#offers').children.length===0")
+            page.select_option("#viewMode","deals");page.locator("#offers").filter(has_text="50%").wait_for(timeout=5000)
+            page.fill("#search","nonexistent");page.locator("#offers tr").wait_for(state="detached",timeout=5000)
             page.fill("#search","Copper");page.get_by_role("button",name="Copper Ore").wait_for()
             page.screenshot(path="/tmp/forge024-desktop-test.png")
             assert not errors,errors

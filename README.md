@@ -2,14 +2,18 @@
 
 Hugin hjälper dig att välja utrustning, planera yrken och följa priser på auktionshuset i World of Warcraft Forever.
 
-**Version 0.24.0 · Friends Alpha**  
+**Version 0.25.0 · Friends Alpha**  
 Den här versionen heter fortfarande FORGE i spelet. Behåll mappnamnet, filnamnen och dina sparade inställningar.
 
-## Kom igång
+## Speltest med Hugin.exe
+
+Hämta Windows-paketet under [Releases](https://github.com/soup-for-hands/Hugin/releases/latest). Följ [startguiden](packaging/START.txt). Kör `/fg sync auto` i spelet utanför strid. Du kan nu söka efter en vara direkt från väskan i marknadsvyn.
+
+## Installera enbart addonet manuellt
 
 1. Stäng WoW. Om du redan har FORGE, ta en säkerhetskopia utanför AddOns och behåll WTF-mappen.
 2. Kopiera mappen [FORGE](FORGE) till `_forever_/Interface/AddOns/`. Kontrollera att filen ligger direkt i `AddOns/FORGE/FORGE.toc`.
-3. Starta spelet och skriv `/fg check`. Versionsnumret ska vara 0.24.0.
+3. Starta spelet och skriv `/fg check`. Versionsnumret ska vara 0.25.0.
 
 | Kommando | Funktion |
 | --- | --- |
@@ -22,9 +26,9 @@ Skannern är experimentell. Kontrollera pris och antal i auktionshuset innan du 
 
 ## Valfria delar
 
-- [Desktop](Desktop/README.md) visar marknadsdata i webbläsaren. Kräver Python 3.10 eller senare.
-- [Bridge](FORGE/docs/BRIDGE.md) synkar karaktärsdata. För att bygga Windows-programmet med Go 1.25.5, kör `go build -trimpath -o FORGE-Bridge.exe .` i mappen Bridge. Den färdigbyggda filen finns i den ursprungliga alfazippen.
-- [Datakällor](FORGE/docs/DATA-0.24.0.md) beskriver hur du lägger till fler uppgifter om bland annat recept, fiender och uppdrag.
+- [Hugin Desktop](Desktop/README.md) innehåller både karaktärssynk och marknadsarkiv. Windows-paketet inkluderar Python och GitHub CLI. Den tidigare Go-versionen under Bridge sparas som referens.
+- [Byggskriptet](packaging/build.py) körs från projektroten med Python 3.12 och Zig 0.13.0. En ändring i `packaging/VERSION` på main startar publiceringen.
+- [Datakällor](FORGE/docs/DATA-0.25.0.md) beskriver hur du lägger till fler uppgifter om bland annat recept, fiender och uppdrag.
 
 ## Testa och rapportera
 

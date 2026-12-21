@@ -36,7 +36,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 STRICT = urllib.request.build_opener(NoRedirect())
 def http_json(url, *, headers=None, data=None, limit=MAX_RESPONSE):
     req = urllib.request.Request(url, data=data, headers={
-        "User-Agent": "FORGE-Desktop/0.24.0 (private WoW market research)",
+        "User-Agent": "FORGE-Desktop/0.25.0 (private WoW market research)",
         "Accept": "application/json", **(headers or {})})
     with STRICT.open(req, timeout=60) as res:
         body = res.read(limit + 1)
@@ -291,7 +291,7 @@ def refresh_knowledge(path):
         previous=db.execute("SELECT v FROM meta WHERE k='community_digest'").fetchone()
         if previous and previous[0]==expected:return db.execute("SELECT count(*) FROM knowledge").fetchone()[0]
     # Public download; no secrets or character data. GitHub redirects to release CDN.
-    req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.24.0"})
+    req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.25.0"})
     tmp=path.parent/("community-"+secrets.token_hex(8)+".gz")
     try:
         with urllib.request.urlopen(req,timeout=90) as r,tmp.open("xb") as f:
@@ -397,7 +397,7 @@ class Collector:
             except Exception as e:self.status=f"{type(e).__name__} · retaining cached data; will retry"
             time.sleep(delay)
 
-def serve(path,collector,open_browser=True):
+def serve(path,collector,open_browser=True,state=None):
     token=secrets.token_urlsafe(24)
     prefix="/"+token+"/"
     html=(HERE/"index.html").read_bytes()
@@ -408,6 +408,9 @@ def serve(path,collector,open_browser=True):
                 self.send_error(404);return
             u=urllib.parse.urlsplit(self.path)
             if u.path==prefix: body=html;ctype="text/html; charset=utf-8"
+            elif u.path==prefix+"state" and self.headers.get("X-Forge-Panel")=="1":
+                body=json.dumps(state or {"log":"Launch Hugin.exe to enable sync"}).encode()
+                ctype="application/json"
             elif u.path==prefix+"view" and self.headers.get("X-Forge-Panel")=="1":
                 p=urllib.parse.parse_qs(u.query)
                 q=p.get("q",[""])[0][:100]
@@ -436,7 +439,7 @@ def serve(path,collector,open_browser=True):
     except KeyboardInterrupt:pass
     finally:server.server_close()
 
-def main():
+def main(state=None,argv=None):
     p=argparse.ArgumentParser()
     p.add_argument("--provider",choices=["offline","umbral","blizzard"],default="offline")
     p.add_argument("--region",choices=["eu","us"],default="eu")
@@ -449,7 +452,7 @@ def main():
     p.add_argument("--refresh-community",action="store_true")
     p.add_argument("--auto-community",action="store_true",help="Check community release every 12 hours")
     p.add_argument("--no-browser",action="store_true")
-    a=p.parse_args();init(a.database)
+    a=p.parse_args(argv);init(a.database)
     if a.import_community or a.refresh_community:
         n=import_knowledge(a.database,a.import_community) if a.import_community else refresh_knowledge(a.database)
         print(f"Imported {n:,} community reference records.")
@@ -478,5 +481,5 @@ def main():
             except sqlite3.Error:pass
             time.sleep(3600)
     threading.Thread(target=maintenance,daemon=True).start()
-    serve(a.database,Collector(a.database,fetch),not a.no_browser)
+    serve(a.database,Collector(a.database,fetch),not a.no_browser,state)
 if __name__=="__main__":main()

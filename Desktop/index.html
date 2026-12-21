@@ -1,9 +1,18 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FORGE · Market Lab</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hugin · Companion</title>
 <style>
 *{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#101411;color:#e5e8e2;font:14px/1.5 system-ui,sans-serif}main{max-width:1300px;padding:24px;margin:auto}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #303a31;padding-bottom:18px;gap:14px;flex-wrap:wrap}strong{font:700 25px Georgia,serif;letter-spacing:5px;color:#edc47a}h1{font-size:25px;margin:12px 0 0;font-weight:600}h2{font-size:16px;margin:0 0 10px;font-weight:600}small,.muted{color:#a5b1a7}a{color:#eac67e}button,input,select{font:inherit;border:1px solid #3c493f;background:#182019;color:#e5e8e2;border-radius:4px;padding:8px 12px}button{cursor:pointer}button:hover,button:focus-visible{border-color:#eac67e}input{width:100%;margin:16px 0;max-width:700px}.filters{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.filters input{width:100px;margin:0}.filters label{color:#a5b1a7}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}.box,.stats>div{border:1px solid #334036;background:#151e18;border-radius:6px;padding:18px}.metric{font-size:21px;font-weight:600;font-variant-numeric:tabular-nums}.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}.box{min-width:0}.scroll{overflow:auto;max-height:520px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid #2d382e;padding:9px 5px;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{position:sticky;top:0;background:#151e18;color:#b9c4ba;font-weight:500}td button{padding:3px 6px;background:none;border-color:transparent;text-align:left}.selected{background:#263426}.good{color:#9ed2ab}.warn{color:#edbd80}.chart{width:100%;height:auto;min-height:180px;display:block;margin:10px 0}.knowledge{margin-top:16px}.krow{display:flex;gap:10px;justify-content:space-between;padding:8px 0;border-bottom:1px solid #303a31;align-items:center}details{margin-top:5px;width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:#c1cbbf}footer{margin-top:18px;color:#a6b0a7;font-size:12px}@media(max-width:850px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr}}
-</style></head>
-<body><main><header><strong>FORGE</strong><span>MARKETS / KNOWLEDGE</span><small id="status">Connecting…</small></header>
+.syncbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0;color:#edc47a}.syncbar h2{margin:auto 0}summary{cursor:pointer}#player button{margin:3px}button:disabled{opacity:.5;cursor:default}#player .scroll{max-height:180px}#skills{margin-top:5px}#player [hidden]{display:none}</style></head>
+<body><main><header><strong>HUGIN</strong><span>CHARACTER / MARKETS</span><small id="status">Connecting…</small></header>
+<div class="syncbar"><span id="sync">Checking game log…</span><span id="updates"></span></div>
+<section class="box" id="player">
+<div class="syncbar"><h2 id="hero">Character sync</h2><button id="copy" hidden>Copy snapshot</button></div>
+<div id="zone" class="muted">Outside combat, type /fg sync auto in WoW. Use /fg sync push for a fresh snapshot.</div>
+<div id="character" hidden>
+<div class="stats"><div><small>Wallet</small><div class="metric" id="gold"></div></div><div><small>Experience</small><div class="metric" id="xp"></div></div><div><small>Professions</small><div id="skills"></div></div></div>
+<div class="grid"><details open><summary>Inventory · click an item to look up its price</summary><input id="filterBag" placeholder="Filter by item or ID"><div class="scroll" id="bags"></div></details><details><summary>Equipment</summary><div id="gear" class="scroll"></div></details></div>
+<p class="muted" id="scope"></p><button id="funds">Use available gold for deals</button>
+</div></section>
 <h1>Market overview</h1><p class="muted">Local archive · asking prices, not executed sales. Refreshes while the collector is running.</p>
 <div class="stats"><div><small>Market / provider</small><div class="metric" id="market">—</div></div><div><small>Latest accepted snapshot</small><div class="metric" id="stamp">—</div></div><div><small>Unambiguous priced items</small><div class="metric" id="count">—</div></div></div>
 <input id="search" placeholder="Search any item, NPC, quest or recipe by name or ID" maxlength="100" autocomplete="off">
@@ -56,4 +65,43 @@ async function load(){
  finally{if(id===serial){clearTimeout(timer);timer=setTimeout(load,15000)}}
 }
 el('search').oninput=()=>{clearTimeout(timer);serial++;timer=setTimeout(load,200)};el('viewMode').onchange=load;el('budget').onchange=load;load()
+let snapshot,signature
+const slots=['','Head','Neck','Shoulders','Shirt','Chest','Waist','Legs','Feet','Wrists','Hands','Ring 1','Ring 2','Trinket 1','Trinket 2','Back','Main hand','Off hand','Ranged','Tabard']
+function inventory(id){
+ const box=el(id),rows=snapshot?.[id],q=id==='bags'?el('filterBag').value.toLowerCase():''
+ box.replaceChildren()
+ for(const a of rows||[]){
+  if(!(a.name+' '+a.id).toLowerCase().includes(q))continue
+  const b=document.createElement('button')
+  b.textContent=id==='bags'?a.name+' × '+a.count:(slots[a.slot]||a.slot)+' · '+a.name
+  b.onclick=()=>{el('search').value=a.id;selected=a.id;selectedName=a.name;load();el('search').scrollIntoView({block:'center'})}
+  box.append(b)
+ }
+ if(!box.children.length)box.textContent=rows?(q?'No matches':'Empty'):'Unavailable'
+}
+el('filterBag').oninput=()=>inventory('bags')
+el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(snapshot));set('copy','Copied')}catch{set('copy','Clipboard blocked')}setTimeout(()=>set('copy','Copy snapshot'),1600)}
+el('funds').onclick=()=>{el('budget').value=Math.floor(Math.max(0,snapshot.money-(snapshot.market?.reserve||0))/100)/100;el('search').value='';el('viewMode').value='deals';load()}
+async function sync(){
+ try{
+  const r=await fetch('state',{headers:{'X-Forge-Panel':'1'}}),d=await r.json(),x=d.character
+  const age=x?Math.max(0,Math.floor(Date.now()/1000)-x.stamp):0
+  set('updates',d.update||'')
+  set('sync',x?'Last snapshot · '+(age<60?age+'s ago':new Date(x.stamp*1000).toLocaleString()):d.log)
+  const m=x?.market,match=m?.status==='Match'&&m.region==='EU'&&m.rules==='PvP'&&m.side==='Horde'&&el('market').textContent==='umbral:eu:113'
+  el('funds').disabled=!match||age>300||x.money-(m?.reserve||0)<100
+  set('scope',match?'EU PvP Horde · excludes reserved gold. Budget expires after five minutes.':'Check market scope · wallet link requires matching EU PvP Horde data.')
+  const key=JSON.stringify(x);if(key===signature)return
+  signature=key;snapshot=x
+  el('character').hidden=el('copy').hidden=!x
+  set('hero',x?x.name+' · Level '+x.level+' '+x.class:'Character sync')
+  set('zone',x?[x.zone,m?.region,m?.rules,m?.side].filter(Boolean).join(' · '):'Outside combat, type /fg sync auto in WoW. Use /fg sync push for a fresh snapshot.')
+  if(!x)return
+  set('gold',fmt(x.money));set('xp',x.xp+' / '+x.maxXP)
+  set('skills',x.skills?.map(a=>a.name+' '+a.rank+'/'+a.cap).join(' · ')||'—')
+  inventory('bags');inventory('gear')
+ }catch{set('sync','Local sync disconnected');el('funds').disabled=true}
+ finally{setTimeout(sync,1000)}
+}
+sync()
 </script></body></html>

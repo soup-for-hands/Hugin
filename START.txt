@@ -1,3 +1,5 @@
+HUGIN 0.25.0 – se packaging/START.txt för Windows-paketet. Äldre instruktioner följer.
+
 FORGE 0.24.0 • FRIENDS ALPHA — Nytt 21 december 2026
 
 1. Stäng WoW. Ta backup av gamla FORGE utanför AddOns och behåll WTF. Ersätt FORGE-mappen från denna ZIP. Starta WoW: /fg check ska visa 0.24.0. Allt fungerar som tidigare även utan extra data.

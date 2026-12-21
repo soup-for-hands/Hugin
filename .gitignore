@@ -7,3 +7,4 @@ __pycache__/
 .env.*
 WTF/
 *.sqlite3*
+dist/

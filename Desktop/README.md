@@ -1,4 +1,10 @@
-# Hugin Desktop 0.24.0
+# Hugin Desktop 0.25.0
+
+Windows-paketet startas med Hugin.exe. Se [startguiden](../packaging/START.txt). Den integrerade loggläsaren läser FORGE2-poster från General.log en gång i sekunden. Klick på en vara söker efter dess ID i det lokala arkivet. Kopplingen till plånboken kräver EU PvP Horde och en högst fem minuter gammal ögonblicksbild. Den äldre Go-appens separata beräkningar ingår inte i den gemensamma marknadsvyn.
+
+Den medföljande GitHub CLI läser den senaste publicerade releasen i soup-for-hands/Hugin vid start och varje timme. Endast nyare versionsnummer godtas. Uppdateringsfilen kontrolleras mot GitHubs SHA-256 innan den packas upp. Appkoden används vid omstart. Om WoW är öppet väntar addoninstallationen. Endast konton med åtkomst till repot får privata uppdateringar. Första installationen fungerar utan GitHub. Startprogrammet och medföljande verktyg kräver ett nytt komplett paket när de ändras.
+
+## Fristående verktyg för utveckling
 
 Den här valfria Windows-appen visar marknadsdata lokalt i webbläsaren. Installera Python 3.10 eller senare med startkommandot `py -3`. Inga extra paket behövs. Kör en insamlare per auktionshus och håll konsolfönstret öppet. Adressen innehåller en personlig åtkomstnyckel. Dela den aldrig och vidarebefordra ingen port.
 
@@ -26,7 +32,7 @@ Förslag på fynd bygger på minst fyra tidigare dagsreferenser och en regional 
 
 Appen håller marknader och källor åtskilda och utesluter tvetydiga varianter och dubbletter. Efter två timmar markeras gamla priser och förslagen slutar rangordnas. Appen rensar data äldre än 29 dagar under drift och vid start. Dela aldrig den privata databasen `Desktop/local/market.sqlite3` som ett marknads-API.
 
-Bridge sköter fortfarande karaktärsloggen. Desktop importerar ännu inte addonets marknadsbilder, skriver inga webbdata direkt till spelet och utför inga affärer eller simulerade knapptryck. Communitydata kan innehålla Classic-värden, luckor och avvikande receptkrav. Yrkesplaneraren räknar separat.
+Den integrerade loggläsaren sköter karaktärssynken. Desktop importerar ännu inte addonets marknadsbilder, skriver inga webbdata direkt till spelet och utför inga affärer eller simulerade knapptryck. Communitydata kan innehålla Classic-värden, luckor och avvikande receptkrav. Yrkesplaneraren räknar separat.
 
 ## Källor och villkor
 
