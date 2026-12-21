@@ -30,3 +30,6 @@ Overview-only karaktärsbanner, relevanta sidopaneler, grupperade Settings, mush
 
 ## Pass 0005 – listor och navigering, ej släppt
 Radscroll i sex vyer, kompaktare questfilter, marketgenvägar och tydligare prisgap/estimat. 98 PASS-rader i Lua/mock, men speltest kvar; Dungeons och UI fortsatt gula, marknadsintelligens fortsatt röd. [Pass 0005](../.hugin/history/0005-2026-12-21/HANDOVER.md).
+
+## Pass 0006 – visuell grund och density, ej släppt
+Classic/Slate i huvudfönster, Overview density med livepreview, separata Orc/Undead-bakgrunder, Hugin i header/About. Tema, density och branding delvis implementerade, gula tills speltest. [Pass 0006](../.hugin/history/0006-2026-12-21/HANDOVER.md).

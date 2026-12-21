@@ -4,3 +4,6 @@
 **AI-förslag (ej låsta):** sex huvudflikar, Gear kontra Upgrades, exakt Settings-kategorisering, palett, market-sektioner, guide-strategier, prioritering P0/P1/P2. Använd som utgångspunkt och validera.
 **Bortval/uppskjutet:** Compare Crafts och separat questloggläsning enligt tidigare projektstatus; Hustomten/GPT/overlay, publik release och gold/hour före core. Reserved Items som separat navigationsflik ifrågasatt; integrera snarare än duplicera.
 **Osäkerhet:** inga nya kodändringar eller verifierade tester. Befintlig AGENTS.md ej läst. Bildreferenser är inte automatiskt godkända assets. Tidigare rapporter kan innehålla inaktuella uppgifter.
+
+## Pass 0006 – förtydligande
+**Användarkrav:** Undercity ska endast tillhöra Undead-presentationen; inte erbjudas som allmänt tema. Rasspecifika bakgrunder ska vara olika; begränsa arbetet till Orc och Undead nu. **AI-beslut:** slopa det föreslagna generella Undercity-temat före commit, behåll två neutrala UI-teman och befintliga rasscener. Övriga raser får neutral header tills vidare.

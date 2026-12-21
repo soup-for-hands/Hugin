@@ -2,6 +2,33 @@ local _,F=...
 local names={"Default","Leveling","Adventurer","Merchant","Minimal","Custom"}
 local sizes={"Compact","Standard","Expanded"}
 local heights={70,112,162}
+-- Shared appearance roles for the main workspace and its dashboard.
+local palettes={
+ Classic={gold={.91,.73,.43},paper={.94,.91,.85},muted={.75,.73,.69},root={.067,.063,.056},body={.095,.087,.075},card={.13,.119,.10},side={.085,.078,.067},line={.34,.27,.17},button={.15,.137,.116},active={.24,.19,.12}},
+ Slate={gold={.89,.77,.53},paper={.92,.94,.96},muted={.70,.75,.80},root={.061,.075,.09},body={.082,.10,.12},card={.115,.137,.16},side={.071,.085,.103},line={.25,.32,.38},button={.13,.16,.19},active={.19,.25,.30}}
+}
+local themes={"Classic","Slate"}
+function F.uiTheme()
+ local o=F.db and F.db.options or {}
+ local name=palettes[o.theme] and o.theme or "Classic"
+ return palettes[name],name
+end
+function F.overviewDensity()
+ local o=F.db and F.db.options or {}
+ return o.density=="Compact" and "Compact" or o.density=="Expanded" and "Expanded" or "Standard"
+end
+local function nextChoice(list,current)
+ for i,v in ipairs(list) do if v==current then return list[i%#list+1] end end
+ return list[1]
+end
+function F.cycleTheme()
+ local _,name=F.uiTheme()
+ F.db.options.theme=nextChoice(themes,name)
+end
+function F.cycleDensity()
+ F.db.options.density=nextChoice(sizes,F.overviewDensity())
+end
+
 -- Each preset is copied on first use. Edits belong to the current character.
 local defs={
  Default={"Wealth1","Training2","Professions3","Advice1","Pinned3","Readiness2"},
@@ -42,16 +69,19 @@ function F.dashboard()
  if not d.profiles[d.profile] then d.profiles[d.profile]=defaults(d.profile) end
  return d,d.profiles[d.profile]
 end
-function F.arrange(rows,hidden)
+function F.arrange(rows,hidden,density)
+ density=density or F.overviewDensity()
+ local shift=density=="Compact" and -1 or density=="Expanded" and 1 or 0
  local pages={{}};local page,col,y=1,1,0
  for _,r in ipairs(rows) do
   if r.on and not (hidden and r.id=="Journal") then
-   local h=heights[r.size]
+   local size=math.max(1,math.min(3,r.size+shift))
+   local h=heights[size]
    if y+h>358 then
     col=col+1;y=0
     if col>2 then col=1;page=page+1;pages[page]={} end
    end
-   table.insert(pages[page],{r=r,x=(col-1)*426,y=y,h=h});y=y+h+6
+   table.insert(pages[page],{r=r,size=size,x=(col-1)*426,y=y,h=h});y=y+h+6
   end
  end
  return pages
@@ -172,7 +202,8 @@ function F.workspaceContext(page)
 end
 
 function F.createDashboard(root,ui)
- local gold,light,muted={.96,.77,.44},{.96,.93,.85},{.74,.72,.68}
+ local theme=F.uiTheme()
+ local gold,light,muted=theme.gold,theme.paper,theme.muted
  local frame=CreateFrame("Frame",nil,root)
  frame:SetPoint("TOPLEFT",root,"TOPLEFT",208,-66);frame:SetSize(842,558)
  local pools,counters={},{}
@@ -185,12 +216,15 @@ function F.createDashboard(root,ui)
  end
  local function line(x,y,w,h,s,color,size,align)
   local t=take("text",function() return ui.text(frame,0,0,100,"") end,x,y,w,h)
-  ui.font(t,size or 14);t:SetTextColor(unpack(color or light));t:SetJustifyH(align or "LEFT");t:SetText(s)
+  ui.font(t,size or 14);if t.SetWordWrap then t:SetWordWrap(true) end;t:SetTextColor(unpack(color or light));t:SetJustifyH(align or "LEFT");t:SetText(s)
   return t
  end
  local function rect(x,y,w,h,r,g,b,a)
   local t=take("rect",function() return frame:CreateTexture(nil,"BACKGROUND") end,x,y,w,h)
   if t.SetColorTexture then t:SetColorTexture(r,g,b,a or 1) end
+ end
+ local function surface(x,y,w,h,role,a)
+  local c=theme[role];rect(x,y,w,h,c[1],c[2],c[3],a)
  end
  local function art(x,y,w,h,path)
   local t=take("art",function() return frame:CreateTexture(nil,"ARTWORK") end,x,y,w,h)
@@ -202,8 +236,10 @@ function F.createDashboard(root,ui)
  local function btn(x,y,w,h,s,fn,on,plain)
   local b=take("button",function() return ui.button(frame,0,0,100,26,"") end,x,y,w,h)
   if b.hoverFill and b.hoverFill.SetAlpha then b.hoverFill:SetAlpha(1) end
+  if b.hoverFill and b.hoverFill.SetColorTexture then b.hoverFill:SetColorTexture(gold[1],gold[2],gold[3],.12) end
   ui.font(b.t,14);b.t:SetJustifyH("CENTER");b:RegisterForDrag();b.t:SetSize(w-14,h);b.t:SetText(s);b.t:SetTextColor(unpack(on and gold or light))
-  b:SetBackdropColor(on and .245 or .16,on and .18 or .143,on and .103 or .12,plain and 0 or .96)
+  local c=on and theme.active or theme.button
+  b:SetBackdropColor(c[1],c[2],c[3],plain and 0 or on and .96 or .44)
   b:SetBackdropBorderColor(0,0,0,0)
   b:SetScript("OnEnter",function(self) self.t:SetTextColor(unpack(gold)) end)
   b:SetScript("OnLeave",function(self) self.t:SetTextColor(unpack(on and gold or light)) end)
@@ -216,13 +252,14 @@ function F.createDashboard(root,ui)
  local function repaint() ui.refresh() end
  local function edit(v) editing=v;sheet=1;previewSheet=1;reset=false;drag=nil;repaint() end
  local function layout(d,rows)
-  line(15,1,480,36,"Customize Overview",light,23)
+  line(15,1,430,36,"Customize Overview",light,23)
+  btn(453,3,232,31,"Density: "..F.overviewDensity(),function() F.cycleDensity();previewSheet=1;repaint() end,false,true)
   btn(696,3,140,31,"Done",function() edit(false) end,true)
   for i,name in ipairs(names) do
    local profile=name
    btn(10+(i-1)*139,47,133,30,name,function() d.profile=profile;previewSheet=1;reset=false;repaint() end,d.profile==name)
   end
-  line(17,81,810,29,"Drag to reorder, or use Up and Down. Changes are saved for this profile.",muted,13)
+  line(17,81,810,29,"Drag or use Up and Down to reorder. Density adjusts detail without changing saved module sizes.",muted,13)
   local handles={}
   local function move(i,j)
    if i==j or not rows[j] then return end
@@ -249,14 +286,14 @@ function F.createDashboard(root,ui)
   local pages=F.arrange(rows,F.db.options.hideJournal)
   -- A live schematic uses the exact same arrangement as the real Overview.
   previewSheet=math.min(previewSheet,#pages)
-  rect(520,115,312,395,.065,.060,.055,.96)
+  surface(520,115,312,395,"root",.96)
   line(532,120,286,25,"Live layout preview",gold,15)
-  rect(532,152,288,46,.18,.15,.11)
+  surface(532,152,288,46,"active")
   line(537,157,278,36,"Character banner",muted,12,"CENTER")
   for _,pos in ipairs(pages[previewSheet]) do
    local x=532+pos.x*(142/426)
    local y=203+pos.y*.72
-   rect(x,y,139,pos.h*.72-3,.15,.133,.107,.95)
+   surface(x,y,139,pos.h*.72-3,"card",.95)
    line(x+3,y+3,133,math.min(24,pos.h*.72-6),pos.r.id=="Advice" and "Intelligence" or pos.r.id,light,12,"CENTER")
   end
   if #pages[previewSheet]==0 then line(538,237,276,24,"No visible modules",muted,12,"CENTER") end
@@ -274,23 +311,25 @@ function F.createDashboard(root,ui)
   local name,realm=UnitName("player")
   if realm and realm~="" and realm~=F.safe(GetRealmName) and not name:find(" ",1,true) then name=name.." "..realm end
   local scene=F.homeArt()
-  rect(0,0,842,h,.066,.059,.054,.96)
+  surface(0,0,842,h,"root",.96)
   if scene then
    -- De översta 155 raderna i 512 × 256 innehåller motivet.
-   local w=512*h/155
-   local backdrop=art(842-w,0,w,h,folder..scene..".tga")
+   local sceneHeight=h-14
+   local w=512*sceneHeight/155
+   local backdrop=art(842-w,7,w,sceneHeight,folder..scene..".tga")
    if backdrop.SetTexCoord then backdrop:SetTexCoord(0,1,0,155/256) end
   end
-  local sz=h>130 and 91 or 74
+  local sz=82
   local portrait=art(22,16,sz,sz,nil);F.safe(SetPortraitTexture,portrait,"player")
   art(18,12,sz+8,sz+8,folder.."PortraitTrim.tga")
   local spec,profiles,known=F.upSpec()
   local cls=known and profiles[spec][1].." " or ""
   local x=sz+40
-  line(x,14,500,35,name,light,25)
-  line(x,49,515,23,"Level "..UnitLevel("player").."   ·   "..UnitRace("player").." "..cls..UnitClass("player"),light,15)
+  local width=scene and 240 or 680
+  line(x,9,width,37,name,light,23)
+  line(x,47,width,38,"Level "..UnitLevel("player").."   ·   "..UnitRace("player").." "..cls..UnitClass("player"),light,14)
   local guild=F.safe(GetGuildInfo,"player")
-  line(x,73,495,22,GetZoneText()..(guild and "   ·   "..guild or ""),muted)
+  line(x,86,width,25,GetZoneText()..(guild and "   ·   "..guild or ""),muted,13)
   if h>130 then
    if db.options.humor then
     local msg=F.remark()
@@ -300,23 +339,23 @@ function F.createDashboard(root,ui)
      for _,r in ipairs(rows) do if r.on and (r.id=="Markets" or r.id=="Wealth") then economy=true end end
      if not economy then msg="Whenever you're ready, "..UnitName("player").."." end
     end
-    line(24,111,615,38,msg,{.91,.83,.68},15)
+    line(24,112,scene and 350 or 790,39,msg,muted,14)
    end
   end
-  rect(0,h,842,1,.42,.31,.16)
+  surface(0,h,842,1,"line")
  end
  local function showDungeon(d)
   if d then ui.dungeon(d[1],"Run") else ui.go("Dungeons") end
  end
  local function module(pos,db,ranks,snap,visible)
   local x,y,h=pos.x,167+pos.y,pos.h
-  local id,sz=pos.r.id,pos.r.size
+  local id,sz=pos.r.id,pos.size
   local big=sz==3
   local d=F.byCode[db.pin12]
   local dest=({Wealth="Recap",Session="Recap"})[id] or id
   local fn=function() ui.go(dest) end
-  rect(x,y,416,h,.115,.104,.09,.86)
-  rect(x,y,416,1,.34,.275,.175)
+  surface(x,y,416,h,"card",.92)
+  surface(x,y,416,1,"line")
   local function info(dy,s,c,size,height) line(x+15,y+dy,386,height or 22,s,c,size) end
   if id=="Pinned" then
    if big then art(x,y+1,416,112,folder.."Keep.tga") end
@@ -366,9 +405,9 @@ function F.createDashboard(root,ui)
      local b=btn(bx-7,by,198,24,name.."   "..a[1].." / "..(a[2] or "?"),function() ui.skill(name) end,false,true)
      b.t:SetJustifyH("LEFT");ui.font(b.t,13)
      if a[2] and a[2]>0 then
-      rect(bx,by+26,178,3,.26,.23,.19)
+      surface(bx,by+26,178,3,"line")
       local w=math.floor(178*math.min(1,a[1]/a[2])+.5)
-      if w>0 then rect(bx,by+26,w,3,.86,.63,.305) end
+      if w>0 then surface(bx,by+26,w,3,"gold") end
      end
      i=i+1
     end
@@ -435,7 +474,7 @@ function F.createDashboard(root,ui)
    local reach=(id=="Professions" or id=="Advice") and 28 or h
    local b=btn(x,y,416,reach,"",fn,false,true)
    if b.hoverFill and b.hoverFill.SetAlpha then b.hoverFill:SetAlpha(.44) end
-   b:SetScript("OnEnter",function(self) self:SetBackdropBorderColor(.57,.4,.19,.8) end)
+   b:SetScript("OnEnter",function(self) self:SetBackdropBorderColor(gold[1],gold[2],gold[3],.8) end)
    b:SetScript("OnLeave",function(self) self:SetBackdropBorderColor(0,0,0,0) end)
    line(x+378,y+5,23,20,">",gold,14,"RIGHT")
   end
@@ -448,7 +487,7 @@ function F.createDashboard(root,ui)
   local art=function(x,y,...) return art(x,y-56,...) end
   local btn=function(x,y,...) return btn(x,y-56,...) end
   local db=F.db
-  rect(x,126,215,416,.101,.092,.081,.94)
+  local c=theme.card;rect(x,126,215,416,c[1],c[2],c[3],.94)
   local context=F.workspaceContext(page)
   if context=="Professions" then
    line(x+15,145,185,23,"PROFESSIONS",gold,14)
@@ -470,7 +509,7 @@ function F.createDashboard(root,ui)
     local dst=v[1]
     btn(x+12,203+(i-1)*34,191,28,v[2],function() ui.go(dst) end,group==dst,group~=dst)
    end
-   rect(x+15,383,185,1,.28,.23,.17)
+   local c=theme.line;rect(x+15,383,185,1,c[1],c[2],c[3])
    local d=F.desk()
    line(x+15,394,185,23,"Min. gain  "..ui.coin(F.minFlip()),muted,13)
    line(x+15,418,185,23,d.last and "Last scan  "..date("%H:%M",d.last) or "No scan yet",muted,13)
@@ -496,7 +535,7 @@ function F.createDashboard(root,ui)
   for i,t in ipairs({{"Durability",durability},{"Free slots",space},{"Hearthstone",hearth}}) do
    line(x+15,277+27*i,101,22,t[1],muted,13);line(x+104,277+27*i,95,22,t[2],light,13,"RIGHT")
   end
-  rect(x+15,400,185,1,.28,.23,.17)
+  local c=theme.line;rect(x+15,400,185,1,c[1],c[2],c[3])
   if here then
    local r=F.runInfo(d)
    line(x+15,412,187,24,r.c.active.." in log   ·   "..r.c.ready.." ready",gold,14)
@@ -512,6 +551,7 @@ function F.createDashboard(root,ui)
   end
  end
  local function render(page,code)
+  theme=F.uiTheme();gold,light,muted=theme.gold,theme.paper,theme.muted
   if drag and page=="Overview" then return end
   for _,pool in pairs(pools) do for _,o in ipairs(pool) do o:Hide() end end
   counters={}
@@ -524,7 +564,7 @@ function F.createDashboard(root,ui)
   header(155,db)
   local ranks=F.ranks();local snap=F.snapshot()
   local visible={}
-  for _,pos in ipairs(pages[sheet]) do visible[pos.r.id]=pos.r.size end
+  for _,pos in ipairs(pages[sheet]) do visible[pos.r.id]=pos.size end
   if (visible.Pinned or 0)>1 and F.byCode[db.pin12] then
    visible.run=F.runInfo(F.byCode[db.pin12])
    visible.quest=F.runAction(visible.run)

@@ -108,11 +108,11 @@ end
 local oldRace=UnitRace
 function UnitRace() return "Undead","Scourge",5 end
 assert(F.homeArt()=="Undead");s("home")
-checkScene("Undead",155)
+checkScene("Undead",141)
 function UnitRace() return "Tauren","Tauren",6 end
 assert(not F.homeArt());s("home")
 UnitRace=oldRace;assert(F.homeArt()=="Orc")
-s("home");checkScene("Orc",155);s("markets")
+s("home");checkScene("Orc",141);s("markets")
 for _,w in ipairs(widgets) do
  assert(not (w:visible() and w.texturePath and tostring(w.texturePath):find("Orc.tga",1,true)))
  assert(not (w:visible() and w.texturePath and tostring(w.texturePath):find("PortraitTrim.tga",1,true)))

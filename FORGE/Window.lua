@@ -9,6 +9,7 @@ local active={.241,.171,.089}
 local border={.36,.27,.15}
 local path="Interface\\Buttons\\WHITE8X8"
 local root,body,workspace,editor,db,version,build,interface
+local currentTheme,sidebar,logo,searchButton,chromeTitles,chromeEdges=nil,nil,nil,nil,{},{}
 local bodyWidth=611
 local scrollBar,scrollUsed,scrollSync,scrollTop,scrollHeight
 local page="Overview"
@@ -49,6 +50,20 @@ local function edge(parent,x,y,w,h,r,g,b)
 end
 
 local history={}
+local function applyTheme()
+ local theme=F.uiTheme()
+ if theme==currentTheme then return theme end
+ currentTheme=theme
+ for _,v in ipairs({{gold,theme.gold},{paper,theme.paper},{gray,theme.muted},{ink,theme.button},{active,theme.active},{border,theme.line}}) do
+  for i=1,3 do v[1][i]=v[2][i] end
+ end
+ if logo then logo:SetTextColor(unpack(gold)) end
+ if root and root.head then root.head:SetTextColor(unpack(paper));root.key:SetTextColor(unpack(gold)) end
+ if searchButton then searchButton.t:SetTextColor(unpack(gray)) end
+ for _,t in ipairs(chromeTitles) do t:SetTextColor(unpack(gold)) end
+ for _,e in ipairs(chromeEdges) do if e.SetColorTexture then local c=theme[e.role];e:SetColorTexture(c[1],c[2],c[3],1) end end
+ return theme
+end
 local function style(w,c)
  w:SetBackdropColor(c[1],c[2],c[3],1)
  w:SetBackdropBorderColor(unpack(border))
@@ -103,6 +118,7 @@ local function slot(x,y,w,h,click)
  b.t:SetSize(math.max(1,width-16),h)
  b.t:SetJustifyH(click and "CENTER" or "LEFT")
  if b.hoverFill then
+  if b.hoverFill.SetColorTexture then b.hoverFill:SetColorTexture(gold[1],gold[2],gold[3],.12) end
   if click then b.hoverFill:Show() else b.hoverFill:Hide() end
  end
  b:EnableMouse(click~=nil)
@@ -130,6 +146,7 @@ local function action(x,y,w,s,fn,on)
  b.t:SetTextColor(unpack(on and gold or paper))
  style(b,on and active or ink)
  if not on then
+  b:SetBackdropColor(ink[1],ink[2],ink[3],.37)
   b:SetBackdropBorderColor(0,0,0,0)
   b:SetScript("OnLeave",function(self) self:SetBackdropBorderColor(0,0,0,0);GameTooltip:Hide() end)
  end
@@ -140,7 +157,7 @@ local function rowAction(x,y,w,h,s,fn,on)
  local b=slot(x,y,w,h,fn)
  b.t:SetText(s);b.t:SetJustifyH("LEFT")
  b.t:SetTextColor(unpack(on and gold or paper))
- b:SetBackdropColor(.20,.17,.12,on and .65 or 0)
+ b:SetBackdropColor(active[1],active[2],active[3],on and .65 or 0)
  b:SetBackdropBorderColor(0,0,0,0)
  b:SetScript("OnLeave",function(self) self:SetBackdropBorderColor(0,0,0,0);GameTooltip:Hide() end)
  return b
@@ -423,12 +440,15 @@ local function scrollList(count,limit,top,height,footer)
   scrollBar:SetBackdropColor(.055,.05,.045,.95)
   scrollBar:SetBackdropBorderColor(.26,.205,.135,.8)
   local thumb=fill(scrollBar,"ARTWORK",.62,.49,.28,.96)
-  thumb:SetSize(8,24);scrollBar:SetThumbTexture(thumb)
+  thumb:SetSize(8,24);scrollBar:SetThumbTexture(thumb);scrollBar.thumbArt=thumb
   scrollBar:SetValueStep(1)
   F.safe(scrollBar.SetObeyStepOnDrag,scrollBar,true)
   scrollBar:EnableMouse(true)
  end
  scrollUsed=true
+ scrollBar:SetBackdropColor(ink[1],ink[2],ink[3],.6)
+ scrollBar:SetBackdropBorderColor(border[1],border[2],border[3],.8)
+ if scrollBar.thumbArt.SetColorTexture then scrollBar.thumbArt:SetColorTexture(gold[1],gold[2],gold[3],.86) end
  if top~=scrollTop or height~=scrollHeight then
   scrollBar:ClearAllPoints();scrollBar:SetPoint("TOPLEFT",body,"TOPLEFT",598,-top)
   scrollBar:SetSize(10,height);scrollTop,scrollHeight=top,height
@@ -2092,17 +2112,20 @@ draw.Settings=function()
  section(12,9,"Appearance")
  tune(12,46,"Scale","scale",75,125,5)
  tune(12,83,"Opacity","opacity",65,100,5)
- tone(12,120,350,o.native and "Font: WoW" or "Font: IBM Plex Sans",function()
+ tone(12,120,179,o.native and "Font: WoW" or "Font: IBM Plex Sans",function()
   o.native=not o.native
   for t,size in pairs(fonts) do applyFont(t,size) end
   refresh()
  end)
- action(12,157,174,"Edit layout",function() go("Overview");root.dashboard.edit(true) end,true)
- action(192,157,167,"Center window",function() root:ClearAllPoints();root:SetPoint("CENTER") end)
- section(12,205,"General")
- tone(12,242,350,"Overview on login    /    "..(o.login and "On" or "Off"),function() o.login=not o.login;if F.ask then F.ask:Hide() end;refresh() end,o.login)
- tone(12,279,350,"Personal remarks    /    "..(o.humor and "On" or "Off"),function() o.humor=not o.humor;refresh() end,o.humor)
- tone(12,316,350,"Journal: "..(o.hideJournal and "Off" or "On"),function()
+ local _,themeName=F.uiTheme()
+ action(193,120,166,"Theme: "..themeName,function() F.cycleTheme();refresh() end)
+ action(12,157,347,"Overview density: "..F.overviewDensity(),function() F.cycleDensity();refresh() end)
+ action(12,194,174,"Edit layout",function() go("Overview");root.dashboard.edit(true) end,true)
+ action(192,194,167,"Center window",function() root:ClearAllPoints();root:SetPoint("CENTER") end)
+ section(12,237,"General")
+ tone(12,274,350,"Overview on login    /    "..(o.login and "On" or "Off"),function() o.login=not o.login;if F.ask then F.ask:Hide() end;refresh() end,o.login)
+ tone(12,311,350,"Personal remarks    /    "..(o.humor and "On" or "Off"),function() o.humor=not o.humor;refresh() end,o.humor)
+ tone(12,348,350,"Journal: "..(o.hideJournal and "Off" or "On"),function()
   o.hideJournal=not o.hideJournal
   if o.hideJournal then
    for i=#history,1,-1 do if history[i].page=="Journal" then table.remove(history,i) end end
@@ -2110,12 +2133,12 @@ draw.Settings=function()
   end
   refresh()
  end,not o.hideJournal)
- section(12,365,"Quick Search")
- action(12,401,235,"Shortcut: "..F.key(),function()
+ section(12,397,"Quick Search")
+ action(12,433,235,"Shortcut: "..F.key(),function()
   if not InCombatLockdown() then root.capture:Show();root.capture:EnableKeyboard(true) end
  end)
- action(251,401,108,"Clear shortcut",function() F.keyNote=F.bind(nil);refresh() end)
- tiny(12,434,347,F.keyNote or "Press a new key. Esc cancels.",gray,nil,40)
+ action(251,433,108,"Clear shortcut",function() F.keyNote=F.bind(nil);refresh() end)
+ tiny(12,466,347,F.keyNote or "Press a new key. Esc cancels.",gray,nil,40)
  section(421,9,"Intelligence")
  tone(421,46,393,"Intelligence    /    "..F.noticeMode(),function() go("Advice") end)
  tone(421,83,393,"Gear tips    /    "..(o.noGearTips and "Off" or "On"),function() o.noGearTips=not o.noGearTips;refresh() end,not o.noGearTips)
@@ -2150,7 +2173,7 @@ draw.Commands=function()
  }) do tiny(0,10+24*i,243,a[1],gold);tiny(241,10+24*i,354,a[2],paper) end
 end
 draw.About=function()
- heading(5,"FORGE    /    0.25.1")
+ heading(5,"Hugin    /    0.25.1")
  label(0,48,580,"WoW Forever    /    "..build.."    /    "..interface)
  label(0,91,580,"Pack "..F.pack.revision.."    ·    "..#F.catalog.." recipes    ·    "..#F.instances.." dungeons",gold)
  label(0,132,580,"Dungeon quests and selected loot. Availability, stats and prices may change. Check restrictions in game.",gray,53)
@@ -2161,6 +2184,7 @@ end
 
 refresh=function()
  if not root or not root:IsShown() then return end
+ local theme=applyTheme()
  index=0
  scrollUsed=false
  for _,b in ipairs(pool) do b:Hide() end
@@ -2176,9 +2200,12 @@ refresh=function()
  local scale=fitScale(1086,658)
  root:SetWidth(1068)
  root:SetScale(scale)
- root:SetBackdropBorderColor(.38,.31,.20,db.options.opacity/100);body:SetBackdropBorderColor(.38,.31,.20,db.options.opacity/100)
- root:SetBackdropColor(.056,.05,.044,db.options.opacity/100)
- body:SetBackdropColor(.087,.078,.068,db.options.opacity/100)
+ local alpha=db.options.opacity/100
+ local c=theme.line;root:SetBackdropBorderColor(c[1],c[2],c[3],alpha);body:SetBackdropBorderColor(c[1],c[2],c[3],alpha)
+ c=theme.root;root:SetBackdropColor(c[1],c[2],c[3],alpha)
+ c=theme.body;body:SetBackdropColor(c[1],c[2],c[3],alpha)
+ c=theme.side;sidebar:SetBackdropColor(c[1],c[2],c[3],alpha);sidebar:SetBackdropBorderColor(border[1],border[2],border[3],.85)
+ if searchButton then searchButton:SetBackdropColor(ink[1],ink[2],ink[3],.55) end
  root.indexBase:Hide();root.indexFill:Hide()
  -- Overview is the only full character canvas. Other pages either have a
  -- relevant context rail or use the entire central work area.
@@ -2263,16 +2290,17 @@ local function create()
  root:SetMovable(true);root:EnableMouse(true);root:RegisterForDrag("LeftButton")
  root:SetScript("OnDragStart",root.StartMoving);root:SetScript("OnDragStop",root.StopMovingOrSizing)
  root:SetScript("OnHide",function() root.dashboard.close();root.capture:Hide();editor:ClearFocus();GameTooltip:Hide() end)
- local logo=text(root,29,12,168,"F  O  R  G  E",gold,true,33)
- logo:SetTextColor(.96,.77,.44)
- root.head=text(root,325,14,355,"",paper,true,30)
+ logo=text(root,29,12,168,"H U G I N",gold,false,33)
+ registerFont(logo,21)
+ root.head=text(root,325,14,355,"",paper,false,30);registerFont(root.head,19)
  root.back=button(root,216,12,97,33,"< Back",back)
  local search=button(root,707,12,297,33,"Quick Search",function() openQuick("") end)
+ searchButton=search
  search.t:SetJustifyH("LEFT")
  search.t:SetTextColor(unpack(gray))
  root.key=text(search,159,1,122,F.key(),gold,false,30);root.key:SetJustifyH("RIGHT")
  button(root,1015,12,36,33,"X",function() root:Hide() end)
- local side=panel(root,15,66,180,557)
+ local side=panel(root,15,66,180,557);sidebar=side
  side:SetBackdropColor(.082,.074,.067,.96)
  side:SetBackdropBorderColor(.26,.205,.135,.85)
  local groups={
@@ -2285,7 +2313,7 @@ local function create()
  for _,g in ipairs(groups) do
   if g[1]~="" then
    local title=text(side,15,y,148,g[1],gold,false,20);registerFont(title,12)
-   title:SetTextColor(.74,.61,.41);y=y+25
+   chromeTitles[#chromeTitles+1]=title;y=y+25
   else y=507;edge(side,15,498,150,1,.28,.22,.14) end
   for i=2,#g do
    local name=g[i][1]
@@ -2300,7 +2328,7 @@ local function create()
    if ico.SetVertexColor then ico:SetVertexColor(.83,.79,.69) end
    b:SetScript("OnEnter",function(self) self.t:SetTextColor(unpack(gold)) end)
    b:SetScript("OnLeave",function(self) self.t:SetTextColor(unpack(self.marker:IsShown() and gold or paper)) end)
-   b.marker=edge(b,0,4,2,30,.93,.69,.32)
+   b.marker=edge(b,0,4,2,30,.93,.69,.32);b.marker.role="gold";chromeEdges[#chromeEdges+1]=b.marker
    nav[name]=b;y=y+39
   end
   y=y+9
@@ -2313,8 +2341,8 @@ local function create()
   training=function() training(F.personalTraining()) end})
  root.indexBase=edge(body,15,34,154,3,.26,.22,.17)
  root.indexFill=edge(body,15,34,154,3,.90,.70,.34)
- edge(root,16,55,1035,1,.40,.31,.19)
- edge(root,208,54,78,2,.86,.63,.30)
+ local divider=edge(root,16,55,1035,1,.40,.31,.19);divider.role="line";chromeEdges[#chromeEdges+1]=divider
+ local accent=edge(root,208,54,78,2,.86,.63,.30);accent.role="gold";chromeEdges[#chromeEdges+1]=accent
  local c=panel(root,321,254,427,98)
  root.capture=c;c:SetFrameStrata("FULLSCREEN_DIALOG");c:EnableMouse(true)
  text(c,24,16,382,"Press a shortcut for Quick Search",gold,true,30)

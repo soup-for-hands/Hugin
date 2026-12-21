@@ -152,3 +152,11 @@ for name in Path('FORGE.toc').read_text().splitlines():
     if name.endswith('.lua'):
         ui26.execute(Path(name).read_text(),'FORGE',ui26.globals().F)
 ui26.execute(Path('tests/ui26.lua').read_text())
+
+# Appearance themes and Overview density; independent fixture.
+ui27=LuaRuntime()
+ui27.execute(Path('tests/mock.lua').read_text())
+for name in Path('FORGE.toc').read_text().splitlines():
+    if name.endswith('.lua'):
+        ui27.execute(Path(name).read_text(),'FORGE',ui27.globals().F)
+ui27.execute(Path('tests/ui27.lua').read_text())

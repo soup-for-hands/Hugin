@@ -52,3 +52,8 @@ Bildkopplingar finns i ../.hugin/history/0001-2026-12-21/references/INDEX.md. Ex
 - UI-003/DNG-001: virtualiserad radscroll med scrollbar i Dungeons, Quests, Tracker, Inventory, Markets och Radar; mer plats för namn, färre synliga questfilter. Mockverifierat; övriga listor och faktiskt spelbeteende kvar.
 - MKT-001–003/007: tydligare distinktion mellan prisgap, trial och försäljningsbaserad modell. Ingen ändring av rekommendationsalgoritmen; P0 kvar.
 - MKT-004 och UI-001/006/007 oförändrade. Se [pass 0005](../.hugin/history/0005-2026-12-21/HANDOVER.md).
+
+## Pass 0006 – visuell grund (speltest kvar)
+- UI-001: separat text-/bildyta, bevarad proportion och befintlig transparent toning. Orc och Undead har skilda rasscener oberoende av neutralt UI-tema. Nya godkända assets, flaggjustering och speltest kvar.
+- UI-003/005/006: två neutrala teman, nedtonade inaktiva knappar och Overview-density med livepreview. Resterande specialwidgets, density utanför Overview och Settings-sliders/checkboxes kvar.
+- UI-007: Hugin-text i header/About; klientidentifierare, kompatibilitet och korpikon kvar. [Pass 0006](../.hugin/history/0006-2026-12-21/HANDOVER.md).
