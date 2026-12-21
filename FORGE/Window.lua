@@ -2051,7 +2051,7 @@ draw.Commands=function()
  }) do tiny(0,10+24*i,243,a[1],gold);tiny(241,10+24*i,354,a[2],paper) end
 end
 draw.About=function()
- heading(5,"FORGE    /    0.25.0")
+ heading(5,"FORGE    /    0.25.1")
  label(0,48,580,"WoW Forever    /    "..build.."    /    "..interface)
  label(0,91,580,"Pack "..F.pack.revision.."    ·    "..#F.catalog.." recipes    ·    "..#F.instances.." dungeons",gold)
  label(0,132,580,"Dungeon quests and selected loot. Availability, stats and prices may change. Check restrictions in game.",gray,53)
@@ -2372,7 +2372,7 @@ events:SetScript("OnEvent",function(self,e)
     print("FORGE market",market,status,"/ Expected EU PvP Horde")
     if cmd=="realm" then return end
     local _,bags=F.crateInventory()
-    print("FORGE 0.25.0",version,build,interface,"Pack",F.pack.revision,"BS",F.skill() or "?", "Bronze bars",F.count(2841) or "?", "AH / bar",F.money(F.quote(2841)))
+    print("FORGE 0.25.1",version,build,interface,"Pack",F.pack.revision,"BS",F.skill() or "?", "Bronze bars",F.count(2841) or "?", "AH / bar",F.money(F.quote(2841)))
     print("FORGE community data",F.communityStatus(false))
     print("FORGE bags",bags.slots,"slots checked",bags.total,"labelled crates",bags.unidentified,"unidentified")
     local study=F.trainingPlan(4)

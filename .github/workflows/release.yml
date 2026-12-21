@@ -32,3 +32,32 @@ jobs:
           v=$(cat packaging/VERSION)
           [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           gh release create "v$v" "dist/Hugin-$v-Windows-x64.zip" "dist/Hugin-$v-update.zip" --target "$GITHUB_SHA" --title "Hugin $v · Speltest" --notes-file packaging/RELEASE.md --latest
+      - name: Testa föregående uppdaterare mot publicerad 0.25.1
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(cat packaging/VERSION)" != "0.25.1" ]; then exit 0; fi
+          tmp=$(mktemp -d)
+          gh release download v0.25.0 -p 'Hugin-0.25.0-Windows-x64.zip' -D "$tmp"
+          unzip -q "$tmp/"*.zip -d "$tmp/old"
+          cd "$tmp/old"
+          mkdir local
+          rm runtime/gh.exe
+          ln -s "$(command -v gh)" runtime/gh.exe
+          PYTHONPATH=app/0.25.0 python - <<'PY'
+          from pathlib import Path
+          import companion as c
+          root = Path.cwd()
+          addons = root / "_forever_/Interface/AddOns"
+          addons.mkdir(parents=True)
+          def install(path):
+              c.updater.install(path, addons, "FORGE", closed=lambda: True)
+          install(root / "app/0.25.0/addon.zip")
+          tag, payload = c.github(root, (0,25,0))
+          assert tag == "0.25.1"
+          install(payload)
+          assert c.updater.version(addons / "FORGE/FORGE.toc") == (0,25,1)
+          assert c.updater.version(next(addons.parent.glob("FORGE-backups/*/FORGE.toc"))) == (0,25,0)
+          print("PASS: GitHub 0.25.0 -> 0.25.1 + backup")
+          PY

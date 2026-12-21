@@ -1,4 +1,4 @@
-HUGIN 0.25.0 – se packaging/START.txt för Windows-paketet. Äldre instruktioner följer.
+HUGIN 0.25.1 – se packaging/START.txt för Windows-paketet. Äldre instruktioner följer.
 
 FORGE 0.24.0 • FRIENDS ALPHA — Nytt 21 december 2026
 
