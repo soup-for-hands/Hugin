@@ -8,7 +8,8 @@ local ink={.15,.135,.116}
 local active={.241,.171,.089}
 local border={.36,.27,.15}
 local path="Interface\\Buttons\\WHITE8X8"
-local root,body,editor,db,version,build,interface
+local root,body,workspace,editor,db,version,build,interface
+local bodyWidth=611
 local page="Overview"
 local pool,index,nav={},0,{}
 local draw={}
@@ -93,11 +94,12 @@ local function slot(x,y,w,h,click)
  end
  b:ClearAllPoints()
  b:SetPoint("TOPLEFT",body,"TOPLEFT",math.max(7,x),-math.max(6,y))
- b:SetSize(math.min(w,604-math.max(7,x)),h)
+ local width=math.max(1,math.min(w,bodyWidth-7-math.max(7,x)))
+ b:SetSize(width,h)
  if b.t.SetWordWrap then b.t:SetWordWrap(true) end
  if b.meta then b.meta:Hide();b.lootArt:Hide() end
  b.t:ClearAllPoints();b.t:SetPoint("TOPLEFT",b,"TOPLEFT",8,0)
- b.t:SetSize(w-16,h)
+ b.t:SetSize(math.max(1,width-16),h)
  b.t:SetJustifyH(click and "CENTER" or "LEFT")
  if b.hoverFill then
   if click then b.hoverFill:Show() else b.hoverFill:Hide() end
@@ -143,6 +145,11 @@ local function modified(id)
 end
 local function tooltip(b,id)
  local normal=b:GetScript("OnClick")
+ -- Text rows remain distinct from filled commands; highlight only on hover.
+ if b.t.SetWordWrap then b.t:SetWordWrap(true) end
+ b:SetBackdropColor(0,0,0,0)
+ b:SetBackdropBorderColor(0,0,0,0)
+ b:SetScript("OnLeave",function(self) self:SetBackdropBorderColor(0,0,0,0);GameTooltip:Hide() end)
  b:SetScript("OnClick",function(self) if not modified(id) then normal(self) end end)
  b:SetScript("OnEnter",function(self)
   self:SetBackdropBorderColor(unpack(gold))
@@ -391,9 +398,16 @@ draw.Sale=function()
  label(0,365,589,"Auctionator   /   Listing prices only. Scan age unknown.",gray)
 end
 local function pager(count,limit,y)
- if offset>1 then action(0,y,86,"Prev",function() offset=math.max(1,offset-limit);refresh() end) end
-
- if offset+limit<=count then action(495,y,88,"Next",function() offset=offset+limit;refresh() end) end
+ local function shift(delta)
+  local nextOffset=math.max(1,math.min(1+math.floor(math.max(0,count-1)/limit)*limit,offset+delta*limit))
+  if nextOffset~=offset then offset=nextOffset;refresh() end
+ end
+ if count>limit then
+  F.safe(body.EnableMouseWheel,body,true)
+  body:SetScript("OnMouseWheel",function(_,delta) if delta~=0 then shift(delta>0 and -1 or 1) end end)
+ end
+ if offset>1 then action(0,y,86,"Prev",function() shift(-1) end) end
+ if offset+limit<=count then action(495,y,88,"Next",function() shift(1) end) end
 end
 
 local function allowed(r)
@@ -496,11 +510,14 @@ draw.Professions=function()
  if bags.total>0 then tiny(266,10,135,bags.total.." in bags",green) end
  action(408,6,178,"Waylaid crates",function() go("Crates") end,bags.total>0)
  tiny(0,40,590,"Open your profession in WoW, then use Plan skill to compare learned recipes.")
- local n=0
- for _,s in ipairs(F.specs) do
-  local p=ranks[s[2]]
-  if p then
-   local y=69+n*48
+ local available={}
+ for _,s in ipairs(F.specs) do if ranks[s[2]] then available[#available+1]=s end end
+ if offset>#available then offset=1 end
+ for i=0,5 do
+  local s=available[offset+i]
+  if s then
+   local p=ranks[s[2]]
+   local y=69+i*41
    local row=s
    local b=action(10,y,214,pic(s[3])..s[2],function() guide(row) end)
    b.t:SetJustifyH("LEFT")
@@ -512,10 +529,10 @@ draw.Professions=function()
     action(331,y,122,"Recipes",function() openBook(row[1]) end)
     if row[1]==182 or row[1]==356 or row[1]==393 then tiny(461,y,132,title,gray,nil,38) else action(461,y,132,"Plan skill",function() planFor(row[1]) end,true) end
    else tiny(334,y,261,title,paper,nil,34) end
-   n=n+1
   end
  end
- if n==0 then label(0,90,580,"No skills reported. Open the in-game profession window and try again.",gray,48) end
+ if #available==0 then label(0,90,580,"No skills reported. Open the in-game profession window and try again.",gray,48) end
+ pager(#available,6,324)
  action(0,367,184,"Refresh skills",function() F.scanKnown();planCache=nil;refresh() end)
  action(200,367,188,"Profit board",function() go("Profit") end,true)
  action(399,367,186,"Craft queue",function() go("Queue") end)
@@ -1994,38 +2011,36 @@ draw.MarketSettings=function()
 end
 draw.Settings=function()
  local o=db.options
- local function tune(y,name,k,lo,hi,by)
-  label(0,y,172,name);label(227,y,74,o[k].."%",gold)
-  local function shift(d) o[k]=math.max(lo,math.min(hi,o[k]+d));refresh() end
-  action(177,y,41,"-",function() shift(-by) end);action(293,y,41,"+",function() shift(by) end)
+ local function section(x,y,name)
+  local b=label(x,y,390,name,gold,32)
+  applyFont(b.t,18)
  end
- tune(6,"Scale","scale",75,125,5);tune(45,"Opacity","opacity",65,100,5);tune(84,"Auction fee","fee",0,30,1)
- action(0,132,334,"Overview on login    /    "..(o.login and "On" or "Off"),function() o.login=not o.login;if F.ask then F.ask:Hide() end;refresh() end,o.login)
- action(0,170,334,"Personal remarks    /    "..(o.humor and "On" or "Off"),function() o.humor=not o.humor;refresh() end,o.humor)
- action(0,208,334,"Auto sync to Bridge    /    "..(db.autoBridge and "On" or "Off"),function()
-  F.sync(db.autoBridge and "off" or "auto");refresh()
- end,db.autoBridge)
- tiny(0,242,338,"Writes to General.log even if Bridge is closed. Auction fee reduces estimated profit on sale.",gray,nil,58)
- label(352,0,234,"Quick Search",gold)
- action(352,33,232,"Shortcut: "..F.key(),function()
-  if not InCombatLockdown() then root.capture:Show();root.capture:EnableKeyboard(true) end
- end)
- action(352,72,232,"Clear shortcut",function() F.keyNote=F.bind(nil);refresh() end)
- tiny(352,108,235,F.keyNote or "Press a new key. Esc cancels.",gray,nil,46)
- action(352,161,232,"Market settings",function() go("MarketSettings") end)
- action(352,201,139,"Test sync · 2 min",function() F.sync("test") end)
- action(495,201,89,"Stop sync",function() F.sync("off");refresh() end)
- action(352,236,232,"Intelligence    /    "..F.noticeMode(),function() go("Advice") end)
- action(352,272,232,"Gear tips    /    "..(o.noGearTips and "Off" or "On"),function() o.noGearTips=not o.noGearTips;refresh() end,not o.noGearTips)
- action(0,309,183,"Center window",function() root:ClearAllPoints();root:SetPoint("CENTER") end)
- action(193,309,187,"Commands",function() go("Commands") end)
- action(390,309,191,"About",function() go("About") end)
- action(0,354,239,o.native and "Font: WoW" or "Font: IBM Plex Sans",function()
+ local function tone(x,y,w,s,fn,on)
+  local b=action(x,y,w,s,fn,on)
+  b.t:SetJustifyH("LEFT")
+  b:SetBackdropColor(0,0,0,0)
+  return b
+ end
+ local function tune(x,y,name,k,lo,hi,by)
+  label(x,y,178,name);label(x+229,y,74,o[k].."%",gold)
+  local function shift(d) o[k]=math.max(lo,math.min(hi,o[k]+d));refresh() end
+  action(x+181,y,42,"-",function() shift(-by) end)
+  action(x+305,y,42,"+",function() shift(by) end)
+ end
+ section(12,9,"Appearance")
+ tune(12,46,"Scale","scale",75,125,5)
+ tune(12,83,"Opacity","opacity",65,100,5)
+ tone(12,120,350,o.native and "Font: WoW" or "Font: IBM Plex Sans",function()
   o.native=not o.native
   for t,size in pairs(fonts) do applyFont(t,size) end
   refresh()
  end)
- action(247,354,160,"Journal: "..(o.hideJournal and "Off" or "On"),function()
+ action(12,157,174,"Edit layout",function() go("Overview");root.dashboard.edit(true) end,true)
+ action(192,157,167,"Center window",function() root:ClearAllPoints();root:SetPoint("CENTER") end)
+ section(12,205,"General")
+ tone(12,242,350,"Overview on login    /    "..(o.login and "On" or "Off"),function() o.login=not o.login;if F.ask then F.ask:Hide() end;refresh() end,o.login)
+ tone(12,279,350,"Personal remarks    /    "..(o.humor and "On" or "Off"),function() o.humor=not o.humor;refresh() end,o.humor)
+ tone(12,316,350,"Journal: "..(o.hideJournal and "Off" or "On"),function()
   o.hideJournal=not o.hideJournal
   if o.hideJournal then
    for i=#history,1,-1 do if history[i].page=="Journal" then table.remove(history,i) end end
@@ -2033,7 +2048,29 @@ draw.Settings=function()
   end
   refresh()
  end,not o.hideJournal)
- action(415,354,166,"Edit layout",function() go("Overview");root.dashboard.edit(true) end)
+ section(12,365,"Quick Search")
+ action(12,401,235,"Shortcut: "..F.key(),function()
+  if not InCombatLockdown() then root.capture:Show();root.capture:EnableKeyboard(true) end
+ end)
+ action(251,401,108,"Clear shortcut",function() F.keyNote=F.bind(nil);refresh() end)
+ tiny(12,434,347,F.keyNote or "Press a new key. Esc cancels.",gray,nil,40)
+ section(421,9,"Intelligence")
+ tone(421,46,393,"Intelligence    /    "..F.noticeMode(),function() go("Advice") end)
+ tone(421,83,393,"Gear tips    /    "..(o.noGearTips and "Off" or "On"),function() o.noGearTips=not o.noGearTips;refresh() end,not o.noGearTips)
+ section(421,132,"Markets")
+ action(421,169,390,"Market settings",function() go("MarketSettings") end)
+ tune(421,206,"Auction fee","fee",0,30,1)
+ tiny(421,240,390,"Manual fee used in sale estimates.",gray,nil,29)
+ section(421,282,"Desktop")
+ tone(421,319,390,"Auto sync to Bridge    /    "..(db.autoBridge and "On" or "Off"),function()
+  F.sync(db.autoBridge and "off" or "auto");refresh()
+ end,db.autoBridge)
+ action(421,356,192,"Test sync · 2 min",function() F.sync("test") end)
+ action(619,356,192,"Stop sync",function() F.sync("off");refresh() end)
+ tiny(421,389,390,"Writes to General.log even if Bridge is closed.",gray,nil,36)
+ section(421,433,"Help")
+ action(421,470,192,"Commands",function() go("Commands") end)
+ action(619,470,192,"About",function() go("About") end)
 end
 draw.Commands=function()
  heading(4,"Slash commands")
@@ -2065,8 +2102,8 @@ refresh=function()
  index=0
  for _,b in ipairs(pool) do b:Hide() end
  for name,b in pairs(nav) do
-  local on=name==page or name=="Training" and page=="Study" or name=="Journal" and page=="Goals" or name=="Markets" and (page=="Sale" or page=="Worth" or page=="History" or F.tradePages[page] and page~="Profit" and page~="CraftFilters" and page~="Queue" and page~="Shopping" and page~="Sourcing") or name=="Professions" and (page=="Profit" or page=="CraftFilters" or page=="Queue" or page=="Shopping" or page=="Sourcing" or page=="Crates" or page=="Fill" or page=="Forecast" or page=="Planner" or page=="Guide" or page=="Recipes" or page=="Smithing" or page=="Catalogue" or page=="Craft" )
-   or name=="Dungeons" and (page=="Picks" or page=="Route" or page=="Run" or page=="Tracker" or page=="Loot" or page=="Quests" or page=="Quest" or page=="Gear") 
+  local on=name==page or name==F.workspaceContext(page) or name=="Training" and page=="Study"
+   or name=="Journal" and page=="Goals" or name=="Settings" and (page=="MarketSettings" or page=="Commands" or page=="About")
   style(b,on and active or ink)
   if not on then b:SetBackdropBorderColor(0,0,0,0);b:SetBackdropColor(0,0,0,0) end
   if on then b.marker:Show() else b.marker:Hide() end
@@ -2080,6 +2117,16 @@ refresh=function()
  root:SetBackdropColor(.056,.05,.044,db.options.opacity/100)
  body:SetBackdropColor(.087,.078,.068,db.options.opacity/100)
  root.indexBase:Hide();root.indexFill:Hide()
+ -- Overview is the only full character canvas. Other pages either have a
+ -- relevant context rail or use the entire central work area.
+ local context=F.workspaceContext(page)
+ local wide=page=="Settings"
+ workspace:SetSize(context and 611 or 842,558)
+ bodyWidth=wide and 842 or 611
+ body:SetSize(bodyWidth,wide and 558 or 416)
+ body:SetScale(wide and 1 or context and 1 or 1.30)
+ body:ClearAllPoints();body:SetPoint("CENTER",workspace,"CENTER")
+ F.safe(body.EnableMouseWheel,body,false);body:SetScript("OnMouseWheel",nil)
  if page=="Overview" then body:Hide() else body:Show() end
  F.beginView()
  root.dashboard.render(page,dungeon)
@@ -2103,6 +2150,7 @@ go=function(name,restore)
  if name=="Journal" and db.options.hideJournal then name="Overview";restore=nil end
  if name=="Upgrades" and not restore then F.resetUpgrades() end
  if name=="Planner" then planCache=nil end
+ if name=="Professions" and not restore then offset=1 end
  if F.tradePages[name] then F.invalidateTrade(true) end
  if name=="Inventory" then
   marketItems=nil;planCache=nil
@@ -2163,7 +2211,7 @@ local function create()
  side:SetBackdropBorderColor(.26,.205,.135,.85)
  local groups={
   {"CHARACTER",{"Overview","INV_Misc_Rune_01"},{"Upgrades","INV_Chest_Chain_05"},{"Training","INV_Misc_Book_11"}},
-  {"ACTIVITIES",{"Professions","Trade_BlackSmithing"},{"Supplies","INV_Misc_Bag_08"},{"Dungeons","INV_Shield_04"},{"Markets","INV_Misc_Coin_01"}},
+  {"ACTIVITIES",{"Professions","Trade_BlackSmithing"},{"Dungeons","INV_Shield_04"},{"Markets","INV_Misc_Coin_01"}},
   {"HISTORY",{"Recap","INV_Scroll_03"},{"Milestones","Achievement_Level_10"},{"Journal","INV_Misc_Book_09"}},
   {"",{"Settings","Trade_Engineering"}}
  }
@@ -2191,7 +2239,9 @@ local function create()
   end
   y=y+9
  end
- body=panel(root,208,192,611,416)
+ workspace=CreateFrame("Frame",nil,root)
+ workspace:SetPoint("TOPLEFT",root,"TOPLEFT",208,-66);workspace:SetSize(842,558)
+ body=panel(workspace,0,0,611,416)
  root.dashboard=F.createDashboard(root,{button=button,text=text,font=registerFont,
   follow=follow,quest=openQuest,refresh=function() refresh() end,go=go,coin=coin,skill=openSkill,dungeon=openDungeon,
   training=function() training(F.personalTraining()) end})

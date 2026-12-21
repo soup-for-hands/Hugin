@@ -136,3 +136,11 @@ for name in Path('FORGE.toc').read_text().splitlines():
     if name.endswith('.lua'):
         db24.execute(Path(name).read_text(),'FORGE',db24.globals().F)
 db24.execute(Path('tests/community24.lua').read_text())
+
+# Workspace redesign and live layout preview (independent fixture).
+ui25=LuaRuntime()
+ui25.execute(Path('tests/mock.lua').read_text())
+for name in Path('FORGE.toc').read_text().splitlines():
+    if name.endswith('.lua'):
+        ui25.execute(Path(name).read_text(),'FORGE',ui25.globals().F)
+ui25.execute(Path('tests/ui25.lua').read_text())

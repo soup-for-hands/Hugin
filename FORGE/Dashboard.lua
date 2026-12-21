@@ -159,6 +159,18 @@ function F.observeProgress()
  F.updateRoute(ranks)
 end
 
+local professionPages={Professions=true,Supplies=true,Smithing=true,Guide=true,Recipes=true,
+ Catalogue=true,Craft=true,Planner=true,Forecast=true,Crates=true,Fill=true,Profit=true,
+ CraftFilters=true,Shopping=true,Queue=true,Sourcing=true,Steps=true}
+local dungeonPages={Dungeons=true,Picks=true,Route=true,Run=true,Tracker=true,Loot=true,
+ Quests=true,Quest=true,Gear=true}
+function F.workspaceContext(page)
+ if professionPages[page] then return "Professions" end
+ if dungeonPages[page] then return "Dungeons" end
+ if page=="Settings" or page=="MarketSettings" then return nil end
+ if F.tradePages[page] or page=="Sale" or page=="Worth" or page=="Exit" then return "Markets" end
+end
+
 function F.createDashboard(root,ui)
  local gold,light,muted={.96,.77,.44},{.96,.93,.85},{.74,.72,.68}
  local frame=CreateFrame("Frame",nil,root)
@@ -200,16 +212,17 @@ function F.createDashboard(root,ui)
  end
  local folder="Interface\\AddOns\\FORGE\\Art\\"
  local editing,sheet,reset,drag=false,1,false,nil
+ local previewSheet=1
  local function repaint() ui.refresh() end
- local function edit(v) editing=v;sheet=1;reset=false;drag=nil;repaint() end
+ local function edit(v) editing=v;sheet=1;previewSheet=1;reset=false;drag=nil;repaint() end
  local function layout(d,rows)
   line(15,1,480,36,"Customize Overview",light,23)
   btn(696,3,140,31,"Done",function() edit(false) end,true)
   for i,name in ipairs(names) do
    local profile=name
-   btn(10+(i-1)*139,47,133,30,name,function() d.profile=profile;reset=false;repaint() end,d.profile==name)
+   btn(10+(i-1)*139,47,133,30,name,function() d.profile=profile;previewSheet=1;reset=false;repaint() end,d.profile==name)
   end
-  line(17,81,810,29,"Drag a name or use Up and Down. Click a size to cycle it. Each profile saves separately.",muted,13)
+  line(17,81,810,29,"Drag to reorder, or use Up and Down. Changes are saved for this profile.",muted,13)
   local handles={}
   local function move(i,j)
    if i==j or not rows[j] then return end
@@ -219,7 +232,7 @@ function F.createDashboard(root,ui)
    local ix,r=i,row
    local y=115+(ix-1)*36
    local disabled=r.id=="Journal" and F.db.options.hideJournal
-   local h=btn(10,y,245,31,"::     "..(r.id=="Advice" and "Intelligence" or r.id),function() end,false,true)
+   local h=btn(10,y,183,31,"::     "..(r.id=="Advice" and "Intelligence" or r.id),function() end,false,true)
    h.t:SetJustifyH("LEFT");handles[ix]=h
    h:RegisterForDrag("LeftButton")
    h:SetScript("OnDragStart",function() drag=ix;h.t:SetTextColor(unpack(gold)) end)
@@ -227,13 +240,31 @@ function F.createDashboard(root,ui)
     local from=drag;drag=nil
     if from then for j,v in ipairs(handles) do if j~=from and v.IsMouseOver and v:IsMouseOver() then move(from,j);return end end end;repaint()
    end)
-   if ix>1 then btn(264,y,67,31,"Up",function() move(ix,ix-1) end) end
-   if ix<#rows then btn(337,y,75,31,"Down",function() move(ix,ix+1) end) end
-   btn(430,y,180,31,sizes[r.size],function() r.size=r.size%3+1;reset=false;repaint() end)
-   if disabled then line(633,y,193,31,"Off in Settings",muted)
-   else btn(624,y,207,31,r.on and "Visible" or "Hidden",function() r.on=not r.on;reset=false;repaint() end,r.on) end
+   if ix>1 then btn(196,y,49,31,"Up",function() move(ix,ix-1) end) end
+   if ix<#rows then btn(248,y,55,31,"Down",function() move(ix,ix+1) end) end
+   btn(307,y,98,31,sizes[r.size],function() r.size=r.size%3+1;reset=false;repaint() end)
+   if disabled then line(410,y,96,31,"Journal off",muted)
+   else btn(410,y,96,31,r.on and "Visible" or "Hidden",function() r.on=not r.on;reset=false;repaint() end,r.on) end
   end
   local pages=F.arrange(rows,F.db.options.hideJournal)
+  -- A live schematic uses the exact same arrangement as the real Overview.
+  previewSheet=math.min(previewSheet,#pages)
+  rect(520,115,312,395,.065,.060,.055,.96)
+  line(532,120,286,25,"Live layout preview",gold,15)
+  rect(532,152,288,46,.18,.15,.11)
+  line(537,157,278,36,"Character banner",muted,12,"CENTER")
+  for _,pos in ipairs(pages[previewSheet]) do
+   local x=532+pos.x*(142/426)
+   local y=203+pos.y*.72
+   rect(x,y,139,pos.h*.72-3,.15,.133,.107,.95)
+   line(x+3,y+3,133,math.min(24,pos.h*.72-6),pos.r.id=="Advice" and "Intelligence" or pos.r.id,light,12,"CENTER")
+  end
+  if #pages[previewSheet]==0 then line(538,237,276,24,"No visible modules",muted,12,"CENTER") end
+  if #pages>1 then
+   btn(533,470,72,28,"<",function() previewSheet=math.max(1,previewSheet-1);repaint() end)
+   line(609,470,133,28,previewSheet.." / "..#pages,light,13,"CENTER")
+   btn(747,470,72,28,">",function() previewSheet=math.min(#pages,previewSheet+1);repaint() end)
+  end
   line(15,519,535,32,d.profile.."    /    "..#pages.." page"..(#pages==1 and "" or "s").."    ·    Saved for "..UnitName("player"),muted)
   btn(623,519,208,32,reset and "Confirm reset" or "Reset this profile",function()
    if reset then d.profiles[d.profile]=defaults(d.profile);reset=false else reset=true end;repaint()
@@ -411,17 +442,27 @@ function F.createDashboard(root,ui)
  end
  local function rail(page,code)
   local x=627
+  -- Align the 416px contextual column with the centered workspace.
+  local line=function(x,y,...) return line(x,y-56,...) end
+  local rect=function(x,y,...) return rect(x,y-56,...) end
+  local art=function(x,y,...) return art(x,y-56,...) end
+  local btn=function(x,y,...) return btn(x,y-56,...) end
   local db=F.db
   rect(x,126,215,416,.101,.092,.081,.94)
-  if page=="Profit" or page=="CraftFilters" or page=="Shopping" or page=="Queue" or page=="Craft" or page=="Sourcing" then
-   line(x+15,145,185,23,"CRAFTING",gold,14)
+  local context=F.workspaceContext(page)
+  if context=="Professions" then
+   line(x+15,145,185,23,"PROFESSIONS",gold,14)
    local queued=0;for _,n in pairs(F.tradeDB().queue) do queued=queued+n end
-   line(x+15,190,185,25,queued.." crafts queued",light,14)
-   btn(x+12,254,191,35,"Professions",function() ui.go("Professions") end)
-   if page~="Profit" then btn(x+12,300,191,35,"Profit board",function() ui.go("Profit") end) end
+   local p=db.plan
+   line(x+15,181,185,47,p and p.label or "No materials reserved",light,14)
+   line(x+15,232,185,25,queued.." crafts queued",muted,14)
+   btn(x+12,270,191,35,"Professions",function() ui.go("Professions") end,page=="Professions")
+   btn(x+12,314,191,35,"Supplies",function() ui.go("Supplies") end,page=="Supplies")
+   btn(x+12,358,191,35,"Queue",function() ui.go("Queue") end,page=="Queue")
+   btn(x+12,402,191,35,"Craft profit",function() ui.go("Profit") end,page=="Profit")
    return
   end
-  if F.tradePages[page] or page=="Markets" then
+  if context=="Markets" then
    line(x+15,145,185,23,"MARKETS",gold,14)
    line(x+15,177,185,28,ui.coin(GetMoney()),light,16)
    local group=({Depth="Markets",History="Markets",Ledger="Portfolio",Sales="Portfolio"})[page] or page
@@ -465,10 +506,10 @@ function F.createDashboard(root,ui)
    end,true)
    return
   end
-  local p=db.plan
-  line(x+15,416,186,21,"Reserved",gold,15)
-  line(x+15,439,185,48,p and p.route and p.label or p and p.n and p.label and p.n.." x "..p.label or "No active batch",muted,14)
-  btn(x+12,495,191,31,"Open supplies",function() ui.go("Supplies") end)
+  if pin then
+   line(x+15,416,186,46,"Your pinned dungeon",muted,14)
+   btn(x+12,495,191,31,"Open dungeon",function() showDungeon(pin) end)
+  end
  end
  local function render(page,code)
   if drag and page=="Overview" then return end
@@ -476,7 +517,7 @@ function F.createDashboard(root,ui)
   counters={}
   local db=F.db
   local d,rows=F.dashboard()
-  if page~="Overview" then editing=false;drag=nil;header(108,db);rail(page,code);return end
+  if page~="Overview" then editing=false;drag=nil;if F.workspaceContext(page) then rail(page,code) end;return end
   if editing then layout(d,rows);return end
   local pages=F.arrange(rows,db.options.hideJournal)
   sheet=math.min(sheet,#pages)

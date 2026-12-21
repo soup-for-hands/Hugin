@@ -112,7 +112,11 @@ checkScene("Undead",155)
 function UnitRace() return "Tauren","Tauren",6 end
 assert(not F.homeArt());s("home")
 UnitRace=oldRace;assert(F.homeArt()=="Orc")
-s("home");checkScene("Orc",155);s("markets");checkScene("Orc",108)
+s("home");checkScene("Orc",155);s("markets")
+for _,w in ipairs(widgets) do
+ assert(not (w:visible() and w.texturePath and tostring(w.texturePath):find("Orc.tga",1,true)))
+ assert(not (w:visible() and w.texturePath and tostring(w.texturePath):find("PortraitTrim.tga",1,true)))
+end
 s("settings");click("Font: IBM Plex Sans");click("Font: WoW")
 s("home");click("Markets");assert(find("Worth selling") and not find("Edit batch"))
 click("Worth selling");click("Materials");enter("Bronze Bar");click("Bronze Bar");click("Watch item")

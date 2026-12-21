@@ -39,3 +39,11 @@ Status: pass 0003 har triagerat registret mot 0.25.1; se detaljrapporten för va
 Kodtriage, konkreta filer/rader och testresultat: [Pass 0003](../.hugin/history/0003-2026-12-21/HANDOVER.md). MKT-001–003 har reproducerad mekanism i syntetiska data; MKT-004/PROF-001 kräver fortfarande exakt spelrepro. Ingen issue är stängd.
 
 Bildkopplingar finns i ../.hugin/history/0001-2026-12-21/references/INDEX.md. Exakta marknadsvärden ovan är från tidigare speltestdiskussion, inte ny OCR eller kodinspektion. 22 Pound Lobster nämndes i tidigare AI-utkast men saknar här verifierat användarunderlag; behandla endast som kandidat för kontroll.
+
+## Pass 0004 – UI-åtgärder (speltest kvar)
+- UI-002/004: implementerat Overview-only banner/porträtt och kontextstyrd rail; mockverifierat. Kräver live-speltest.
+- UI-003: delvis åtgärdat med diskret itemradstil, textwrap, gemensam mushjulspaginering och avgränsad professionslista; inte en riktig scrollcontainer och inte alla vyer använder pager.
+- UI-005: Settings omgrupperat och använder hela centralytan; mockverifierat. Sliders/checkboxes och dynamisk avgift kvar.
+- UI-006: schematisk live layout-preview implementerad; full module-preview, teman/density kvar.
+- PROF-003: Supplies bort från huvudnav, relevant Professions-rail; funktionerna/automatiska reservationer ej sammanslagna ännu.
+- UI-001/007 och övriga P0 från pass 0003 är oförändrade. Se [pass 0004](../.hugin/history/0004-2026-12-21/HANDOVER.md).
