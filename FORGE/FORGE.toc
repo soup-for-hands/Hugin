@@ -1,0 +1,49 @@
+## Interface: 16001
+## Title: |cffffc24aFORGE|r
+## Notes: Personal adviser for WoW Forever. /forge
+## Version: 0.24.0
+## SavedVariablesPerCharacter: ForgeCharacter
+## OptionalDeps: Auctionator, TradeSkillMaster
+Data.lua
+Pack.lua
+MoreDrops.lua
+Core.lua
+Guides.lua
+Advisor.lua
+Paths.lua
+Weapons.lua
+GearTips.lua
+GearFacts.lua
+EquipmentData.lua
+Equipment.lua
+Upgrades.lua
+Training.lua
+Trainer.lua
+Economy.lua
+TradeFacts.lua
+Trading.lua
+Receipts.lua
+MarketModel.lua
+Terminal.lua
+Desk.lua
+Purchases.lua
+MarketScanner.lua
+DeskUI.lua
+TerminalUI.lua
+TradeUI.lua
+Planner.lua
+Focus.lua
+Crates.lua
+MarketIdentity.lua
+Sync.lua
+Launcher.lua
+Startup.lua
+Locations.lua
+Route.lua
+Intelligence.lua
+Dashboard.lua
+Notices.lua
+WorldData.lua
+CommunityData.lua
+Ask.lua
+Window.lua

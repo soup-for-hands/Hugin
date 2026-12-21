@@ -1,0 +1,394 @@
+{
+ "5191": [
+  "DM",
+  "Cruel Barb",
+  "Edwin VanCleef",
+  "One-hand sword",
+  19,
+  "deadmines"
+ ],
+ "5201": [
+  "DM",
+  "Emberstone Staff",
+  "Captain Greenskin",
+  "Staff",
+  17,
+  "deadmines"
+ ],
+ "6314": [
+  "SFK",
+  "Wolfmaster Cape",
+  "Wolf Master Nandos",
+  "back",
+  22,
+  "shadowfang-keep"
+ ],
+ "6319": [
+  "SFK",
+  "Girdle of the Blindwatcher",
+  "Odo the Blindwatcher",
+  "leather waist",
+  21,
+  "shadowfang-keep"
+ ],
+ "6323": [
+  "SFK",
+  "Baron's Scepter",
+  "Baron Silverlaine",
+  "main-hand mace",
+  21,
+  "shadowfang-keep"
+ ],
+ "6324": [
+  "SFK",
+  "Robes of Arugal",
+  "Archmage Arugal",
+  "cloth chest",
+  23,
+  "shadowfang-keep"
+ ],
+ "6447": [
+  "WC",
+  "Worn Turtle Shell Shield",
+  "Kresh",
+  "Shield",
+  16,
+  "wailing-caverns"
+ ],
+ "6449": [
+  "WC",
+  "Glowing Lizardscale Cloak",
+  "Skum",
+  "Back",
+  18,
+  "wailing-caverns"
+ ],
+ "6463": [
+  "WC",
+  "Deep Fathom Ring",
+  "Mutanus the Devourer",
+  "Finger",
+  19,
+  "wailing-caverns"
+ ],
+ "6465": [
+  "WC",
+  "Robe of the Moccasin",
+  "Lord Cobrahn",
+  "Cloth / chest",
+  17,
+  "wailing-caverns"
+ ],
+ "6469": [
+  "WC",
+  "Venomstrike",
+  "Lord Serpentis",
+  "Bow",
+  19,
+  "wailing-caverns"
+ ],
+ "6472": [
+  "WC",
+  "Stinging Viper",
+  "Lord Pythas",
+  "One-hand mace",
+  19,
+  "wailing-caverns"
+ ],
+ "6473": [
+  "WC",
+  "Armor of the Fang",
+  "Lord Pythas",
+  "Leather / chest",
+  18,
+  "wailing-caverns"
+ ],
+ "6629": [
+  "WC",
+  "Sporid Cape",
+  "Verdan the Everliving",
+  "Back",
+  17,
+  "wailing-caverns"
+ ],
+ "6631": [
+  "WC",
+  "Living Root",
+  "Verdan the Everliving",
+  "Two-hand staff",
+  18,
+  "wailing-caverns"
+ ],
+ "6685": [
+  "RFK",
+  "Death Speaker Mantle",
+  "Death Speaker Jargba",
+  "Shoulder / Cloth",
+  27,
+  "razorfen-kraul"
+ ],
+ "6686": [
+  "RFK",
+  "Tusken Helm",
+  "Overlord Ramtusk",
+  "Head / Mail",
+  29,
+  "razorfen-kraul"
+ ],
+ "6691": [
+  "RFK",
+  "Swinetusk Shank",
+  "Agathelos the Raging",
+  "Main Hand / Dagger",
+  30,
+  "razorfen-kraul"
+ ],
+ "6694": [
+  "RFK",
+  "Heart of Agamaggan",
+  "Charlga Razorflank",
+  "Off Hand / Shield",
+  30,
+  "razorfen-kraul"
+ ],
+ "6901": [
+  "BFD",
+  "Glowing Thresher Cape",
+  "Old Serra'kis",
+  "Back / Cloth",
+  24,
+  "blackfathom-deeps"
+ ],
+ "6903": [
+  "BFD",
+  "Gaze Dreamer Pants",
+  "Twilight Lord Kelris",
+  "Legs / Cloth",
+  23,
+  "blackfathom-deeps"
+ ],
+ "6906": [
+  "BFD",
+  "Algae Fists",
+  "Gelihast",
+  "Hands / Mail",
+  23,
+  "blackfathom-deeps"
+ ],
+ "6907": [
+  "BFD",
+  "Tortoise Armor",
+  "Ghamoo-ra",
+  "Chest / Mail",
+  22,
+  "blackfathom-deeps"
+ ],
+ "6909": [
+  "BFD",
+  "Strike of the Hydra",
+  "Aku'mai",
+  "Two-Hand / Sword",
+  26,
+  "blackfathom-deeps"
+ ],
+ "7230": [
+  "DM",
+  "Smite's Mighty Hammer",
+  "Mr. Smite",
+  "Two-hand mace",
+  18,
+  "deadmines"
+ ],
+ "7682": [
+  "SM",
+  "Torturing Poker",
+  "Interrogator Vishas",
+  "One-Hand / Dagger",
+  29,
+  "scarlet-monastery"
+ ],
+ "7683": [
+  "SM",
+  "Bloody Brass Knuckles",
+  "Interrogator Vishas",
+  "One-Hand / Fist Weapon",
+  29,
+  "scarlet-monastery"
+ ],
+ "10412": [
+  "WC",
+  "Belt of the Fang",
+  "Lady Anacondra",
+  "Leather / waist",
+  16,
+  "wailing-caverns"
+ ],
+ "11121": [
+  "BFD",
+  "Darkwater Talwar",
+  "Lady Sarevess",
+  "Main Hand / Sword",
+  22,
+  "blackfathom-deeps"
+ ],
+ "13245": [
+  "WC",
+  "Kresh's Back",
+  "Kresh",
+  "Shield",
+  18,
+  "wailing-caverns"
+ ],
+ "273293": [
+  "DM",
+  "Bandsaw Wristbands",
+  "Sneed",
+  "Mail wrist",
+  16,
+  "deadmines"
+ ],
+ "273297": [
+  "DM",
+  "Goblin Hammer",
+  "Gilnid",
+  "Main-hand mace",
+  18,
+  "deadmines"
+ ],
+ "273457": [
+  "SFK",
+  "Sorcerer Collar",
+  "Rethilgore",
+  "neck",
+  17,
+  "shadowfang-keep"
+ ],
+ "273643": [
+  "SFK",
+  "Worgenbane Talisman",
+  "Commander Springvale",
+  "trinket",
+  21,
+  "shadowfang-keep"
+ ],
+ "273841": [
+  "BFD",
+  "Twilight Maul",
+  "Lorgus Jett",
+  "Two-Hand / Mace",
+  23,
+  "blackfathom-deeps"
+ ],
+ "274159": [
+  "RFK",
+  "Thorncursed Grips",
+  "Aggem Thorncurse",
+  "Hands / Leather",
+  27,
+  "razorfen-kraul"
+ ],
+ "284715": [
+  "DM",
+  "First Mate Band",
+  "Mr. Smite",
+  "Ring",
+  17,
+  "deadmines"
+ ],
+ "270227": [
+  "HOT",
+  "Ephemeral Choker",
+  "Faldrim Anvilmar",
+  "Neck",
+  13,
+  "hall-of-thanes"
+ ],
+ "271096": [
+  "HOT",
+  "Aetherwisp Bracers",
+  "Faldrim Anvilmar",
+  "Wrist / Cloth",
+  13,
+  "hall-of-thanes"
+ ],
+ "271097": [
+  "HOT",
+  "Spiritwraith Drape",
+  "Faldrim Anvilmar",
+  "Back",
+  13,
+  "hall-of-thanes"
+ ],
+ "270230": [
+  "HOT",
+  "Kindlegem Girdle",
+  "Magmatus",
+  "Waist / Mail",
+  13,
+  "hall-of-thanes"
+ ],
+ "270231": [
+  "HOT",
+  "Flamefist Grips",
+  "Magmatus",
+  "Hands / Leather",
+  13,
+  "hall-of-thanes"
+ ],
+ "271095": [
+  "HOT",
+  "Fang of Magmatus",
+  "Magmatus",
+  "Main Hand / Dagger",
+  13,
+  "hall-of-thanes"
+ ],
+ "270228": [
+  "HOT",
+  "Golemheart Stave",
+  "Plunder",
+  "Two-Hand / Staff",
+  13,
+  "hall-of-thanes"
+ ],
+ "271098": [
+  "HOT",
+  "Golemguard Chest",
+  "Plunder",
+  "Chest / Mail",
+  13,
+  "hall-of-thanes"
+ ],
+ "270229": [
+  "HOT",
+  "Treads of the Protector Golem",
+  "Plunder",
+  "Feet / Mail",
+  13,
+  "hall-of-thanes"
+ ],
+ "270256": [
+  "HOT",
+  "Durgen's Crescent Axe",
+  "Durgen Dirgehammer",
+  "Main Hand / Axe",
+  13,
+  "hall-of-thanes"
+ ],
+ "270260": [
+  "HOT",
+  "Direhammer Leggings",
+  "Durgen Dirgehammer",
+  "Legs / Leather",
+  13,
+  "hall-of-thanes"
+ ],
+ "270261": [
+  "HOT",
+  "Robes of the Disgraced Thane",
+  "Durgen Dirgehammer",
+  "Chest / Cloth",
+  13,
+  "hall-of-thanes"
+ ]
+}

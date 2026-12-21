@@ -1,0 +1,35 @@
+# Hugin Desktop 0.24.0
+
+Den här valfria Windows-appen visar marknadsdata lokalt i webbläsaren. Installera Python 3.10 eller senare med startkommandot `py -3`. Inga extra paket behövs. Kör en insamlare per auktionshus och håll konsolfönstret öppet. Adressen innehåller en personlig åtkomstnyckel. Dela den aldrig och vidarebefordra ingen port.
+
+## Starta appen
+
+| Fil | Vad den gör |
+| --- | --- |
+| Start-Market.bat | Hämtar priser från Umbral Market för EU PvP Horde varje timme och upp till 29 dagars referenspriser dagligen. WoW och Bridge kan vara stängda. |
+| Start-Market-With-Data.bat | Kontrollerar även communitydatabasen var tolfte timme. Första hämtningen är cirka 25,6 MB. Appen verifierar kontrollsumman, sparar ett urval i SQLite och hoppar över oförändrade versioner. |
+| Import-Community.bat | Uppdaterar databasen direkt och öppnar arkivet. Stäng konsolen efter importen om du vill starta marknadsinsamlaren. |
+| Open-Archive.bat | Visar sparade uppgifter utan nätverksanrop. |
+| Start-Blizzard.bat | Använder egna API-uppgifter från [Battle.net](https://develop.battle.net/). Uppgifterna sparas inte. Kopplingen till auktionshus 113 är preliminär. Appen hämtar index och stapelvaror, utesluter utrustning och stannar om svaret avviker. Se `py -3 forge_desktop.py --help` för fler val. |
+
+## Uppdateringar
+
+**Update-Community-Addon.bat** frågar efter `_forever_/Interface/AddOns`, kontrollerar foreverfraddons/forever-db varje timme och väntar tills WoW är stängt. Stäng konsolen för att stoppa den. För manuell installation, hämta [forever.zip](https://github.com/foreverfraddons/forever-db/releases/tag/latest), lägg ForeverDB bredvid FORGE, aktivera den i spelet och kör `/fg data copper ore`. Skriv aldrig över ForeverDB.net Companion. Använd den inbyggda katalogen om du är osäker.
+
+**Watch-Friends-Updates.bat** behöver en separat betrodd mapp med versionszippen och `forge-latest.json`. Begränsa skrivrättigheterna till betrodda personer. Varje timme kontrollerar programmet version och kontrollsumma. När WoW är stängt kan det installera en nyare version och säkerhetskopiera FORGE utanför AddOns. Du ordnar själv delning av mappen.
+
+## Så tolkar du priserna
+
+Diagrammet visar dagens första, högsta, lägsta och sista observerade lägsta utropspris. En ensam observation visas som ett tunt streck. Dagar utan data lämnas tomma. Separata referenspriser från tredje part används aldrig för att fylla luckor.
+
+Förslag på fynd bygger på minst fyra tidigare dagsreferenser och en regional uppskattning av försäljningen. Utbudet visar antal annonserade enheter. Kontrollera själv hela partiets kostnad, mängden till lägsta pris och depositionen. Försäljningstid och vinst är osäkra.
+
+Appen håller marknader och källor åtskilda och utesluter tvetydiga varianter och dubbletter. Efter två timmar markeras gamla priser och förslagen slutar rangordnas. Appen rensar data äldre än 29 dagar under drift och vid start. Dela aldrig den privata databasen `Desktop/local/market.sqlite3` som ett marknads-API.
+
+Bridge sköter fortfarande karaktärsloggen. Desktop importerar ännu inte addonets marknadsbilder, skriver inga webbdata direkt till spelet och utför inga affärer eller simulerade knapptryck. Communitydata kan innehålla Classic-värden, luckor och avvikande receptkrav. Yrkesplaneraren räknar separat.
+
+## Källor och villkor
+
+- Data by Umbral Market — [marknad](https://umbralmarket.com/forever) och [dokumentation](https://umbralmarket.com/forever/developers.txt).
+- [Blizzards API-villkor](https://www.blizzard.com/en-us/legal/a2989b50-5f16-43b1-abec-2ae17cc09dd6/blizzard-developer-api-terms-of-use) och [inofficiell API-referens](https://blizzard.pinta.land/forever/auctions/). Autentiserad liveanslutning återstår att testa.
+- [forever-db och licenser](https://github.com/foreverfraddons/forever-db#forever-db). Den externa databasen installeras separat och omfattas av respektive källas licens.

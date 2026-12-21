@@ -1,0 +1,173 @@
+local _,F=...
+-- Positive recipe knowledge lasts only for this play session.
+local known={}
+local function foreign(api)
+ return F.safe(api.IsTradeSkillLinked) or F.safe(api.IsTradeSkillGuild) or F.safe(api.IsTradeSkillGuildMember)
+end
+function F.scanKnown()
+ local api=C_TradeSkillUI
+ if not api or InCombatLockdown() or foreign(api) then return end
+ local ids=F.safe(api.GetAllRecipeIDs)
+ if type(ids)~="table" then return end
+ for _,id in ipairs(ids) do
+  local r=F.bySpell[id]
+  if r then
+   local info=F.safe(api.GetRecipeInfo,id)
+   if info and type(info.learned)=="boolean" then known[id]=info.learned end
+  end
+ end
+end
+local observer=CreateFrame("Frame")
+local queued
+for _,e in ipairs({"TRADE_SKILL_SHOW","TRADE_SKILL_LIST_UPDATE","TRADE_SKILL_DATA_SOURCE_CHANGED","NEW_RECIPE_LEARNED","SKILL_LINES_CHANGED"}) do F.safe(observer.RegisterEvent,observer,e) end
+observer:SetScript("OnEvent",function()
+ if queued then return end
+ queued=true;C_Timer.After(.25,function() queued=false;F.scanKnown() end)
+end)
+function F.learned(r)
+ local api=C_TradeSkillUI
+ if api and not foreign(api) then
+  local info=F.safe(api.GetRecipeInfo,r[1])
+  if info and type(info.learned)=="boolean" then
+   if info.learned then known[r[1]]=true;return true end
+   known[r[1]]=false;return false
+  end
+ end
+ if known[r[1]]~=nil then return known[r[1]] end
+ if F.safe(C_SpellBook and C_SpellBook.IsSpellKnown or IsPlayerSpell,r[1]) then return true end
+end
+function F.myBooks()
+ local list={};local ranks=F.ranks()
+ for _,s in ipairs(F.specs) do
+  if ranks[s[2]] and #F.byProf[s[1]]>0 then list[#list+1]=s[1] end
+ end
+ return list
+end
+function F.myCrafts(prof,bags,fee)
+ local list,quotes={},{}
+ local function price(id)
+  if quotes[id]==nil then quotes[id]=F.quote(id) or false end
+  return quotes[id] or nil
+ end
+ for _,id in ipairs(F.myBooks()) do
+  if prof==0 or id==prof then
+   for _,r in ipairs(F.byProf[id]) do
+    if F.learned(r)==true then
+     local fit=F.fit(r)
+     if not bags or (fit and fit>0) then
+      local cost=0
+      for item,n in pairs(r[8]) do
+       local v=price(item)
+       if not v then cost=nil;break end
+       cost=cost+n*v
+      end
+      local unit=price(r[5])
+      list[#list+1]={r=r,cost=cost,price=unit,fit=fit,net=F.margin(cost,unit,r[6],fee)}
+     end
+    end
+   end
+  end
+ end
+ table.sort(list,function(a,b)
+  if a.net==b.net then return a.r[7]==b.r[7] and a.r[1]<b.r[1] or a.r[7]<b.r[7] end
+  if not a.net then return false elseif not b.net then return true end
+  return a.net>b.net
+ end)
+ return list
+end
+-- Only count stacks that the client explicitly accepts for auction.
+function F.saleCandidates()
+ local c=C_Container
+ local validate=C_AuctionHouse and C_AuctionHouse.IsSellItemValid
+ local locate=ItemLocation and ItemLocation.CreateFromBagAndSlot
+ local info=C_Item and C_Item.GetItemInfo or GetItemInfo
+ local list,counts={},{}
+ if not (c and c.GetContainerItemInfo and c.GetContainerNumSlots and validate and locate and info) then
+  return list,"Auction checks unavailable. Materials and Watchlist still show prices."
+ end
+ if InCombatLockdown() then return list,"Refresh after combat to check your bags." end
+ local unknown=false
+ for bag=0,NUM_BAG_SLOTS or 4 do
+  for slot=1,F.safe(c.GetContainerNumSlots,bag) or 0 do
+   local item=F.safe(c.GetContainerItemInfo,bag,slot)
+   if item and item.itemID and not item.isBound and not item.isLocked then
+    local loc=F.safe(locate,ItemLocation,bag,slot)
+    local valid
+    if loc then valid=F.safe(validate,loc,false) end
+    if valid==true then
+     counts[item.itemID]=(counts[item.itemID] or 0)+(item.stackCount or 1)
+    elseif valid==nil then unknown=true end
+   end
+  end
+ end
+ local hold=F.db.plan and F.db.plan.hold or {}
+ if F.db.trade15 and next(F.db.trade15.queue) then hold=F.tradeQueue(F.tradeContext()).hold end
+ local priced=false
+ for id,count in pairs(counts) do
+  local n=count-(hold[id] or 0)
+  if n>0 then
+   local ok,name,link,quality,ilvl,req,kind,sub,stack,equip,icon,vendor,class,subclass,bind=pcall(info,id)
+   if ok and name and class and vendor then
+    if class~=12 and bind~=4 then
+     local price=F.quote(id)
+     local gain
+     if price then
+      priced=true
+      gain=math.floor(price*n*(100-F.db.options.fee)/100)-vendor*n
+     end
+     local hidden=class==0 or (class==7 and subclass==8) or id==6291 or id==2901 or id==5956 or id==6219 or id==7005 or id==6948
+     list[#list+1]={id=id,name=name,n=n,price=price,gain=gain,show=not hidden and gain and gain>=500}
+    end
+   else unknown=true end
+  end
+ end
+ table.sort(list,function(a,b)
+  if a.gain==b.gain then return a.name<b.name end
+  return (a.gain or -math.huge)>(b.gain or -math.huge)
+ end)
+ if unknown then return list,"Some checks are pending. Refresh when item data is ready." end
+ if #list==0 then return list,"No free stacks passed the auction check. Try Refresh at the auction house." end
+ if not priced then return list,"No prices yet. Scan with Auctionator, then Refresh. Search to see unpriced items." end
+ return list
+end
+function F.marketItems(tab)
+ local items,seen={},{}
+ local function add(id,name)
+  if not id or seen[id] then return end
+  seen[id]=true
+  items[#items+1]={id=id,name=name or F.materials[id] or F.safe(C_Item and C_Item.GetItemInfo or GetItemInfo,id) or ("Item #"..id)}
+ end
+ if tab==1 then return F.saleCandidates()
+ elseif tab==2 then
+  for id,n in pairs(F.materials) do add(id,n) end
+ else
+  for id,n in pairs(F.db.watch or {}) do add(id,n) end
+ end
+ table.sort(items,function(a,b) return a.name==b.name and a.id<b.id or a.name<b.name end)
+ return items
+end
+
+function F.sortMarket(list,key,ascending,sell)
+ if not sell and (key=="n" or key=="stack" or key=="price") then
+  for _,row in ipairs(list) do
+   if key~="price" and row.n==nil then row.n=F.count(row.id) end
+   if key~="n" and not row.quoted then row.price=F.quote(row.id);row.quoted=true end
+  end
+ end
+ if key=="stack" then
+  for _,row in ipairs(list) do
+   row.stack=row.n and row.n>0 and row.price and row.price*row.n or nil
+  end
+ end
+ table.sort(list,function(a,b)
+  local x,y=a[key],b[key]
+  if x==y then
+   if a.name==b.name then return a.id<b.id end
+   return a.name<b.name
+  end
+  if x==nil then return false end
+  if y==nil then return true end
+  if ascending then return x<y end
+  return x>y
+ end)
+end

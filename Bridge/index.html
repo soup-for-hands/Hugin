@@ -1,0 +1,102 @@
+<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FORGE • Karaktär</title>
+<style>
+*{box-sizing:border-box}body{min-height:100vh;background:radial-gradient(ellipse at 10% 0%,#31271e,transparent 58%),#121313;color:#efe9dd;font:15px/1.5 system-ui;margin:0}main{max-width:1070px;margin:auto;padding:3vw}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header{border-bottom:1px solid #554735;padding-bottom:20px}strong{font:700 23px Georgia;letter-spacing:5px;color:#edbf6c}small,#age{color:#c6baaa}h1{font:normal clamp(27px,4vw,44px) Georgia;margin:30px 0 4px}h2{font:normal 21px Georgia;color:#f7ce87;margin:0 0 14px}p{color:#cbc5ba;margin:6px 0 16px}.box{border:1px solid #4d4234;border-radius:6px;background:#1f1f1cf0;padding:20px}section{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:16px}article{display:flex;gap:24px;flex-wrap:wrap;font-size:17px}article b{display:block;color:#ffdb91;font-variant-numeric:tabular-nums}.row{padding:9px 0;border-top:1px solid #393732}.row span{color:#d8cab1}.row b{font-weight:500}.row b:last-child{text-align:right}input,button,code{font:inherit;background:#302a22;color:#ffda8d;border:1px solid #67573d;padding:7px 12px;border-radius:4px}button{cursor:pointer}input{width:100%;margin-bottom:12px;background:#161615;color:#fff}progress{width:100%;height:8px;accent-color:#dbae5a;margin:15px 0 0}#wait{margin-top:24px}#wait p{line-height:2}.ok{color:#8ed1af!important}footer{margin-top:22px;font-size:13px;color:#b1a99d}button:hover{background:#463a29}#skills{margin-top:16px} @media(max-width:670px){section{grid-template-columns:1fr}header{flex-wrap:wrap}}
+#market{margin:16px 0 0;background:linear-gradient(115deg,#25221c,#191b1b);border-top:2px solid #977039}#market h2{margin:0}#market a{color:#e2c18a;text-underline-offset:3px}#market .row{border:0;padding:0 0 12px;flex-wrap:wrap}#market small{display:block;font-size:13px}#market button{white-space:nowrap}#market button:disabled{opacity:.55;cursor:default}#market table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}#market td,#market th{border-bottom:1px solid #393732;text-align:right;padding:8px}#market td:first-child,#market th:first-child{text-align:left;padding-left:0}#market th{font-weight:500;color:#b9ac96}#market .list{overflow:auto}#market footer{margin-top:12px}#market .gain{color:#94d2ad}#market .loss{color:#eb9881}#market input{margin:12px 0 0}#mname{font:14px system-ui;color:#dac597;letter-spacing:0}#msource{margin-top:8px}#market [hidden]{display:none}
+</style>
+<main><header><strong>FORGE</strong><small>LOKAL SYNK &nbsp; / &nbsp; 0.2.0</small><span id="age">Ansluter…</span></header>
+<div id="wait" class="box"><h2>Väntar på din karaktär</h2><p>Skriv <code>/fg sync auto</code> utanför strid i WoW Forever för att ansluta till den lokala loggen.<br>För ett tvåminuterstest räcker <code>/fg sync test</code>.</p>Stäng av synken med <code>/fg sync off</code>.</div>
+<div hidden id="card"><h1 id="name"></h1><p id="zone"></p>
+<article class="box"><div><small>Guld</small><b id="gold"></b></div><div><small>Erfarenhet</small><b id="xp"></b></div><div style="margin-left:auto"><button id="copy">Kopiera för GPT</button></div></article>
+<progress id="progress"></progress>
+<div class="box" id="market">
+ <div class="row"><h2>Auktionshuset &nbsp; <span id="mname"></span></h2><button id="activate">Visa marknadsdata</button></div>
+ <small id="mstate"></small>
+ <div id="quotes" hidden>
+ <input id="lookup" autocomplete="off" placeholder="Sök på engelskt namn eller ID · tomt fält visar fynd att kontrollera" maxlength="70">
+ <div class="list"><table><thead><tr><th>Vara</th><th>Lägst/st</th><th>Riktpris</th><th>Netto/st*</th><th>Antal ute</th><th>Sålda/dag¹</th></tr></thead><tbody id="offers"></tbody></table></div>
+ <footer id="mformula"></footer>
+ </div>
+ <small id="msource"><a target="_blank" rel="noopener noreferrer" href="https://umbralmarket.com/forever">Data by Umbral Market</a> · AH 113 är preliminärt kopplat till EU PvP Horde. Kontrollera alltid i spelet.</small>
+</div>
+<div id="skills" class="box"><h2>Yrken</h2><div id="ranks"></div></div>
+<section><div class="box"><h2>Väskor</h2><input placeholder="Sök på föremål eller ID" id="search"><div id="bags"></div></div><div class="box"><h2>Utrustning</h2><div id="gear"></div></div></section></div>
+<footer>Senaste mottagna speldata. Tiden gäller ögonblicksbilden, inte anslutningen. Inget skickas till GPT automatiskt. Stäng konsolfönstret för att avsluta.</footer></main>
+<script>
+const el=id=>document.getElementById(id),set=(id,s)=>el(id).textContent=s
+const slots=['','Huvud','Hals','Axlar','Skjorta','Bröst','Midja','Ben','Fötter','Handleder','Händer','Ring 1','Ring 2','Smycke 1','Smycke 2','Rygg','Huvudhand','Andra handen','Distans','Tabard']
+let saved,latest,enabled=false,marketKey="",request=0,pollTimer,okMarket=false
+const copper=n=>(n<0?'−':'')+Math.floor(Math.abs(n)/10000)+'g '+Math.floor(Math.abs(n)/100)%100+'s '+Math.abs(n)%100+'c'
+function marketState(m,stamp){
+ const k=JSON.stringify([m,stamp?latest.Money:0])
+ if(k===marketKey)return
+ marketKey=k;request++;clearTimeout(pollTimer)
+ okMarket=!!stamp&&m?.Status==='Match'&&m.Region==='EU'&&m.Side==='Horde'&&m.Rules==='PvP'
+ el('activate').disabled=!okMarket;el('quotes').hidden=true
+ set('mname',[m?.Region||'?',m?.Rules||'?',m?.Side||'?'].join(' · '))
+ if(!okMarket){enabled=false;set('activate','Visa marknadsdata');set('mstate','Pausad. Förväntad marknad är EU PvP Horde. Kontrollera /fg realm i spelet.');return}
+ if(enabled)loadMarket()
+ else set('mstate','Aktivera för att hämta offentlig prisstatistik ungefär en gång i timmen under sessionen. Inga karaktärsdata skickas till tjänsten.')
+}
+el('activate').onclick=()=>{
+ enabled=!enabled;request++;clearTimeout(pollTimer)
+ set('activate',enabled?'Pausa':'Visa marknadsdata')
+ if(enabled)loadMarket()
+ else {el('quotes').hidden=true;set('mstate','Hämtning pausad.')}
+}
+el('lookup').oninput=()=>{clearTimeout(pollTimer);request++;pollTimer=setTimeout(loadMarket,220)}
+async function loadMarket(){
+ if(!enabled||!okMarket)return
+ const ticket=++request,q=el('lookup').value.trim()
+ let delay=60000
+ try{
+ const res=await fetch('market?q='+encodeURIComponent(q),{headers:{'X-Forge-Panel':'1'}})
+ const d=await res.json()
+ if(ticket!==request)return
+ if(d.Status){
+  set('mstate',d.Status);el('quotes').hidden=true
+  if(d.Status.startsWith('Hämtar'))delay=2200
+  return
+ }
+ const when=t=>new Date(t*1000).toLocaleString('sv-SE',{dateStyle:'short',timeStyle:'short'})
+ set('mstate',when(d.Stamp)+'   ·   '+d.Count.toLocaleString('sv-SE')+' prisrader   ·   '+d.Matched+(q?(d.Matched===1?' träff':' träffar'):(d.Matched===1?' möjligt fynd':' möjliga fynd'))+'   ·   Visar högst 8')
+ const body=el('offers');body.replaceChildren()
+ for(const a of d.Rows||[]){
+  const tr=document.createElement('tr')
+  const cell=(s,cls='')=>{let td=document.createElement('td');td.textContent=s;td.className=cls;tr.append(td);return td}
+  const link=document.createElement('a');link.textContent=a.Name;link.href='https://umbralmarket.com/forever/item/'+a.ID;link.target='_blank';link.rel='noopener noreferrer';cell('').append(link)
+  cell(copper(a.Low));cell(a.Reference?copper(a.Reference):'—')
+  cell(a.Reference?copper(a.Gain):'—',!a.Reference?'':a.Gain>0?'gain':'loss')
+  cell(a.Qty);cell(a.Daily?a.Daily.toFixed(1):'—');body.append(tr)
+ }
+ el('quotes').hidden=false
+ set('mformula','* Möjlig vinst per enhet efter '+latest.Market.Fee+' % avgift, före förlorad deposition. Riktpriset begränsas av sju dagars historik, aktuella lågpriser och regionalt köppris. ¹ TSM:s regionala snitt per AH, '+when(d.Demand)+'. Antal ute gäller alla prisnivåer. Varianter har filtrerats bort.')
+ }catch{if(ticket===request){set('mstate','Kunde inte läsa prislistan.');el('quotes').hidden=true}}
+ finally{if(ticket===request)pollTimer=setTimeout(loadMarket,delay)}
+}
+function list(id,rows,empty){
+ const box=el(id);box.replaceChildren()
+ if(!rows?.length){box.textContent=rows?empty:'Uppgifter saknas';return}
+ for(let [a,b] of rows){let row=document.createElement('div');row.className='row'
+ for(let [tag,s] of [['span',a],['b',b]]){let x=document.createElement(tag);x.textContent=s;row.append(x)} box.append(row)}
+}
+function filter(){let q=el('search').value.toLowerCase();list('bags',latest.Bags?.filter(i=>(i.Name+' '+i.ID).toLowerCase().includes(q)).map(i=>[i.Name,'× '+i.Count]),q?'Inga träffar':'Tomma väskor')}
+el('search').oninput=filter
+el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(latest));set('copy','Kopierat')}catch{set('copy','Urklipp blockerat')}setTimeout(()=>set('copy','Kopiera för GPT'),1800)}
+async function poll(){try{
+ let res=await fetch('state');if(!res.ok)throw Error();let x=await res.json()
+ el('card').hidden=!x.Stamp;el('wait').hidden=!!x.Stamp
+ let age=Math.max(0,Math.floor(Date.now()/1000)-x.Stamp)
+ el('age').className=x.Stamp&&age<15?'ok':''
+ set('age',x.Stamp?'Senast uppdaterad '+(age<60?age+' s sedan':new Date(1000*x.Stamp).toLocaleString('sv-SE')):x.Status==='Waiting for FORGE'?'Väntar på data':'Kan inte öppna loggen')
+ if(!x.Stamp){marketState(null,0);saved=null;return}
+ let key=JSON.stringify(x);if(key===saved)return
+ latest=x;saved=key;marketState(x.Market,x.Stamp)
+ set('name',x.Name);set('zone','Level '+x.Level+'   ·   '+x.Class+'   /   '+x.Zone)
+ set('gold',Math.floor(x.Money/10000)+'g '+Math.floor(x.Money/100)%100+'s '+x.Money%100+'c')
+ set('xp',x.XP+' / '+x.MaxXP);el('progress').max=x.MaxXP||1;el('progress').value=x.XP
+ list('ranks',x.Skills?.map(i=>[i.Name,i.Rank+(i.Cap?' / '+i.Cap:'')]),'Inga yrken hittades')
+ filter();list('gear',x.Gear?.map(i=>[slots[i.Slot],i.Name]),'Inget utrustat')
+ }catch{marketState(null,0);saved=null;set('age','Läsaren frånkopplad');el('age').className=''}finally{setTimeout(poll,1000)}}
+poll()
+</script></html>

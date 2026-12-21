@@ -1,0 +1,9 @@
+Desktop/local/
+__pycache__/
+*.pyc
+*.exe
+*.zip
+.env
+.env.*
+WTF/
+*.sqlite3*

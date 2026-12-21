@@ -1,0 +1,269 @@
+local _,F=...
+function F.terminalUI(ui)
+ local act,txt,draw,refresh,go=ui.action,ui.tiny,ui.draw,ui.refresh,ui.go
+ local gold,gray,green,red=ui.gold,ui.gray,ui.green,ui.red
+ local money=F.money
+ local mode,selected,msg,cell,tag="All",nil,nil,nil,"Farming"
+ local function reset(s) msg=s;ui.first();refresh() end
+ local function pick(id,dst) msg=nil;cell=nil;selected=id;ui.first();go(dst or "Depth") end
+ F.selectTicker=pick
+ local function start(t) if ui.offset()>#t then ui.first() end;return ui.offset() end
+ local function tabs(page)
+  txt(7,10,583,page=="Hourly" and "Farming sessions" or page=="Timing" and "Price history" or "Stock from recent sales",gold)
+ end
+ local function cycle(t,k) for i,x in ipairs(t) do if x==k then return t[i%#t+1] end end;return t[1] end
+ local function tint(v) return v and (v>0 and green or v<0 and red or gray) or gray end
+ local function link(x,y,w,a)
+  local b=act(x,y,w,ui.icon(a.id)..a.name,function() pick(a.id) end);b.t:SetJustifyH("LEFT")
+  if b.t.SetWordWrap then b.t:SetWordWrap(false) end
+  ui.tooltip(b,a.id)
+ end
+ local searchNote,noteAt
+ local function check(rows)
+  searchNote=F.searchAuction(rows);noteAt=GetTime();refresh()
+ end
+ draw.Markets=function()
+  local d=F.desk()
+  if noteAt and GetTime()-noteAt>8 then searchNote=nil end
+  local rows,priced,cash=F.radar("Find")
+  local first=start(rows)
+  txt(9,8,408,F.marketIdentity().."    /    "..#rows.." matches",gold)
+  act(430,6,162,d.auto and "Auto scan: On" or "Auto scan: Off",function()
+   d.auto=not d.auto;searchNote=nil;F.scanTick();refresh()
+  end,d.auto)
+  txt(9,40,584,F.scanStatus(),gray,nil,32)
+  if #rows==0 then
+   local native=F.nativeAvailable and F.nativeAvailable()
+   local missing=not native and not (Auctionator and Auctionator.API and Auctionator.API.v1)
+   local title=cash==0 and "No spare gold" or priced==0 and "Waiting for prices" or "Nothing clears "..money(F.minFlip()).." after the AH fee"
+   local help=cash==0 and "Check your savings goal and crafting queue." or missing and "Open the AH and search manually if the native scanner is unavailable."
+    or priced==0 and (native and "Keep the AH open and enable Auto scan. FORGE learns prices and checks watched items over time." or "Open the auction house and use Auto scan or a manual search.")
+    or "FORGE compares current listings with earlier scans. A single listing needs a previous price to compare against."
+   txt(15,130,573,title,gold)
+   ui.label(15,166,549,help,gray,83)
+  else
+   for _,c in ipairs({{8,185,"Item"},{193,103,"Buy / qty"},{296,104,"Relist / ea"},{400,105,"Est. gain"},{506,91,""}}) do txt(c[1],77,c[2],c[3],gold) end
+   local batch={}
+   for i=0,4 do
+    local a=rows[first+i]
+    if a then
+     local y=105+42*i
+     link(7,y,183,a)
+     local qty=a.units or a.trial and a.trial.n
+     local cost=a.outlay or a.trial and a.trial.cost
+     txt(193,y,103,qty and (money(cost).." / "..qty) or money(a.ask),ui.paper,nil,32)
+     txt(296,y,105,money(a.relist),ui.paper,nil,32)
+     local tag=a.profit and "Checked" or a.trial and "Trial" or "Lead"
+     txt(401,y,105,money(a.profit or a.trial and a.trial.profit or a.preview).."  /  "..tag,a.profit and green or gold,nil,32)
+     if a.name:match("^Item %d+$") then txt(506,y+4,91,"Loading")
+     else
+      act(506,y,88,"Check",function() check({a}) end)
+      batch[#batch+1]=a
+     end
+    end
+   end
+   ui.pager(#rows,5,362)
+   if #batch>1 then act(167,362,260,"Check "..#batch..(F.nativeAvailable and F.nativeAvailable() and " now" or " in Auctionator"),function() check(batch) end) end
+  end
+  txt(9,316,581,searchNote or (#rows==0 and ("Trading budget   "..money(cash).."    ·    Settings → Market settings") or "Checked/Trial: total cost and estimated gain. Lead: per item; verify demand. Click the item for details."),gray,nil,40)
+ end
+ draw.Radar=function()
+  local d=F.terminal()
+  for i,s in ipairs({"All","Risk","Watch","Hot"}) do
+   local k=s;act(7+(i-1)*84,7,80,k,function() mode=k;reset() end,mode==k)
+  end
+  act(352,7,239,"Min. discount   "..d.cut.."%",function() d.cut=cycle({10,20,30,40,50},d.cut);reset() end)
+  local rows=F.radar(mode)
+  local pos=start(rows)
+  for _,c in ipairs({{7,191,"Item  /  "..#rows},{199,97,"Ask"},{296,94,"vs base"},{391,105,"Net gain"},{496,102,"Signal"}}) do txt(c[1],63,c[2],c[3],gold) end
+  if #rows==0 then ui.label(12,129,563,mode=="Hot" and "Open AH and enable Auto scan to build the dynamic watchlist." or "No matching observations. Open the AH and enable Auto scan.",gray,82) end
+  for i=0,4 do
+   local a=rows[pos+i]
+   if a then
+    local y=98+42*i
+    link(7,y,190,a);txt(199,y+4,98,money(a.ask));txt(296,y+4,95,a.gap and string.format("%+d%%",a.gap) or a.n.." hrs",a.gap and tint(-a.gap) or gray)
+    txt(391,y+4,105,money(a.edge),gray)
+    txt(496,y+4,106,({Sampling="No history",Pass="Skip",Steady="Normal",Check="Review"})[a.flag] or a.flag,a.profit and green or (a.flag=="Spike" or a.flag=="Thin low") and red or gray)
+   end
+  end
+  txt(7,315,585,mode=="Hot" and "Auto watchlist: recent discounts, seed items, demand and personal watches." or "Baseline needs three earlier hours across two dates. Net gain excludes deposits.",gray,nil,37)
+  ui.pager(#rows,5,362)
+  act(188,362,215,"Refresh",function() reset() end)
+ end
+ local function current()
+  if not selected then
+   local first=F.radar("All")[1]
+   if first then selected=first.id else ui.label(8,128,570,"Choose an item under Find flips or Browse prices.",gray,44);return end
+  end
+  return F.flipInfo(selected)
+ end
+ draw.Depth=function()
+  local a=current();if not a then return end
+  txt(8,10,580,ui.icon(a.id)..a.name,gold,nil,39)
+  txt(8,60,578,"Listed for    "..money(a.ask).."   /   "..(a.fresh and "Recent search" or "Last known price"),ui.paper)
+  local rate,adequate=F.scoutDemand(a.id)
+  if rate then txt(8,85,580,"Demand est. "..string.format("%.1f",rate).."/day · "..(adequate and "observed activity" or "learning"),gray) end
+  if a.rank then
+   txt(8,101,584,"Possible resale    "..money(a.relist).."   ·   "..a.signal,gold)
+   txt(8,141,584,"Estimated net    "..money(a.preview).." per item if sold",ui.paper)
+   txt(8,183,580,a.reason,gray,nil,55)
+   if a.profit then txt(8,240,580,"Buy "..a.units.." for "..money(a.outlay).."    ·    Buffered net "..money(a.profit),green,nil,46)
+   elseif a.trial then txt(8,240,580,"Trial: buy "..a.trial.n.." for "..money(a.trial.cost).." · net est. "..money(a.trial.profit),gold,nil,46) end
+  else
+   local why=not a.ask and "No current listing found." or a.fresh and a.book.grouped and ("Grouped row: "..a.book.groupQuantity.." shown at "..money(a.book.groupBuyout)..". Checkout semantics unverified; no recommendation.") or a.fresh and a.book.accountAmbiguous and "Own/account auction detected; available quantity unclear. No recommendation." or a.fresh and (a.book.partial or a.book.unknown) and "Incomplete or ambiguous results. Check the listing in-game." or "No resale margin confirmed at this price."
+   txt(8,130,570,why,gray,nil,62)
+  end
+  txt(8,291,582,msg or "Check the exact item, quantity and current price before buying.",gray,nil,49)
+  act(8,355,172,"Price history",function() ui.price(a.id,a.name) end)
+  act(188,355,149,(F.db.watch or {})[a.id] and "Unwatch" or "Watch item",function()
+   F.db.watch=F.db.watch or {}
+   if F.db.watch[a.id] then F.db.watch[a.id]=nil else F.db.watch[a.id]=a.name end
+   refresh()
+  end)
+  if not a.name:match("^Item %d+$") then act(346,355,234,"Search AH",function() msg=F.searchAuction({a});refresh() end,true) end
+ end
+ local herb,recipeIndex=nil,1
+ local function change(n) return n and string.format("%+d%%",n) or "—" end
+ draw.Raids=function()
+  local data=F.raidWatch()
+  local d=F.terminal()
+  local row
+  for _,v in ipairs(data) do if v.id==herb then row=v end end
+  act(7,6,110,row and "< Mats" or "< Find flips",function()
+   msg=nil
+   if row then herb=nil;refresh() else go("Terminal") end
+  end)
+  txt(124,10,305,"Raid watch   /   "..(d.raidStart and date("%d %b %H:%M",d.raidStart) or "Last 24h"),gold)
+  act(429,6,168,d.raidStart and "Rolling 24h" or "Mark start now",function()
+   F.markRaid();reset()
+  end)
+  if row then
+   link(7,49,330,row)
+   txt(344,53,247,row.signal.."   "..change(row.move),gold)
+   txt(7,88,590,"Before "..money(row.base).." ("..row.n.."h)   /   Recent "..money(row.latest).." ("..row.m.."h)   /   "..row.rising.." outputs up")
+   txt(7,119,580,(row.live and "Recent ask " or "Cached ask ")..money(row.ask).."   /   Used in these products",gold)
+   for i=0,3 do
+    local v=row.links[recipeIndex+i]
+    if v then link(7,149+i*35,408,v);txt(425,153+i*35,154,change(v.move),gray) end
+   end
+   if #row.links>4 then act(7,295,150,"More recipes",function() recipeIndex=recipeIndex+4<=#row.links and recipeIndex+4 or 1;refresh() end) end
+   act(170,295,174,"Watch material",function()
+    F.db.watch=F.db.watch or {};F.db.watch[row.id]=row.name;msg="Added to Watchlist.";refresh()
+   end)
+   act(352,295,236,"Search material",function() msg=F.searchAuction({row});refresh() end)
+   txt(7,338,580,msg or "Watch = 2+ products up 10% with the material between -10% and +5%. Listing prices only. No forecast of actual sales.",gray,nil,58)
+   return
+  end
+  txt(7,46,590,"Median asks vs prior 7 days. Watch for potions rising before their materials.",gray,nil,36)
+  txt(7,87,259,"Material",gold);txt(270,87,94,"Change",gold);txt(365,87,95,"Up / uses",gold);txt(463,87,132,"Signal",gold)
+  local pos=start(data)
+  for i=0,4 do
+   local r=data[pos+i]
+   if r then
+    local y=111+i*36
+    local b=act(7,y,259,ui.icon(r.id)..r.name,function() herb=r.id;recipeIndex=1;msg=nil;refresh() end)
+    b.t:SetJustifyH("LEFT");ui.tooltip(b,r.id)
+    txt(270,y+4,94,change(r.move))
+    txt(365,y+4,95,r.rising.." / "..#r.links)
+    txt(463,y+4,132,r.signal,r.lag and gold or gray)
+   end
+  end
+  txt(7,296,582,msg or "Scans update automatically. Need 3 earlier hours across 2 dates and 2 recent hours. Mark start at raid launch to freeze the baseline.",gray,nil,56)
+  ui.pager(#data,5,362)
+  act(164,362,270,"Search watch signals",function()
+   local t={};for _,r in ipairs(data) do if r.lag and #t<20 then t[#t+1]=r end end
+   msg=#t>0 and F.searchAuction(t) or "No watch signals yet.";refresh()
+  end)
+ end
+ local signals=false
+ draw.Timing=function()
+  tabs("Timing")
+  act(430,43,163,signals and "Show prices" or "Sale signals",function() signals=not signals;cell=nil;refresh() end)
+  local a,grid,total,expired
+  if signals then
+   grid,total,expired=F.signalGrid()
+   txt(7,46,419,"All items  ·  28d  ·  "..total.." sold / "..expired.." expired",gold)
+  else
+   a=current();if not a then return end;grid=a.grid
+   txt(7,46,419,a.name.."    ·    28 days    ·    Local time",gold)
+  end
+  for j=0,5 do txt(65+j*88,76,86,string.format("%02d–%02d",j*4,(j+1)*4),gold) end
+  for i,k in ipairs({"Mon","Tue","Wed","Thu","Fri","Sat","Sun"}) do
+   local y=102+(i-1)*31;txt(7,y+3,56,k)
+   for j=1,6 do
+    local idx=(i-1)*6+j;local t=grid[idx];local x=64+(j-1)*88
+    if signals and t then
+     local button=act(x,y,85,t[1].." / "..t[2],function() cell=t;refresh() end)
+     button:SetBackdropColor(.08,.14+.32*t[1]/math.max(1,total),.12,.96)
+    elseif t then
+     local m=math.floor((t[math.ceil(#t/2)]+t[math.floor(#t/2)+1])/2)
+     local delta=a.base and math.floor(100*(m/a.base-1)+.5)
+     local button=act(x,y,85,delta and string.format("%+d%%",delta) or #t.." obs",function() cell={m,#t};refresh() end)
+     if delta and #t>=2 then button:SetBackdropColor(delta<0 and .09 or .30,delta<0 and .25 or .13,.10,.95) end
+    else txt(x+22,y+3,53,"—") end
+   end
+  end
+  if signals then
+   txt(7,326,585,cell and (cell[1].." sold   ·   "..cell[2].." expired") or "Sold / expired notices received online. Local time.",gold)
+   txt(7,353,587,"Dashes mean no events observed. Counts depend on play time and client support.",gray,nil,39)
+   return
+  end
+  txt(7,326,585,cell and ("Median  "..money(cell[1]).."     ·     "..cell[2].." hourly samples") or "Select a cell. Green = cheaper, red = higher. Color requires 2+ hours.",gold)
+  txt(7,353,587,a.live.." full search samples. Others are cache observations, not sale times.",gray,nil,39)
+ end
+ draw.Restock=function()
+  tabs("Restock")
+  local d=F.terminal()
+  act(7,45,145,d.days.." day target",function() d.days=cycle({1,3,7},d.days);reset() end)
+  act(159,45,127,"Refresh",function() reset() end)
+  act(296,45,142,"Queue",function() go("Queue") end)
+  act(447,45,144,"Sales",function() go("Sales") end)
+  local list=F.restock();local pos=start(list)
+  for _,c in ipairs({{7,207,"Proven items"},{214,65,"7d"},{279,63,"Bags"},{342,60,"AH"},{402,79,"Queue"},{481,109,"Crafts"}}) do txt(c[1],85,c[2],c[3],gold) end
+  if #list==0 then ui.label(9,148,570,"No proven recipes. Open your professions, scan with Auctionator and import paid receipts in Sales.",gray,69) end
+  for i=0,4 do
+   local a=list[pos+i]
+   if a then
+    local y=115+i*39
+    link(7,y,206,{id=a.r[5],name=a.r[7]})
+    for j,v in ipairs({a.sold,a.bags or "?",a.listed or "?",a.queued}) do txt(214+(j-1)*63,y+4,65,v) end
+    if a.ok then act(478,y,112,"+"..a.k,function()
+     for _,check in ipairs(F.restock()) do
+      if check.r==a.r and check.ok and check.k==a.k and F.queueCraft(a.r,a.k) then F.invalidateTrade();reset("Added "..a.k.." crafts. Shared materials recalculated.");return end
+     end
+     reset("Stock changed. Review the current suggestion.")
+    end,true)
+    else txt(477,y+4,118,a.listed==nil and "Check AH" or a.k==0 and "Hold" or "Check cost") end
+   end
+  end
+  txt(7,314,587,msg or "Open My Auctions to update stock. Unknown active listings block queueing.",gold)
+  txt(7,337,586,"Uses 7d sales, full batches and budget. Bank and alts excluded.")
+  ui.pager(#list,5,364)
+ end
+ draw.Hourly=function()
+  tabs("Hourly")
+  local r=F.activity()
+  if r then
+   txt(7,47,384,r.tag.."   ·   "..r.zone.."   ·   "..math.floor(r.seconds/60).." min",gold)
+   act(389,43,96,"Refresh",function() reset() end)
+   act(490,43,103,"Finish",function() local v=F.activity(true);reset(v.rate and "Run saved." or "Record at least one minute.") end,true)
+   txt(7,82,586,"Cash  "..money(r.net).."   ·   Cash/h  "..money(r.rate).."   ·   Est/h  "..money(r.estimate))
+  else
+   act(7,43,175,tag,function() tag=cycle({"Farming","Dungeon","Crafting","Trading","Questing"},tag);reset() end)
+   act(191,43,148,"Start run",function() F.beginActivity(tag);reset() end,true)
+   txt(7,82,586,"Choose activity, start, then finish before logging out or reloading.")
+  end
+  local rows=F.activityRank();local pos=start(rows)
+  txt(7,115,581,"Activity and zone                           Min           Cash / h             Est. / h",gold)
+  for i=0,4 do
+   local v=rows[pos+i]
+   if v then
+    local y=143+i*32
+    txt(7,y,246,v.tag);txt(258,y,64,math.floor(v.seconds/60));txt(323,y,129,money(v.rate),tint(v.rate));txt(459,y,138,money(v.estimate),tint(v.estimate))
+   end
+  end
+  txt(7,305,585,msg or "Ranked by wallet change per hour. Estimate adds unbound bag changes.",gold)
+  txt(7,329,585,"Transfers distort results. Missing bag values hide estimates. Last 100 runs.")
+  ui.pager(#rows,5,363)
+ end
+end

@@ -1,0 +1,130 @@
+FORGE 0.16.0 • Core • Personal Alpha
+Stäng spelet. Spara en kopia av gamla FORGE utanför AddOns och byt hela FORGE-mappen i _forever_\Interface\AddOns. Behåll WTF och befintlig Bridge. /fg check ska visa 0.16.0.
+Öppna dina yrken i WoW och gör en färsk Auctionator-scan. Testa /fg crates, /fg prof → Plan skill → Full route och /fq @ Copper Ore → Worth it? Kontrollera data innan du köper.
+/fg goals skyddar guld i beräkningarna. /fg runs jämför instanser. /fg study visar prioriteringar. /fg sales → läs innan du hämtar post. Tryck på ett belopp och Confirm sale endast när du vet att varan köptes för försäljning och inte redan är bokförd.
+Full status och återstående arbete i FORGE/docs/CORE-0.16.0.md. Äldre versionsnoteringar nedan gäller endast oförändrade delar.
+
+FORGE 0.15.4 • Personal Alpha
+Stäng WoW, säkerhetskopiera gamla FORGE utanför AddOns och byt hela FORGE i _forever_\Interface\AddOns. Behåll WTF och Bridge. /fg check ska visa 0.15.4.
+/fg sales → Read receipts innan du tar posten. Auto mail är valfritt. Säkra köpkvitton läggs i Portfolio. Registrera aldrig samma köp manuellt också. Log sale för egen försäljning, ange nettot. /fg trades för ångra. Returer ändrar inte innehavet.
+/fg scanner → slå på Auto scan och Sniper bell separat. Håll AH öppet. /fg acc efter fem tidigare prisdagar. Se README.md för begränsningar.
+Äldre instruktioner följer.
+
+FORGE 0.15.3 • Raid Watch och Flips
+Stäng WoW, säkerhetskopiera gamla FORGE utanför AddOns och byt hela FORGE i _forever_\Interface\AddOns. Behåll WTF och Bridge. /fg check ska visa 0.15.3.
+1. Full Scan i Auctionator. /fg raids → Sample raids. Upprepa efter nya skanningar. Rolling 24h jämför senaste dygnet med föregående sju dagar. Mark start now låser referensen före ett raidsläpp tills du väljer Rolling 24h igen. Ingen automatisk raidkalender.
+2. Watch kräver minst två stigande färdigvaror med samma material. Klicka på en råvara för priser, receptlänkar och Watch material. Search watch signals söker upp till 20 material. Kontrollera alltid faktiska annonser. Marknadspris och efterfrågan kan gå åt olika håll.
+3. /fg sales → Read receipts före uthämtning. Öppna My Auctions. /fg terminal → Leads → Search leads. Välj exakt vara i AH, vänta på fullständigt resultat, klicka Refresh och kontrollera Flips. Klicka på varan för maxpris och köpbeslut. Vendor går direkt till handlare.
+4. Vid tom lista, se All och klicka på en vara. Du behöver egen historik för återförsäljning. Budget och ROI styrs i /fg gold. Antal lagerdagar styrs i /fg restock. Kontrollera aktuellt pris före varje manuellt köp. Uppdatera lager efter köp. Äldre instruktioner nedan gäller där funktionerna är oförändrade.
+
+FORGE 0.15.2 • Market terminal
+
+Stäng WoW, säkerhetskopiera gamla FORGE utanför AddOns och byt hela FORGE i _forever_\Interface\AddOns. Behåll WTF. Bridge är oförändrad.
+
+1. Gör Full Scan i Auctionator. Öppna /fg terminal → Scan mats. Det läser sparade priser på material och bevakade varor. Sample tar bara bevakningslistan. Upprepa efter nya skanningar. En observation per vara och timme sparas. Normalpris kräver tre tidigare timmar fördelade på minst två datum.
+2. Flips visar möjliga affärer efter avgift inom vald budget. Växla rabattkrav från 10 till 50 procent. Search flips söker upp till 20 kandidater. Kontrollera alltid faktiska priser, antal och depositioner i AH. Risk visar enstaka billiga prisnivåer eller pristoppar. Inga automatiska köp.
+3. Klicka på en vara för Depth. Search AH gör en sökning med Auctionator. Välj den exakta varan i AH och klicka Refresh. Klienten behöver rapportera detaljerade resultat. ? anger okänt antal säljare, + en nedre gräns. Stale betyder äldre än fem minuter. Cachepriser saknar säker ålder.
+4. Timing visar lokal tid i fyratimmarsblock. Klicka på en cell för median och antal. Sale signals visar separata såld- och utgångenaviseringar för alla varor medan du är online, om klienten stöder det. Streck betyder att data saknas.
+5. /fg restock kräver inlärda recept, prisdata och egna kvitton från /fg sales. Öppna dina aktiva auktioner, välj Refresh i FORGE. Målet baseras på 1, 3 eller 7 dagar. Plusknappen köar endast hela satser efter kontroll av lager, kö, auktioner och budget. Check AH blockerar vid okända eller gamla uppgifter. Bank och alts ingår inte.
+6. /fg gph → välj aktivitet → Start run → Refresh → Finish. Avsluta före omladdning eller utloggning. Minst en minut. Cash/h är faktisk förändring i plånboken. Est/h inkluderar även förändrat värde på obundna varor i väskorna. Flytt av pengar eller föremål påverkar jämförelsen.
+
+FORGE 0.15.2 • Egna försäljningar
+
+Ersätt hela FORGE i _forever_\Interface\AddOns när spelet är stängt. Behåll WTF och Bridge.
+Öppna brevlådan, skriv /fg sales och välj Read receipts innan du hämtar guldet. Auto mail är valfritt och avstängt från början. Då läser FORGE säljkvitton när brevlådan är öppen. Det hämtar inget och raderar inget.
+Växla mellan 7 och 30 dagar. Klicka på en vara för att se enskilda kvitton. Datum gäller när FORGE först såg posten. Ett frågetecken betyder att kvittot saknar antal.
+Proven visar lönsamma inlärda recept med minst tre kvitton med antal på 30 dagar och minst ett på 7 dagar. Öppna yrkena och skanna med Auctionator. ! betyder att väskor och planerad produktion skulle överstiga senaste veckans observerade antal sålda. Auktioner som redan ligger ute ingår inte.
+
+FORGE 0.15.2 • Ekonomi och crafting
+
+Stäng WoW helt. Säkerhetskopiera gamla FORGE utanför AddOns och byt hela FORGE-mappen i _forever_\Interface\AddOns. Behåll WTF. Bridge är oförändrad och valfri.
+
+1. Öppna dina yrken i WoW, gör en Full Scan med Auctionator och välj /fg gold → Refresh.
+2. Välj yrke och filtrera på Profitable, In bags, Budget eller All learned. Klicka på Profit, ROI eller vs raw för sortering. x1 ändrar antal tillverkningar. Use anger hur mycket av ditt guld Budget får använda efter kön. ROI anger lägsta avkastning.
+3. Sale price sänker försäljningspriset i ett stresstest på tavlan. Resterande vyer använder vanliga listpriser. Välj ett recept och sedan Buy or craft. Direct AH cost värderar alla direkta material till listpris. Planned cost inkluderar egna material, mellansteg och kända vendorpriser. Spend now är vad du fortfarande behöver köpa. vs raw jämför med att sälja använda egna material direkt, efter avgift.
+4. Använd + på tavlan eller Queue batch på receptet. /fg queue → Shopping visar samlade inköp. Stack totals växlar till maxpris per AH-enhet, för ett ändrat pris i taget. Search AH kräver öppet AH och en kompatibel Auctionator. Steps visar tillverkningsordningen. Markera färdiga jobb med Done. Kön uppdateras inte automatiskt när en slutprodukt är tillverkad.
+5. /fg deals → Snapshot sparar ändrade priser på bevakade varor. Klicka på ett föremål → Set target, exempelvis 2g 50s. Utan eget mål används 20 procent under medianen av minst tre sparade prisändringar. Search hits söker träffarna.
+
+Kontrollera listningar, kvantiteter, vendorpriser och recept i spelet. Prisålder, efterfrågan, förlorade depositioner, ompubliceringar och restid ingår inte. Inga köp, auktioner eller tillverkningar görs automatiskt.
+
+FORGE 0.15.2 • Prioritering och dungeons
+
+Stäng WoW, säkerhetskopiera gamla FORGE utanför AddOns och byt hela FORGE-mappen i _forever_\Interface\AddOns. Behåll WTF. Bridge är oförändrad.
+
+/fg advice visar upp till tre råd. Klicka på rubriken Advice i Overview eller välj Expanded i /fg layout för att se fler än ett.
+/fg quests visar aktiva dungeonquests. Välj Focus quest för att prioritera ett uppdrag i FORGE.
+/fg run sfk öppnar Shadowfang Keep. /fg run använder den fästa instansen. Map entry visar ingången.
+Välj Quests → uppdrag → Route & prereqs. Map start visar starten. Bläddra mellan mål, ingång och inlämning med >. First pending step går till första kända ogjorda steg. Klicka på ett specifikt förkrav för att se en annan gren. Knappar för kartpunkter kan ersätta en tidigare manuell markör.
+
+FORGE 0.15.2 • Börja här
+
+/fg home öppnar Overview. Välj Edit layout eller skriv /fg layout. Dra ett namn till ett annat eller använd Up och Down. Klicka på storleken för att växla. Done går tillbaka. Varje profil sparas per karaktär.
+Öppna en dungeon i Loot eller Quests och välj Pin here. Settings → Journal döljer Journal och behåller anteckningarna.
+
+FORGE 0.15.2 • personlig testversion • 20 december 2026
+
+1. Stäng WoW helt. Säkerhetskopiera gamla FORGE-mappen utanför AddOns och gärna karaktärens SavedVariables/FORGE.lua i WTF.
+2. Ersätt HELA gamla FORGE-mappen, så att Bindings.xml försvinner. Lägg bara nya FORGE i _forever_\Interface\AddOns. Kontrollera AddOns\FORGE\FORGE.toc.
+3. Behåll WTF och dina andra addons. Bridge 0.1.2 är oförändrad. Ingen exe behövs för addonet. Bridge ska ligga separat.
+4. Logga in. Första valet gäller Overview per karaktär. /forge home öppnar den manuellt. /forge check ska visa 0.15.2. /forge reset återställer storlek och position.
+5. Settings → Shortcut. Välj en ledig kombination med Ctrl/Alt/Shift eller en ledig funktionstangent. Esc avbryter. /fq fungerar även utan bindning. Ingen tangent väljs åt dig.
+6. Testa /fq # Faldrim Anvilmar → välj boss till vänster och loot till höger. I långa listor byter pilarna bossida och Next byter föremålssida. Klicka för Dressing Room, Alt-klick för jämförelse och Dismiss. Quests visar uppdrag och belöningar separat.
+7. /fg öppnar FORGE. Prova /fq Mage 20 och /fq Shield Wall. Priser är referensvärden.
+8. Öppna Training. My level går till din aktuella eller kommande träningsnivå.
+9. Testa /fq # sfk → Arugal Must Die → belöning, och /fq > smelt bronze → material. /forge prof → Recipes. /forge help visar fler kommandon. Om ett UI-fel dyker upp, skicka första Lua-felet och vad du klickade på.
+
+10. Öppna /fg gear → Upgrades. Kontrollera specen högst upp, klicka för att byta om den är fel eller har ett frågetecken.
+    Slots visar uppgraderingar per plats. Välj ett föremål för källa, krav, statskillnader och Track. Runs sorterar dungeons efter antal olika platser som kan förbättras. Tracked följer dina filter.
+    All sources öppnar filtren. Välj Auction House separat för Auctionators sparade priser. Now växlar mellan nu, +5 och +15 levlar. Q40 betyder questens nivå, inte att du måste vara 40.
+    Gear Index uppskattar utrustningen mot kända alternativ. Procenten gäller föremålets viktade stats i en slot. Procs och setbonusar ingår inte. Källor och krav kan saknas.
+    Föremålsdata från WoWSims Forever (https://github.com/wowsims/forever) och WowAddons (https://wowaddons.gg/data). Se docs/SOURCES.md.
+
+Första speltest: läs FORGE/docs/TESTS.md. Säker återgång: stäng WoW och återställ gamla FORGE och vid behov din egen säkerhetskopia av sparfilen. Undvik att radera WTF.
+Utveckling: läs FORGE/docs/HANDOFF.md, DIARY.md, SOURCES.md. Gamla dokument med 0.1/0.2 är historik. Äldre sessionsvärden arkiveras i legacySessions, övriga inställningar bevaras.
+Bridge är valfri. Auto sync sparas per karaktär om du aktiverar den och fortsätter skriva även om läsaren är stängd. Fördröjning kan överskrida 20 s och extra rader kan bli cirka 18 MB per aktiv timme utöver själva datan. Testläget återgår efter 2 minuter till tidigare auto-val. /forge sync off stänger av.
+
+FORGE 0.15.2 + Bridge 0.1.2 • Windows 11 x64 • lokalt synktest
+
+1. Stäng WoW. Ersätt endast FORGE-mappen i _forever_\Interface\AddOns.
+   FORGE.toc ska ligga direkt i AddOns\FORGE. Behåll WTF och övriga addons.
+2. Behåll Bridge utanför spelet. Starta WoW. Dra _forever_\Logs\General.log
+   till Bridge\FORGE-Bridge.exe. Alternativt dubbelklicka exe-filen för att prova
+   automatisk sökning i vanliga installationsmappar. Kontrollera sökvägen i
+   konsolen. Webbläsaren öppnas lokalt. Behåll konsolfönstret öppet.
+3. Skriv /forge sync test i WoW utanför strid. Jämför guld, XP, utrustning
+   och antal i väskorna. Byt en utrustningsdel eller plocka upp ett föremål.
+   Titta på tiden i övre högra hörnet. Uppdateras värdet efter några sekunder?
+   Att bara flytta en stack mellan två platser ändrar inte totalsumman.
+4. Testet avslutas efter 120 sekunder. Stoppa tidigare med /forge sync off.
+   Stäng konsolen för att avsluta läsaren. Sista mätningen kan vara gammal.
+   Efter en minut visas dess datum och tid. Vid problem skicka feltext och
+   ungefärlig fördröjning. Dela inte hela loggfilen eller den lokala länken.
+
+Övriga kommandon
+/forge sync        visar status
+/forge sync push   skriver en ögonblicksbild med extra loggrader, även i avstängt läge
+/forge sync on     uppdaterar vid ändringar utan extra rader tills du stänger av,
+                   laddar om eller loggar ut. WoW kan buffra data länge.
+/forge sync off    avbryter framtida automatiska uppdateringar
+
+Synk är av som standard. Valet auto sparas per karaktär. Test och push skriver cirka
+100 kB extra per ändrad bild för att försöka tömma WoW:s loggbuffert.
+Testet begränsar automatiska utskick till högst ett var fjärde sekund.
+Ingen garanti för realtid. Ingen insamling i strid. Öppna yrkesfönstret om
+rank saknas. Okända föremål kan visas med ID. Inga bankfack eller quests.
+
+Integritet
+Din karaktärs namn, klass, level, zon, guld, XP, yrken, utrustning och innehåll
+i vanliga väskor skrivs till General.log och kan finnas kvar där efter testet.
+Kodningen är läsbar, inte kryptering. Dela inte filen. Andra verktyg med
+loggåtkomst kan läsa dessa data. Bridge läser bara lokalt och skickar inga
+uppgifter till externa tjänster. Kopiera för GPT skriver senaste bilden till
+urklipp. Du väljer själv om du vill klistra in den. Ingen GPT-nyckel krävs.
+Läsaren visar senast kompletta posten i loggen, även från en tidigare session.
+
+Detta är en fristående testversion, inte godkänd av Blizzard. Windows-filen är
+osignerad. Källkod och tester ingår. Ingen installation av systemtjänster.
+
+0.15.2: Open your trade skill in WoW, then FORGE → Professions → Plan skill → Refresh.
+
+/fg gear öppnar Upgrades. Klicka på All sources för att välja källa.

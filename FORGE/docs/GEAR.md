@@ -1,0 +1,4 @@
+# 0.9.9 · Gear tips
+Specikon och egen rad per spec. Procent = skillnad i viktad poäng delad med buren slots poäng, avrundad till heltal. No baseline om nämnaren saknas eller är noll. Håll Shift innan hover för detaljer. Samma preliminära vikter som 0.9.8. Testa tooltipens bredd, ikoner och färger i spelet.
+
+GearTips.lua uses provisional leveling weights by talent tree, including separate Cat and Bear priorities. These are design assumptions, not validated Forever weights. Each estimate sums differences in available stat fields times the corresponding weights in GearTips.lua. Some trees share priorities. No ranking, level-specific simulation, weapon DPS, set bonus, proc or two-hand adjustment. Rings and trinkets compare separately. Only the main GameTooltip outside combat. Check actual client stat keys, notably armor. /fg home and /fq remain valid FlareUI macros.

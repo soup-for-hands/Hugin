@@ -1,0 +1,15 @@
+SFK|3886|Razorclaw the Butcher|1292:Butcher's Cleaver,6226:Bloody Apron
+SFK|3927|Odo the Blindwatcher|3748:Feline Mantle
+SFK|4274|Fenrus the Devourer|3230:Black Wolf Bracers
+SFK|4275|Archmage Arugal|6220:Meteor Shard,6392:Belt of Arugal
+RFC|11518|Jergosh the Invoker|14147:Cavedweller Bracers,14150:Robe of Evocation
+RFC|11520|Taragaman the Hungerer|14145:Cursed Felblade,14148:Crystalline Cuffs,14149:Subterranean Cape
+GNOMER|6229|Crowd Pummeler 9-60|9449:Manual Crowd Pummeler,9450:Gnomebot Operating Boots
+GNOMER|7361|Grubbis|9445:Grubbis Paws
+GNOMER|7800|Mekgineer Thermaplugg|9459:Thermaplugg's Left Arm,9461:Charged Gear,9492:Electromagnetic Gigaflux Reactivator
+SM|3975|Herod|7717:Ravager,7718:Herod's Shoulder,7719:Raging Berserker's Helm
+SM|3976|Scarlet Commander Mograine|7723:Mograine's Might,10330:Scarlet Leggings
+SM|3977|High Inquisitor Whitemane|7720:Whitemane's Chapeau,7722:Triune Amulet
+SM|6487|Arcanist Doan|7711:Robe of Doan,7712:Mantle of Doan,7713:Illusionary Rod,7714:Hypnotic Blade
+WC|3654|Mutanus the Devourer|6461:Slime-encrusted Pads,6627:Mutant Scale Breastplate
+RFK|4421|Charlga Razorflank|6692:Pronged Reaver,6693:Agamaggan's Clutch

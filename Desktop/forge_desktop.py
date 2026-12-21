@@ -1,0 +1,482 @@
+"""FORGE offline market alpha. Python 3.10+, standard library only.
+Runs a private loopback dashboard + background collector. No game input or remote sharing.
+"""
+import argparse
+import base64
+import gzip
+import hashlib
+import json
+import os
+import secrets
+import sqlite3
+import statistics
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import webbrowser
+from datetime import timezone
+from email.utils import parsedate_to_datetime
+from getpass import getpass
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+RELEASE = "https://api.github.com/repos/foreverfraddons/forever-db/releases/tags/latest"
+UMBRAL = "https://umbralmarket.com/api/forever/v1/"
+TTL = 29 * 86400
+INTERVAL = 3600
+MAX_RESPONSE = 80 << 20
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+STRICT = urllib.request.build_opener(NoRedirect())
+def http_json(url, *, headers=None, data=None, limit=MAX_RESPONSE):
+    req = urllib.request.Request(url, data=data, headers={
+        "User-Agent": "FORGE-Desktop/0.24.0 (private WoW market research)",
+        "Accept": "application/json", **(headers or {})})
+    with STRICT.open(req, timeout=60) as res:
+        body = res.read(limit + 1)
+        if len(body) > limit:
+            raise ValueError("Response exceeds size limit")
+        if res.headers.get("Content-Encoding") == "gzip":
+            import io
+            with gzip.GzipFile(fileobj=io.BytesIO(body)) as stream:
+                body = stream.read(limit + 1)
+            if len(body) > limit:
+                raise ValueError("Decompressed response too large")
+        return json.loads(body), res.headers
+
+def integer(value, low=1, high=10**12):
+    return value if type(value) is int and low <= value <= high else None
+
+def stamp_valid(stamp, now):
+    return integer(stamp) is not None and now - 7200 <= stamp <= now + 300
+
+def parse_umbral(houses, data, region, rules, side, now):
+    sets = [x for x in houses["sets"] if x.get("ruleset")==rules and not x.get("empty")]
+    if houses.get("region") != region or len(sets)!=1:
+        raise ValueError("Ambiguous market mapping")
+    mapping=sets[0]; house=mapping["houses"].get(side)
+    if not integer(house) or not (
+        data.get("region")==region and data.get("set")==mapping["set"] and
+        data.get("house")==house and data.get("faction")==side and data.get("label")==mapping["label"]):
+        raise ValueError("Market identity mismatch")
+    stamp=data.get("ts")
+    if not stamp_valid(stamp,now):
+        raise ValueError("Source snapshot stale or invalid")
+    fields=data["fields"]
+    required="id name bkey sfx minp mkt qty n".split()
+    if any(fields.count(x)!=1 for x in required):
+        raise ValueError("Unsupported price schema")
+    rows={}; duplicates=set()
+    for raw in data["rows"]:
+        if len(raw)!=len(fields):
+            raise ValueError("Malformed price row")
+        r=dict(zip(fields,raw)); i=integer(r["id"])
+        if not i or r["bkey"]!="" or r["sfx"]!="":
+            # Never mix random suffix/bonus gear with plain rows.
+            if i: duplicates.add(i)
+            continue
+        if i in rows: duplicates.add(i); continue
+        price=integer(r["minp"]); qty=integer(r["qty"]); auctions=integer(r["n"])
+        if not (price and qty and auctions and isinstance(r["name"],str)):
+            continue
+        daily=r.get("sold_per_day")
+        daily=float(daily) if type(daily) in (int,float) and 0<=daily<=1e9 else None
+        rows[i]=(r["name"][:200], price, integer(r["mkt"]), qty, auctions, daily)
+    for i in duplicates: rows.pop(i,None)
+    if not rows: raise ValueError("No unambiguous listings")
+    return f"umbral:{region}:{house}", stamp, rows
+
+def fetch_umbral(region, rules, side):
+    houses,_=http_json(UMBRAL+"houses?"+urllib.parse.urlencode({"region":region}))
+    sets=[x for x in houses["sets"] if x.get("ruleset")==rules and not x.get("empty")]
+    if len(sets)!=1: raise ValueError("Ambiguous market mapping")
+    data,_=http_json(UMBRAL+"items?"+urllib.parse.urlencode({"region":region,"set":sets[0]["set"],"faction":side}))
+    key, stamp, rows=parse_umbral(houses,data,region,rules,side,int(time.time()))
+    return key,stamp,rows
+
+def fetch_umbral_history(region,house,market,now):
+    data,_=http_json(UMBRAL+"history?"+urllib.parse.urlencode({"region":region,"house":house}))
+    return parse_umbral_history(data,region,house,market,now)
+
+def parse_umbral_history(data,region,house,market,now):
+    if data.get("region")!=region or data.get("house")!=house or market!=f"umbral:{region}:{house}":
+        raise ValueError("Historical market mismatch")
+    fields=data["fields"];days=data["days"]
+    if not isinstance(days,list) or len(days)>100 or len(set(days))!=len(days) or any(type(d) is not int or d%86400 for d in days):
+        raise ValueError("Unexpected history dates")
+    if any(fields.count(k)!=1 for k in ("minp","mkt","qty")):raise ValueError("Unexpected daily history schema")
+    selected=[]
+    for id,points in data["items"].items():
+        if not str(id).isdigit() or len(points)!=len(days):continue
+        for day,row in zip(days,points):
+            if not now-TTL<=day<now//86400*86400 or not isinstance(row,list) or len(row)!=len(fields):continue
+            rec=dict(zip(fields,row));low=integer(rec["minp"]);mkt=rec["mkt"];qty=rec["qty"]
+            if low and type(mkt) in (float,int) and 1<=mkt<=10**12 and type(qty) in (float,int) and 0<=qty<=10**12:
+                selected.append((market,int(id),day,low,round(mkt),round(qty)))
+    return selected
+
+def store_reference(path,market,rows):
+    with connect(path) as db:
+        prune(db,int(time.time()))
+        db.executemany("INSERT OR REPLACE INTO reference VALUES(?,?,?,?,?,?)",(r for r in rows if r[0]==market))
+
+def parse_commodities(data):
+    """Only commodity unit_price. Regular/grouped gear intentionally excluded."""
+    lots=data.get("auctions")
+    if not isinstance(lots,list) or not lots: raise ValueError("No commodities returned")
+    seen=set(); buckets={}
+    for x in lots:
+        aid=integer(x.get("id")); i=integer(x.get("item",{}).get("id"))
+        n=integer(x.get("quantity")); p=integer(x.get("unit_price"))
+        if not (aid and i and n and p) or aid in seen: raise ValueError("Invalid/duplicate commodity lot")
+        seen.add(aid); buckets.setdefault(i,[]).append((p,n))
+    rows={}
+    for i,ls in buckets.items():
+        ls.sort(); qty=sum(n for p,n in ls); target=max(1,(qty+9)//10)
+        total=0; market=ls[0][0]
+        for p,n in ls:
+            total+=n
+            if total>=target:
+                market=p;break
+        rows[i]=(f"Item #{i}",ls[0][0],market,qty,len(ls),None)
+    return rows
+
+class Blizzard:
+    def __init__(self,region,house,ruleset,client,secret):
+        self.region,self.house,self.ruleset=region,house,ruleset
+        self.client,self.secret=client,secret
+        self.token=None;self.until=0
+    def fetch(self):
+        if not self.token or time.time()>=self.until:
+            basic=base64.b64encode((self.client+":"+self.secret).encode()).decode()
+            auth,_=http_json("https://oauth.battle.net/token",headers={
+                "Authorization":"Basic "+basic,"Content-Type":"application/x-www-form-urlencoded"},
+                data=b"grant_type=client_credentials",limit=1<<20)
+            self.token=auth["access_token"]
+            self.until=time.time()+max(30,min(int(auth.get("expires_in",300)),86400)-60)
+        base=f"https://{self.region}.api.blizzard.com/data/wow/ruleset/{self.ruleset}/auctions/"
+        ns="?namespace=dynamic-forever-"+self.region
+        headers={"Authorization":"Bearer "+self.token}
+        index,_=http_json(base+"index"+ns,headers=headers)
+        if not any(x.get("id")==self.house for x in index.get("auctions",[])):
+            raise ValueError("Selected auction house not present in index")
+        data,resp=http_json(base+str(self.house)+"/commodities"+ns,headers=headers)
+        # Prefer actual publication timestamp; do not pretend fetch time is a trade timestamp.
+        modified=resp.get("Last-Modified")
+        stamp=int(parsedate_to_datetime(modified).timestamp()) if modified else int(time.time())
+        if not stamp_valid(stamp,int(time.time())): raise ValueError("Stale commodity snapshot")
+        return f"blizzard:{self.region}:{self.house}",stamp,parse_commodities(data)
+
+SCHEMA="""
+CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS knowledge(kind TEXT,id INTEGER,name TEXT NOT NULL,detail TEXT NOT NULL,PRIMARY KEY(kind,id));
+CREATE TABLE IF NOT EXISTS quote(market TEXT,id INTEGER,name TEXT,stamp INTEGER,low INTEGER,reference INTEGER,qty INTEGER,n INTEGER,daily REAL,PRIMARY KEY(market,id));
+CREATE TABLE IF NOT EXISTS candle(market TEXT,id INTEGER,day INTEGER,open INTEGER,high INTEGER,low INTEGER,close INTEGER,qty INTEGER,first INTEGER,last INTEGER,samples INTEGER,PRIMARY KEY(market,id,day));
+CREATE INDEX IF NOT EXISTS candle_day ON candle(day);
+CREATE TABLE IF NOT EXISTS reference(market TEXT,id INTEGER,day INTEGER,minimum INTEGER,average INTEGER,qty INTEGER,PRIMARY KEY(market,id,day));
+CREATE INDEX IF NOT EXISTS reference_day ON reference(day);
+CREATE TABLE IF NOT EXISTS snapshots(market TEXT PRIMARY KEY,stamp INTEGER,digest TEXT);
+"""
+def connect(path):
+    db=sqlite3.connect(path,timeout=15)
+    db.row_factory=sqlite3.Row
+    db.execute("PRAGMA secure_delete=ON")
+    return db
+
+def init(path):
+    path.parent.mkdir(parents=True,exist_ok=True)
+    with connect(path) as db:
+        db.executescript(SCHEMA)
+        prune(db,int(time.time()))
+
+def prune(db,now):
+    cutoff=now-TTL
+    # Delete whole daily buckets when even their *first* price may be stale.
+    db.execute("DELETE FROM candle WHERE day<?",(cutoff,))
+    db.execute("DELETE FROM reference WHERE day<?",(cutoff,))
+    db.execute("DELETE FROM quote WHERE stamp<?",(cutoff,))
+    db.execute("DELETE FROM snapshots WHERE stamp<?",(cutoff,))
+
+def store(path, market, stamp, rows, now=None):
+    now=int(time.time()) if now is None else now
+    if not stamp_valid(stamp,now) or not rows: raise ValueError("Invalid snapshot")
+    day=stamp//86400*86400
+    digest=hashlib.sha256(json.dumps(sorted(rows.items()),separators=(",",":"),allow_nan=False).encode()).hexdigest()
+    with connect(path) as db:
+        db.execute("BEGIN IMMEDIATE");prune(db,now)
+        last=db.execute("SELECT stamp,digest FROM snapshots WHERE market=?",(market,)).fetchone()
+        if last and (stamp<=last["stamp"]):
+            return False
+        db.execute("DELETE FROM quote WHERE market=?",(market,))
+        db.executemany("INSERT INTO quote VALUES(?,?,?,?,?,?,?,?,?)",(
+            (market,i,name,stamp,low,reference,qty,n,daily)
+            for i,(name,low,reference,qty,n,daily) in rows.items()))
+        # Quote OHLC on cheapest asking price, NOT executed-price candles or sale volume.
+        db.executemany("""INSERT INTO candle VALUES(?,?,?,?,?,?,?,?,?,?,1)
+        ON CONFLICT(market,id,day) DO UPDATE SET high=max(high,excluded.high),
+        low=min(low,excluded.low),close=excluded.close,qty=excluded.qty,last=excluded.last,
+        samples=samples+1 WHERE excluded.last>last""",
+        ((market,i,day,low,low,low,low,qty,stamp,stamp)
+         for i,(_,low,_,qty,_,_) in rows.items()))
+        db.execute("INSERT OR REPLACE INTO snapshots VALUES(?,?,?)",(market,stamp,digest))
+    return True
+
+def read_gzip(path, limit=350<<20):
+    with gzip.open(path,"rb") as f:
+        blob=f.read(limit+1)
+    if len(blob)>limit: raise ValueError("Community dataset too large")
+    return json.loads(blob)
+
+def import_knowledge(path, source):
+    data=read_gzip(source)
+    if data.get("meta",{}).get("schema")!=1 or any(not isinstance(data.get(k),dict) for k in ("item","npc","quest")):
+        raise ValueError("Unsupported community database schema")
+    # Keep only useful indexed entries; omit locales, spawn meshes, maps and huge raw tables.
+    # Detail fields are reference-only. Do not treat unknown Classic data as confirmed in Forever.
+    def records():
+        for kind in ("item","npc","quest"):
+            for id,row in data[kind].items():
+                if not str(id).isdigit() or not isinstance(row,list) or not row or not isinstance(row[0],str): continue
+                keys={"item":["name","quality","required_level","item_level","class","subclass","slot","icon"],
+                      "npc":["name","subtitle","min_level","max_level","rank"],
+                      "quest":["title","level","minimum_level"]}[kind]
+                detail=dict(zip(keys,row))
+                if kind=="quest":
+                    flags=data.get("qflag",{}).get(str(id))
+                    if flags:detail["flags"]=flags
+                if kind=="item":
+                    for field in ("vend","rew","rmade"):
+                        related=data.get(field,{}).get(str(id))
+                        if isinstance(related,list): detail[field]=related[:40]
+                if kind=="quest":
+                    for field in ("qg","qe"):
+                        related=data.get(field,{}).get(str(id))
+                        if isinstance(related,list): detail[field]=related[:40]
+                yield kind,int(id),row[0][:200],json.dumps(detail,ensure_ascii=False)
+        for id,row in data.get("recipe",{}).items():
+            if not str(id).isdigit() or not isinstance(row,dict):continue
+            product=data["item"].get(str(row.get("m")),[])
+            name=product[0] if product and isinstance(product[0],str) else f"Recipe #{id}"
+            fields={"s":"profession_skill_id","l":"learn_at","y":"yellow_at","g":"green_at","r":"grey_at","m":"product_id",
+                    "re":"reagents","t":"trainer_ids","i":"recipe_item_ids"}
+            detail={label:row[k] for k,label in fields.items() if k in row}
+            if isinstance(detail.get("reagents"),dict):
+                detail["reagents"]=[{"id":int(k),"name":(data["item"].get(str(k)) or [f"Item #{k}"])[0],"count":n}
+                                   for k,n in detail["reagents"].items() if str(k).isdigit()]
+            yield "recipe",int(id),name[:200],json.dumps(detail,ensure_ascii=False)
+    with connect(path) as db:
+        db.execute("BEGIN IMMEDIATE");db.execute("DELETE FROM knowledge");db.execute("DELETE FROM meta WHERE k='community_digest'")
+        db.executemany("INSERT INTO knowledge VALUES(?,?,?,?)",records())
+        count=db.execute("SELECT count(*) FROM knowledge").fetchone()[0]
+        if not count: raise ValueError("Community database is empty")
+        db.execute("INSERT OR REPLACE INTO meta VALUES('community_build',?)",(str(data["meta"].get("build","unknown")),))
+    return count
+
+def refresh_knowledge(path):
+    release,_=http_json(RELEASE,limit=4<<20)
+    asset=next((x for x in release["assets"] if x["name"]=="forever.json.gz"),None)
+    if not asset: raise ValueError("Community release asset unavailable")
+    url="https://github.com/foreverfraddons/forever-db/releases/download/latest/forever.json.gz"
+    if asset.get("browser_download_url")!=url: raise ValueError("Unexpected community asset")
+    expected=asset.get("digest","")
+    size=integer(asset.get("size"),1,80<<20)
+    if not size or not isinstance(expected,str) or not expected.startswith("sha256:") or len(expected)!=71:raise ValueError("Missing release size/digest")
+    with connect(path) as db:
+        previous=db.execute("SELECT v FROM meta WHERE k='community_digest'").fetchone()
+        if previous and previous[0]==expected:return db.execute("SELECT count(*) FROM knowledge").fetchone()[0]
+    # Public download; no secrets or character data. GitHub redirects to release CDN.
+    req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.24.0"})
+    tmp=path.parent/("community-"+secrets.token_hex(8)+".gz")
+    try:
+        with urllib.request.urlopen(req,timeout=90) as r,tmp.open("xb") as f:
+            if urllib.parse.urlsplit(r.geturl()).scheme!="https":raise ValueError("Non-HTTPS release")
+            h=hashlib.sha256();n=0
+            while chunk:=r.read(1<<20):
+                n+=len(chunk)
+                if n>size:raise ValueError("Release size changed")
+                h.update(chunk);f.write(chunk)
+            if n!=size or (expected and expected!="sha256:"+h.hexdigest()):raise ValueError("Release integrity check failed")
+        count=import_knowledge(path,tmp)
+        with connect(path) as db:db.execute("INSERT OR REPLACE INTO meta VALUES('community_digest',?)",(expected,))
+        return count
+    finally:
+        tmp.unlink(missing_ok=True)
+
+def search_pattern(s):
+    return "%"+s.replace("\\","\\\\").replace("%","\\%").replace("_","\\_")+"%"
+
+def panel(path,market,q,selected,mode="supply",budget=100000):
+    now=int(time.time())
+    with connect(path) as db:
+        # Prune before any display, including after sleep/resume.
+        prune(db,now)
+        if market:
+            actual=market
+        else:
+            x=db.execute("SELECT market FROM snapshots ORDER BY stamp DESC LIMIT 1").fetchone()
+            actual=x[0] if x else ""
+        stamp=db.execute("SELECT stamp FROM snapshots WHERE market=?",(actual,)).fetchone()
+        count=db.execute("SELECT count(*) FROM quote WHERE market=?",(actual,)).fetchone()[0]
+        results=[]
+        if q:
+            results=[dict(r) for r in db.execute("""SELECT q.*,coalesce(k.name,q.name) label
+               FROM quote q LEFT JOIN knowledge k ON k.kind='item' AND k.id=q.id
+               WHERE q.market=? AND (coalesce(k.name,q.name) LIKE ? ESCAPE '\\' OR cast(q.id AS TEXT)=?)
+               ORDER BY (lower(coalesce(k.name,q.name))=lower(?)) DESC,length(coalesce(k.name,q.name)),q.id LIMIT 40""",
+               (actual,search_pattern(q),q,q))]
+        elif mode=="deals" and stamp and now-stamp[0]<=7200 and actual.startswith("umbral:"):
+            # External regional sales estimate is an indicator, not actual realized demand.
+            # Compare daily averages from prior days; no volume/re-sale guarantees.
+            start=now//86400*86400-7*86400
+            history={}
+            for r in db.execute("SELECT id,average FROM reference WHERE market=? AND day>=? AND day<?",(actual,start,now//86400*86400)):
+                history.setdefault(r["id"],[]).append(r["average"])
+            for r in db.execute("""SELECT q.*,coalesce(k.name,q.name) label FROM quote q LEFT JOIN knowledge k
+                  ON k.kind='item' AND k.id=q.id WHERE q.market=? AND q.low<=? AND q.daily>=2""",(actual,budget)):
+                obs=history.get(r["id"],[])
+                if len(obs)<4:continue
+                typical=int(statistics.median(obs))
+                anchor=min(typical,r["reference"] or 0)
+                if anchor<=0 or anchor*85//100<=r["low"]:continue
+                result=dict(r);result["typical"]=typical
+                result["gap"]=round((1-r["low"]/anchor)*100,1)
+                result["days"]=len(obs);results.append(result)
+            results.sort(key=lambda r:(-(r["gap"]*min(r["daily"],50)**.5),r["id"]))
+            results=results[:40]
+        else:
+            order="daily DESC,q.id" if mode=="traded" else "qty DESC,q.id"
+            results=[dict(r) for r in db.execute("""SELECT q.*,coalesce(k.name,q.name) label
+                 FROM quote q LEFT JOIN knowledge k ON k.kind='item' AND k.id=q.id
+                 WHERE q.market=? ORDER BY q."""+order+" LIMIT 40",(actual,))] if mode!="deals" else []
+        candles=[dict(r) for r in db.execute("SELECT * FROM candle WHERE market=? AND id=? ORDER BY day",(actual,selected))] if selected else []
+        reference=[dict(r) for r in db.execute("SELECT * FROM reference WHERE market=? AND id=? ORDER BY day",(actual,selected))] if selected else []
+        knowledge=[]
+        if len(q)>=3:
+            knowledge=[dict(r) for r in db.execute("""SELECT kind,id,name,detail FROM knowledge
+            WHERE name LIKE ? ESCAPE '\\' OR cast(id AS TEXT)=? ORDER BY (lower(name)=lower(?)) DESC,length(name),kind,id LIMIT 40""",
+            (search_pattern(q),q,q))]
+        kb=db.execute("SELECT v FROM meta WHERE k='community_build'").fetchone()
+        return {"market":actual,"stamp":stamp[0] if stamp else 0,"count":count,"rows":results,"candles":candles,
+                "references":reference,"knowledge":knowledge,"community_build":kb[0] if kb else None,"stale":not stamp or now-stamp[0]>7200}
+
+class Collector:
+    def __init__(self,path,fetch):
+        self.path,self.fetch=path,fetch
+        self.status="Offline · stored data only" if not fetch else "Waiting for first snapshot"
+        self.market=None;self.history_day=None
+    def run(self):
+        while True:
+            delay=INTERVAL
+            try:
+                self.status="Fetching snapshot…"
+                key,stamp,rows=self.fetch()
+                store(self.path,key,stamp,rows)
+                self.market=key
+                self.status="Background collection active · checks once per hour"
+                day=int(time.time())//86400
+                if key.startswith("umbral:") and self.history_day!=day:
+                    try:
+                        _,region,house=key.split(":")
+                        refs=fetch_umbral_history(region,int(house),key,int(time.time()))
+                        if refs:store_reference(self.path,key,refs);self.history_day=day
+                    except Exception:
+                        self.status="Current quotes collected · history unavailable"
+            except urllib.error.HTTPError as e:
+                self.status=f"HTTP {e.code} · retaining cached data; will retry"
+                retry=e.headers.get("Retry-After","")
+                try:
+                    seconds=int(retry) if retry.isdigit() else int(parsedate_to_datetime(retry).timestamp()-time.time())
+                    delay=max(INTERVAL,seconds)
+                except (TypeError,ValueError,OverflowError):pass
+            except Exception as e:self.status=f"{type(e).__name__} · retaining cached data; will retry"
+            time.sleep(delay)
+
+def serve(path,collector,open_browser=True):
+    token=secrets.token_urlsafe(24)
+    prefix="/"+token+"/"
+    html=(HERE/"index.html").read_bytes()
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self,*a):pass
+        def do_GET(self):
+            if self.headers.get("Host")!=f"127.0.0.1:{self.server.server_port}":
+                self.send_error(404);return
+            u=urllib.parse.urlsplit(self.path)
+            if u.path==prefix: body=html;ctype="text/html; charset=utf-8"
+            elif u.path==prefix+"view" and self.headers.get("X-Forge-Panel")=="1":
+                p=urllib.parse.parse_qs(u.query)
+                q=p.get("q",[""])[0][:100]
+                raw=p.get("id",[""])[0]
+                selected=int(raw) if raw.isdigit() and len(raw)<12 else 0
+                mode=p.get("mode",["supply"])[0]
+                if mode not in ("supply","traded","deals"):mode="supply"
+                raw_budget=p.get("budget",["100000"])[0]
+                budget=min(int(raw_budget),10**12) if raw_budget.isdigit() and len(raw_budget)<14 else 100000
+                x=panel(path,collector.market,q,selected,mode,budget)
+                x["status"]=collector.status
+                body=json.dumps(x,ensure_ascii=False).encode();ctype="application/json"
+            else:self.send_error(404);return
+            self.send_response(200);self.send_header("Content-Type",ctype)
+            self.send_header("Content-Length",str(len(body)));self.send_header("Cache-Control","no-store")
+            self.send_header("Content-Security-Policy","default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+            self.send_header("Referrer-Policy","no-referrer");self.send_header("X-Content-Type-Options","nosniff")
+            self.end_headers();self.wfile.write(body)
+    server=ThreadingHTTPServer(("127.0.0.1",0),Handler)
+    url=f"http://127.0.0.1:{server.server_port}"+prefix
+    print("FORGE Desktop ·",url,flush=True)
+    print("Keep this window running. Ctrl+C stops collection.",flush=True)
+    if collector.fetch:threading.Thread(target=collector.run,daemon=True).start()
+    if open_browser:webbrowser.open(url)
+    try:server.serve_forever()
+    except KeyboardInterrupt:pass
+    finally:server.server_close()
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--provider",choices=["offline","umbral","blizzard"],default="offline")
+    p.add_argument("--region",choices=["eu","us"],default="eu")
+    p.add_argument("--rules",choices=["normal","pvp","rp","rppvp"],default="pvp")
+    p.add_argument("--side",choices=["horde","alliance","neutral"],default="horde")
+    p.add_argument("--house",type=int)
+    p.add_argument("--ruleset",type=int,default=2)
+    p.add_argument("--database",type=Path,default=HERE/"local"/"market.sqlite3")
+    p.add_argument("--import-community",type=Path)
+    p.add_argument("--refresh-community",action="store_true")
+    p.add_argument("--auto-community",action="store_true",help="Check community release every 12 hours")
+    p.add_argument("--no-browser",action="store_true")
+    a=p.parse_args();init(a.database)
+    if a.import_community or a.refresh_community:
+        n=import_knowledge(a.database,a.import_community) if a.import_community else refresh_knowledge(a.database)
+        print(f"Imported {n:,} community reference records.")
+    fetch=None
+    if a.provider=="umbral":
+        fetch=lambda:fetch_umbral(a.region,a.rules,a.side)
+    elif a.provider=="blizzard":
+        if not a.house or not 1<=a.house<=10000:p.error("--house explicit ID required (verify mapping first)")
+        print("Accept Blizzard Developer API terms in your developer portal before using this provider.")
+        print(f"EU/US market mapping NOT verified: {a.region.upper()} house {a.house}. Commodities only.")
+        client=os.getenv("FORGE_BLIZZARD_ID") or input("Client ID: ").strip()
+        secret=os.getenv("FORGE_BLIZZARD_SECRET") or getpass("Client secret (not saved): ")
+        if not client or not secret:p.error("Missing credentials")
+        fetch=Blizzard(a.region,a.house,a.ruleset,client,secret).fetch
+    if a.auto_community:
+        def update_loop():
+            while True:
+                try:print(f"Community index: {refresh_knowledge(a.database):,} records",flush=True)
+                except Exception as e:print("Community refresh failed:",type(e).__name__,flush=True)
+                time.sleep(12*3600)
+        threading.Thread(target=update_loop,daemon=True).start()
+    def maintenance():
+        while True:
+            try:
+                with connect(a.database) as db:prune(db,int(time.time()))
+            except sqlite3.Error:pass
+            time.sleep(3600)
+    threading.Thread(target=maintenance,daemon=True).start()
+    serve(a.database,Collector(a.database,fetch),not a.no_browser)
+if __name__=="__main__":main()

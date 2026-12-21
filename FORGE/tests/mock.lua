@@ -1,0 +1,54 @@
+F={}; SlashCmdList={};widgets={}; events={}
+local m={}
+local function noop() end
+local function obj(kind,parent)
+ local o=setmetatable({kind=kind,parent=parent,scripts={},shown=true,txt=""},{__index=m})
+ widgets[#widgets+1]=o
+ return o
+end
+function m:CreateMaskTexture() return obj("mask",self) end
+m.AddMaskTexture=noop;m.SetAllPoints=noop
+for n in ("SetPoint SetSize SetBackdrop SetBackdropColor SetBackdropBorderColor SetJustifyH SetJustifyV SetTextColor ClearAllPoints EnableMouse SetWidth SetHeight SetFontObject SetMaxLetters SetAutoFocus SetFrameStrata SetClampedToScreen SetMovable RegisterForDrag StartMoving StopMovingOrSizing SetTexture SetFocus ClearFocus SetOwner ClearLines SetHyperlink AddLine SetScale"):gmatch("%S+") do m[n]=noop end
+function m:GetWidth() return 1920 end
+function m:GetHeight() return 1080 end
+function m:CreateFontString() return obj("text",self) end
+function m:CreateTexture() return obj("tex",self) end
+function m:SetText(s) self.txt=s end
+function m:GetText() return self.txt end
+function m:GetScript(k) return self.scripts[k] end
+function m:SetScript(k,v) self.scripts[k]=v end
+function m:RegisterEvent(k) events[k]=self end
+function m:Hide() self.shown=false;if self.scripts.OnHide then self.scripts.OnHide(self) end end
+function m:Show() self.shown=true end
+function m:IsShown() return self.shown end
+function m:visible() return self.shown and (not self.parent or self.parent:visible()) end
+function CreateFrame(kind,n,parent) return obj(kind,parent) end
+UIParent=obj("Frame");GameTooltip=obj("Tooltip")
+function event(e) local o=assert(events[e],e);o.scripts.OnEvent(o,e) end
+function find(s)
+ for _,w in ipairs(widgets) do if w:visible() and w.txt==s and w.parent and w.parent.kind=="Button" then return w.parent end end
+end
+function click(s) local b=assert(find(s),s);b.scripts.OnClick(b) end
+function enter(s)
+ for _,w in ipairs(widgets) do
+  if w:visible() and w.kind=="EditBox" then w:SetText(s);w.scripts.OnEnterPressed(w);return end
+ end
+ error("No editor")
+end
+function GetBuildInfo() return "1.60.1","abc","",16001 end
+function UnitClass() return "Warrior","WARRIOR" end
+function UnitFactionGroup() return "Horde" end
+function UnitName() return "Bengt Hoven" end
+function UnitRace() return "Orc" end
+function UnitLevel() return 26 end
+function GetZoneText() return "Undercity" end
+function GetTime() return 200 end
+function GetMoney() return 61143 end
+function UnitXP() return 12000 end
+function GetInventoryItemID() return nil end
+function GetInventoryItemLink() return nil end
+function InCombatLockdown() return false end
+date=os.date;time=os.time
+C_Timer={After=function(t,f) f() end}
+C_Item={GetItemCount=function(id) return ({[2841]=20,[3478]=60})[id] or 0 end}
+C_TradeSkillUI={GetProfessionInfoBySkillLineID=function() return {skillLevel=94} end}

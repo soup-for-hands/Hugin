@@ -1,0 +1,172 @@
+-- Optional local desktop playtest. Player-initiated per session. Never reads chat.
+local _,F=...
+local bus=CreateFrame("Frame")
+local enabled,fastUntil,lastSent,previous,pending=false,0,-100,nil,false
+local serial=0
+local lastPad=-100
+local queued=false
+local function say(s) print("|cffffc24aFORGE|r   "..s) end
+local function safe(v)
+ if issecretvalue and issecretvalue(v) then error("restricted field") end
+ return v
+end
+local function str(v)
+ v=tostring(safe(v) or "")
+ return '"'..v:gsub('[%c]',' '):gsub('\\','\\\\'):gsub('"','\\"')..'"'
+end
+local function number(v)
+ assert(type(safe(v))=="number" and v>=0 and v==math.floor(v))
+ return tostring(v)
+end
+local function nameOf(id)
+ return F.safe(C_Item and C_Item.GetItemInfo or GetItemInfo,id) or ("Item #"..id)
+end
+local function item(id,n,slot)
+ return '{"id":'..number(id)..',"name":'..str(nameOf(id))..',"count":'..number(n)..',"slot":'..number(slot)..'}'
+end
+local function bags()
+ local counts,out,ids={},{},{}
+ for b=0,NUM_BAG_SLOTS or 4 do
+  local size=(C_Container and C_Container.GetContainerNumSlots or GetContainerNumSlots)(b)
+  assert(b~=0 or size>0)
+  for j=1,size do
+   local id,n
+   if C_Container and C_Container.GetContainerItemInfo then
+    local x=safe(C_Container.GetContainerItemInfo(b,j))
+    if x then id,n=assert(safe(x.itemID)),assert(safe(x.stackCount)) end
+   else
+    local tex,k,_,_,_,_,_,_,_,key=GetContainerItemInfo(b,j)
+    if tex then id,n=assert(key),assert(k) end
+   end
+   if id then
+    if not counts[id] then ids[#ids+1]=id end
+    counts[id]=(counts[id] or 0)+n
+   end
+  end
+ end
+ table.sort(ids)
+ for _,id in ipairs(ids) do out[#out+1]=item(id,counts[id],0) end
+ return out
+end
+local function gear()
+ local out={}
+ for i=1,19 do
+  local id=safe(GetInventoryItemID("player",i))
+  if id then out[#out+1]=item(id,1,i) end
+ end
+ return out
+end
+local function skills()
+ local out,known={},{}
+ local function add(name,n,cap)
+  if name and n and n>0 and not known[name] then
+   known[name]=true
+   out[#out+1]='{"name":'..str(name)..',"rank":'..number(n)..',"cap":'..number(cap or 0)..'}'
+  end
+ end
+ if GetProfessions and GetProfessionInfo then
+  for _,idx in pairs({GetProfessions()}) do
+   local title,_,rank,cap=GetProfessionInfo(idx)
+   add(title,rank,cap)
+  end
+ end
+ if #out==0 and C_TradeSkillUI then
+  for _,id in ipairs({164,186,129,185,356,171,333,202,182,165,393,197}) do
+   local x=F.safe(C_TradeSkillUI.GetProfessionInfoBySkillLineID,id)
+   if x then add(x.professionName or x.name,x.skillLevel,x.maxSkillLevel) end
+  end
+ end
+ if #out==0 then add("Blacksmithing",F.skill()) end
+ table.sort(out)
+ return out
+end
+local function section(fn)
+ local ok,rows=pcall(fn)
+ if ok then return "["..table.concat(rows,",").."]" end
+ return "null"
+end
+local function capture()
+ return table.concat({
+  '{"market":',F.marketJSON(),',"name":',str(assert(UnitName("player"))),',"level":',number(UnitLevel("player")),
+  ',"class":',str(UnitClass("player")),',"zone":',str(GetZoneText()),
+  ',"xp":',number(UnitXP("player")),',"maxXP":',number(UnitXPMax("player")),
+  ',"money":',number(GetMoney()),',"gear":',section(gear),
+  ',"bags":',section(bags),',"skills":',section(skills),'}'})
+end
+local function emit(force,pad)
+ local data=capture()
+ if not force and data==previous then return false end
+ serial=serial+1
+ local prefix="FORGE2 "..time().." "..serial.." "
+ local n=math.ceil(#data/360)
+ assert(n<=256)
+ for i=1,n do
+  local part=data:sub(1+(i-1)*360,i*360)
+  -- ASCII framing also protects UTF-8 characters split across chunks.
+  local ascii=part:gsub(".",function(c) return string.format("%02x",c:byte()) end)
+  C_Log.LogMessage(prefix..i.."/"..n.." "..ascii)
+ end
+ if not pad and F.db.autoBridge and not queued then
+  queued=true
+  local anchor=lastPad
+  C_Timer.After(math.max(1,20-(GetTime()-anchor)),function()
+   queued=false
+   if enabled and F.db.autoBridge and lastPad==anchor and not InCombatLockdown() then
+    pcall(emit,true,true)
+   end
+  end)
+ end
+ if pad then
+  lastPad=GetTime()
+  local filler="FORGEflush "..string.rep(".",3989)
+  for i=1,25 do C_Log.LogMessage(filler) end
+ end
+ previous,lastSent=data,GetTime()
+ return true
+end
+local function send(force,flush)
+ if InCombatLockdown() then
+  if force then say("Wait until combat ends, then try again.") end
+  return
+ end
+ local ok=pcall(emit,force,flush or GetTime()<fastUntil or F.db.autoBridge and GetTime()-lastPad>=20)
+ if not ok then say("Snapshot failed. Check the game APIs or retry outside combat.") end
+end
+bus:SetScript("OnEvent",function()
+ if enabled and not pending and not InCombatLockdown() then
+  pending=true
+  C_Timer.After(math.max(.6,lastSent+4-GetTime()),function()
+   pending=false
+   if enabled then send(false,false) end
+  end)
+ end
+end)
+for _,evt in ipairs({"PLAYER_MONEY","BAG_UPDATE_DELAYED","PLAYER_EQUIPMENT_CHANGED","PLAYER_XP_UPDATE","PLAYER_LEVEL_UP","ZONE_CHANGED","ZONE_CHANGED_NEW_AREA","SKILL_LINES_CHANGED","PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD"}) do
+ F.safe(bus.RegisterEvent,bus,evt)
+end
+function F.sync(mode)
+ if mode=="off" then F.db.autoBridge=nil;enabled=false;fastUntil=0;say("Sync off.");return end
+ if not (C_Log and C_Log.LogMessage) then say("This client does not expose C_Log.LogMessage.");return end
+ if mode=="auto" then
+  F.db.autoBridge=true;enabled=true;fastUntil=0
+  say("Auto sync on. Local log only. /forge sync off to disable.")
+  if not InCombatLockdown() then send(true,true) end
+  return
+ end
+ if mode=="on" or mode=="test" or mode=="push" then
+  if mode~="push" then
+   if mode=="on" then F.db.autoBridge=nil end
+   enabled=true;fastUntil=mode=="test" and GetTime()+120 or 0
+   if mode=="test" then
+    local untilTime=fastUntil
+    C_Timer.After(120,function()
+     if enabled and fastUntil==untilTime then enabled=F.db.autoBridge or false;fastUntil=0;say(enabled and "Auto sync resumed." or "Two-minute test finished. Sync off.") end
+    end)
+   end
+  end
+  say(mode=="test" and "Fast test for 2 minutes. Writes local game log." or mode=="push" and "One snapshot requested." or "Buffered sync on until reload or /forge sync off.")
+  send(true,mode=="push")
+ else
+  say("Local log sync: "..(enabled and "on" or "off")..". Use /forge sync auto, test, push, on or off.")
+ end
+end
