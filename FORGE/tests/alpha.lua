@@ -96,12 +96,23 @@ end
 local count=0;for _ in pairs(seen) do count=count+1 end
 assert(count==340 and #F.gear==1367)
 print("PASS: 29 dungeon tabs, 340 distinct quests, 1367 gear records")
+local function checkScene(race,height)
+ for _,w in ipairs(widgets) do
+  if w.shown and w.texturePath and tostring(w.texturePath):find(race..".tga",1,true) and w.uv then
+   assert(w.drawHeight==height and math.abs(w.drawWidth/height-512/155)<.001)
+   assert(w.uv[4]==155/256);return
+  end
+ end
+ error("Saknar bakgrund för "..race)
+end
 local oldRace=UnitRace
 function UnitRace() return "Undead","Scourge",5 end
 assert(F.homeArt()=="Undead");s("home")
+checkScene("Undead",155)
 function UnitRace() return "Tauren","Tauren",6 end
 assert(not F.homeArt());s("home")
 UnitRace=oldRace;assert(F.homeArt()=="Orc")
+s("home");checkScene("Orc",155);s("markets");checkScene("Orc",108)
 s("settings");click("Font: IBM Plex Sans");click("Font: WoW")
 s("home");click("Markets");assert(find("Worth selling") and not find("Edit batch"))
 click("Worth selling");click("Materials");enter("Bronze Bar");click("Bronze Bar");click("Watch item")

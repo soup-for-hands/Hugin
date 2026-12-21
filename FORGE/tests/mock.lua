@@ -9,6 +9,9 @@ end
 function m:CreateMaskTexture() return obj("mask",self) end
 m.AddMaskTexture=noop;m.SetAllPoints=noop
 for n in ("SetPoint SetSize SetBackdrop SetBackdropColor SetBackdropBorderColor SetJustifyH SetJustifyV SetTextColor ClearAllPoints EnableMouse SetWidth SetHeight SetFontObject SetMaxLetters SetAutoFocus SetFrameStrata SetClampedToScreen SetMovable RegisterForDrag StartMoving StopMovingOrSizing SetTexture SetFocus ClearFocus SetOwner ClearLines SetHyperlink AddLine SetScale"):gmatch("%S+") do m[n]=noop end
+function m:SetTexCoord(...) self.uv={...} end
+function m:SetSize(w,h) self.drawWidth,self.drawHeight=w,h end
+function m:SetTexture(path) self.texturePath=path end
 function m:GetWidth() return 1920 end
 function m:GetHeight() return 1080 end
 function m:CreateFontString() return obj("text",self) end

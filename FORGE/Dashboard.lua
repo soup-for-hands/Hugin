@@ -182,7 +182,10 @@ function F.createDashboard(root,ui)
  end
  local function art(x,y,w,h,path)
   local t=take("art",function() return frame:CreateTexture(nil,"ARTWORK") end,x,y,w,h)
-  t:SetTexture(path);return t
+  t:SetTexture(path)
+  -- Texturer återanvänds även för porträtt och andra bilder.
+  if t.SetTexCoord then t:SetTexCoord(0,1,0,1) end
+  return t
  end
  local function btn(x,y,w,h,s,fn,on,plain)
   local b=take("button",function() return ui.button(frame,0,0,100,26,"") end,x,y,w,h)
@@ -241,7 +244,12 @@ function F.createDashboard(root,ui)
   if realm and realm~="" and realm~=F.safe(GetRealmName) and not name:find(" ",1,true) then name=name.." "..realm end
   local scene=F.homeArt()
   rect(0,0,842,h,.066,.059,.054,.96)
-  if scene then art(0,0,842,h,folder..scene..".tga") end
+  if scene then
+   -- De översta 155 raderna i 512 × 256 innehåller motivet.
+   local w=512*h/155
+   local backdrop=art(842-w,0,w,h,folder..scene..".tga")
+   if backdrop.SetTexCoord then backdrop:SetTexCoord(0,1,0,155/256) end
+  end
   local sz=h>130 and 91 or 74
   local portrait=art(22,16,sz,sz,nil);F.safe(SetPortraitTexture,portrait,"player")
   art(18,12,sz+8,sz+8,folder.."PortraitTrim.tga")
