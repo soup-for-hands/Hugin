@@ -1,0 +1,6 @@
+# Beslutslogg
+## 2026-12-21
+**Användarkrav:** Hugin som namn; korp diskret, WoWs naturliga flow bevaras; Hustomten senare. Giga overhaul, AI ska själv leta problem, inte vänta på varje screenshot. Training ska veta trainerpriser per reputation. Professions ska följa verklig skill och automatiskt visa mats. Live layout, bättre settings, teman. Privat spelbar release före nya stora funktioner. Dokumentation och överlämning svenska, kod/UI engelska. Gemensam historik för flera AI, läs tidigare versioner och lämna tillbaka efter varje pass.
+**AI-förslag (ej låsta):** sex huvudflikar, Gear kontra Upgrades, exakt Settings-kategorisering, palett, market-sektioner, guide-strategier, prioritering P0/P1/P2. Använd som utgångspunkt och validera.
+**Bortval/uppskjutet:** Compare Crafts och separat questloggläsning enligt tidigare projektstatus; Hustomten/GPT/overlay, publik release och gold/hour före core. Reserved Items som separat navigationsflik ifrågasatt; integrera snarare än duplicera.
+**Osäkerhet:** inga nya kodändringar eller verifierade tester. Befintlig AGENTS.md ej läst. Bildreferenser är inte automatiskt godkända assets. Tidigare rapporter kan innehålla inaktuella uppgifter.
