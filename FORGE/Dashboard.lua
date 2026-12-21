@@ -504,16 +504,16 @@ function F.createDashboard(root,ui)
   if context=="Markets" then
    line(x+15,145,185,23,"MARKETS",gold,14)
    line(x+15,177,185,28,ui.coin(GetMoney()),light,16)
-   local group=({Depth="Markets",History="Radar",Ledger="Portfolio",Sales="Portfolio"})[page] or page
-   for i,v in ipairs({{"Markets","Find flips"},{"Inventory","Worth selling"},{"Radar","Price browser"},{"Portfolio","Portfolio"},{"Scanner","Scan & alerts"}}) do
+   local group=({Depth="Markets",Radar="Markets",History="Inventory",Ledger="Portfolio",Sales="Portfolio",Scanner="Markets",Deals="Inventory",Target="Inventory",Accumulate="Markets",Raids="Markets"})[page] or page
+   for i,v in ipairs({{"Markets","Opportunities"},{"Inventory","My items"},{"Portfolio","Portfolio"}}) do
     local dst=v[1]
-    btn(x+12,203+(i-1)*34,191,28,v[2],function() ui.go(dst) end,group==dst,group~=dst)
+    btn(x+12,214+(i-1)*43,191,36,v[2],function() ui.go(dst) end,group==dst,group~=dst)
    end
-   local c=theme.line;rect(x+15,383,185,1,c[1],c[2],c[3])
+   local c=theme.line;rect(x+15,356,185,1,c[1],c[2],c[3])
    local d=F.desk()
-   line(x+15,394,185,23,"Min. gain  "..ui.coin(F.minFlip()),muted,13)
-   line(x+15,418,185,23,d.last and "Last scan  "..date("%H:%M",d.last) or "No scan yet",muted,13)
-   line(x+15,442,185,24,(F.screenCount or d.priced or 0).." items priced",light,14)
+   line(x+15,367,185,23,"Min. gain  "..ui.coin(F.minFlip()),muted,13)
+   line(x+15,391,185,23,d.last and "Last scan  "..date("%H:%M",d.last) or "No scan yet",muted,13)
+   line(x+15,415,185,24,(F.screenCount or d.priced or 0).." items priced",light,14)
    btn(x+12,477,191,31,"Market settings",function() ui.go("MarketSettings") end,false,true)
    return
   end

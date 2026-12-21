@@ -258,6 +258,11 @@ function F.marketItems(tab,decisions)
  if tab==1 then return F.saleCandidates(decisions)
  elseif tab==2 then
   for id,n in pairs(F.materials) do add(id,n) end
+  -- The consolidated research catalog includes personal watches, even non-materials.
+  if decisions then
+   for id,n in pairs(F.db.watch or {}) do add(id,n) end
+   for _,r in ipairs(items) do r.watched=(F.db.watch or {})[r.id] and 1 or 0 end
+  end
  else
   for id,n in pairs(F.db.watch or {}) do add(id,n) end
  end

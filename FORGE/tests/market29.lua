@@ -75,6 +75,8 @@ cmd("markets");click("Research");click("All research");assert(find("Wall watch")
 click("Copper Ore");click("Demand")
 assert(find("Trade details") and visible("Changes are not confirmed sales. Wall removal cost is an observation, not a buy plan."))
 click("Trade details");assert(visible("No supported buy size, exit price or profit estimate."))
+click("< Back");assert(find("Wall watch") and visible("Removal cost"),"Back restores expert research state")
+click("Opportunities");assert(find("Research") and not find("Wall watch"),"home opens recommendations, not the last expert filter")
 -- Fresh exact small trade otherwise eligible; learned refill pressure blocks Trial.
 function F.scoutDemand() return 20,true,5000 end
 local realFlow=F.scoutFlow

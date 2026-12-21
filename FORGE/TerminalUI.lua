@@ -21,7 +21,18 @@ function F.terminalUI(ui)
   ui.tooltip(b,a.id)
  end
  local searchNote,noteAt
- local marketMode,ideaFilter,researchFilter="Find","All ideas","All research"
+ local marketMode,researchFilter="Find","All research"
+ function F.marketViewState()
+  return {marketMode=marketMode,researchFilter=researchFilter,mode=mode,selected=selected,demandView=demandView}
+ end
+ function F.restoreMarketView(v)
+  if not v then return end
+  marketMode=v.marketMode or "Find";researchFilter=v.researchFilter or "All research"
+  mode=v.mode or "All";selected=v.selected;demandView=v.demandView or false;msg=nil
+ end
+ function F.resetMarketLanding()
+  marketMode="Find";researchFilter="All research";searchNote=nil;noteAt=nil
+ end
  local function check(rows)
   searchNote=F.searchAuction(rows);noteAt=GetTime();refresh()
  end
@@ -30,38 +41,51 @@ function F.terminalUI(ui)
   if noteAt and GetTime()-noteAt>8 then searchNote=nil end
   local research=marketMode=="Research"
   local wallMode=research and researchFilter=="Wall watch"
-  local rows,priced,cash=F.radar(marketMode,research and researchFilter~="All research" and researchFilter or not research and ideaFilter~="All ideas" and ideaFilter or nil)
-  local first=ui.scroll(#rows,5,105,210,365)
-  txt(9,8,408,F.marketIdentity().."    /    "..#rows..(research and " observations" or " trade ideas"),gold)
+  local rows,priced,cash=F.radar(marketMode,research and researchFilter~="All research" and researchFilter or nil)
+  local limit,top,step=research and 5 or 4,research and 105 or 156,research and 42 or 40
+  local first=ui.scroll(#rows,limit,top,limit*step,365)
+  txt(9,8,408,F.marketIdentity(),gold)
   act(430,6,162,d.auto and "Auto scan: On" or "Auto scan: Off",function()
    d.auto=not d.auto;searchNote=nil;F.scanTick();refresh()
   end,d.auto)
-  act(7,40,128,"Trade ideas",function() marketMode="Find";ui.first();refresh() end,not research)
-  act(141,40,120,"Research",function() marketMode="Research";ui.first();refresh() end,research)
   if research then
-   act(270,40,117,researchFilter,function() researchFilter=cycle({"All research","Wall watch","Observation"},researchFilter);ui.first();refresh() end)
-   txt(395,40,197,F.scanStatus(),gray,nil,34)
+   act(7,40,142,"Trade ideas",function() F.resetMarketLanding();ui.first();refresh() end)
+   act(155,40,145,researchFilter,function() researchFilter=cycle({"All research","Wall watch","Observation"},researchFilter);ui.first();refresh() end)
+   act(435,40,157,"Price browser",function() go("Radar") end)
   else
-   act(270,40,117,ideaFilter,function() ideaFilter=cycle({"All ideas","Snipe","Flip","Trial"},ideaFilter);ui.first();refresh() end)
-   txt(395,40,197,F.scanStatus(),gray,nil,34)
+   txt(8,40,409,F.scanStatus(),gray,nil,30)
+   act(435,40,157,"Research",function() marketMode="Research";researchFilter="All research";searchNote=nil;ui.first();refresh() end)
+   local selling=F.smartSaleSummary()
+   if selling.items>0 then
+    txt(9,76,581,"Sell from bags: "..selling.top.name.." ×"..selling.top.listQty.."  ·  "..selling.items.." items / "..money(selling.net).." net est.",green,function() go("Inventory") end,24)
+   elseif selling.vendorItems==0 then
+    txt(9,76,581,"No supported bag sales. Review my items.",gray,function() go("Inventory") end,24)
+   end
+   if selling.vendorItems>0 then
+    txt(9,selling.items>0 and 101 or 76,581,"Vendor from bags: "..selling.vendorItems.." items · "..money(selling.vendorNet),gold,function() go("Inventory") end,24)
+   end
+   txt(8,127,210,"Buy ideas  ·  "..#rows,gold)
   end
   if #rows==0 then
    local native=F.nativeAvailable and F.nativeAvailable()
    local missing=not native and not (Auctionator and Auctionator.API and Auctionator.API.v1)
-   local title=cash==0 and "No spare gold" or priced==0 and "Waiting for prices" or research and "No research matches" or "No supported trades"
-   local help=cash==0 and "Check your savings goal and crafting queue." or missing and "Open the AH and search manually if the native scanner is unavailable."
-    or priced==0 and (native and "Keep the AH open and enable Auto scan. FORGE learns prices and checks watched items over time." or "Open the auction house and use Auto scan or a manual search.")
-    or research and "No qualifying price observations. Scan the AH or watch items to build history." or "No trade meets depth, evidence, budget and margin checks. Open Research to inspect price gaps without a buy recommendation."
-   txt(15,130,573,title,gold)
-   ui.label(15,166,549,help,gray,83)
+   local title=research and "No research matches" or cash==0 and "No spare gold" or priced==0 and "Waiting for prices" or "No supported trades"
+   local help=research and "No qualifying price observations. Scan the AH or watch items to build history." or cash==0 and "Your savings and crafting reserves are protected." or missing and "Open the AH and search manually if the native scanner is unavailable."
+    or priced==0 and "Open the AH and enable Auto scan to learn prices and check your items."
+    or "No buy meets the evidence, depth, budget and margin checks."
+   txt(15,research and 130 or 181,573,title,gold)
+   ui.label(15,research and 166 or 217,549,help,gray,72)
   else
-   for _,c in ipairs({{8,219,"Item"},{227,102,wallMode and "Wall qty / tiers" or research and "Ask / low qty" or "Buy / qty"},{329,94,wallMode and "Next ask / ea" or research and "Ref / ea" or "Exit / ea"},{423,108,wallMode and "Removal cost" or research and "Ask gap / ea" or "Net est."},{535,58,""}}) do txt(c[1],77,c[2],c[3],gold) end
+   local hy=research and 77 or 127
+   for _,c in ipairs({{8,219,research and "Item" or "Buy ideas  ·  "..#rows},{227,102,wallMode and "Wall qty / tiers" or research and "Ask / low qty" or "Buy / qty"},{329,94,wallMode and "Next ask / ea" or research and "Ref / ea" or "Exit / ea"},{423,108,wallMode and "Removal cost" or research and "Ask gap / ea" or "Net est."}}) do
+    if research or c[1]~=8 then txt(c[1],hy,c[2],c[3],gold) end
+   end
    local batch={}
-   for i=0,4 do
+   for i=0,limit-1 do
     local a=rows[first+i]
     if a then
-     local y=105+42*i
-     link(7,y,217,a,40)
+     local y=top+step*i
+     link(7,y,217,a,step-2)
      local qty=a.units or a.trial and a.trial.n
      local cost=a.outlay or a.trial and a.trial.cost
      if wallMode and a.wall then
@@ -70,30 +94,18 @@ function F.terminalUI(ui)
       txt(329,y,93,money(w.nextPrice),ui.paper,nil,38)
       txt(423,y,108,money(w.cost)..(w.pressure and " / Refill" or ""),w.pressure and red or gray,nil,40)
      else
-     txt(227,y,101,qty and (money(cost).." / "..qty) or money(a.ask)..(research and a.cheapUnits and " / "..a.cheapUnits or ""),ui.paper,nil,38)
-     txt(329,y,93,money(research and a.researchRef or a.relist),ui.paper,nil,38)
-     local tag=research and (a.strategy=="Wall watch" and "Wall watch" or a.signal or "Observation") or (a.strategy or (a.profit and "Flip" or "Trial"))
-     txt(423,y,108,money(research and a.researchGap or a.profit or a.trial and a.trial.profit).."  /  "..tag,not research and a.profit and green or gray,nil,40)
+      txt(227,y,101,qty and (money(cost).." / "..qty) or money(a.ask)..(research and a.cheapUnits and " / "..a.cheapUnits or ""),ui.paper,nil,38)
+      txt(329,y,93,money(research and a.researchRef or a.relist),ui.paper,nil,38)
+      local tag=research and (a.strategy=="Wall watch" and "Wall watch" or a.signal or "Observation") or (a.strategy or (a.profit and "Flip" or "Trial"))
+      txt(423,y,108,money(research and a.researchGap or a.profit or a.trial and a.trial.profit).."  /  "..tag,not research and a.profit and green or gray,nil,40)
      end
      if a.name:match("^Item %d+$") then txt(535,y+4,58,"…")
-     else
-      act(535,y,58,"Check",function() check({a}) end)
-      batch[#batch+1]=a
-     end
+     else act(535,y,58,"Check",function() check({a}) end);batch[#batch+1]=a end
     end
    end
    if #batch>1 then act(167,362,260,"Check "..#batch..(F.nativeAvailable and F.nativeAvailable() and " now" or " in Auctionator"),function() check(batch) end) end
   end
-  local selling=not research and F.smartSaleSummary()
-  if selling and selling.items>0 then
-   txt(9,316,581,"Sell from bags: "..selling.top.name.." ×"..selling.top.listQty.."  ·  "..selling.items.." items / "..money(selling.net).." net est.",green,function() go("Inventory") end,22)
-   txt(9,339,581,searchNote or "Trade estimates include fees and deposit risk. Verify live prices.",gray,nil,22)
-  elseif selling and selling.vendorItems>0 then
-   txt(9,316,581,"Vendor from bags: "..selling.vendorItems.." items · "..money(selling.vendorNet),gold,function() go("Inventory") end,22)
-   txt(9,339,581,searchNote or "Trade estimates include fees and deposit risk. Verify live prices.",gray,nil,22)
-  else
-   txt(9,316,581,searchNote or (#rows==0 and ("Trading budget   "..money(cash).."    ·    Settings → Market settings") or research and "Observed references only. No exit, trade size or estimated profit. Check exact depth." or "Net includes estimated fees, buffer and one lost deposit. Verify live listing; sale not guaranteed."),gray,nil,40)
-  end
+  txt(9,321,581,searchNote or (research and "Observed references only. No exit, trade size or estimated profit." or "Net includes estimated fees and one lost deposit. Verify live prices."),gray,nil,36)
  end
  draw.Radar=function()
   local d=F.terminal()
@@ -120,7 +132,7 @@ function F.terminalUI(ui)
  local function current()
   if not selected then
    local first=F.radar("All")[1]
-   if first then selected=first.id else ui.label(8,128,570,"Choose an item under Find flips or Browse prices.",gray,44);return end
+   if first then selected=first.id else ui.label(8,128,570,"Choose an item under Opportunities or Price browser.",gray,44);return end
   end
   return F.flipInfo(selected)
  end
@@ -199,7 +211,7 @@ function F.terminalUI(ui)
   local d=F.terminal()
   local row
   for _,v in ipairs(data) do if v.id==herb then row=v end end
-  act(7,6,110,row and "< Mats" or "< Find flips",function()
+  act(7,6,110,row and "< Mats" or "< Opportunities",function()
    msg=nil
    if row then herb=nil;refresh() else go("Terminal") end
   end)

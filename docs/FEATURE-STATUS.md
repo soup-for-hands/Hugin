@@ -45,3 +45,6 @@ Nya viktade supply-flow-observationer, försiktigare trials/lagerbeslut vid refi
 
 ## Pass 0010 – Smart Selling, ej släppt
 Automatisk rekommenderad säljbatch i Inventory och direkt sammanfattning på Markets; egna receipts som alternativ evidens; avg-cost-referens, reservskydd, bag-hints till befintlig scanner och inga nya underflikar. Gul/röd status tills Forever-speltest. [Pass 0010](../.hugin/history/0010-2026-12-21/HANDOVER.md).
+
+## Pass 0011 – Markets konsolidering, ej släppt
+Opportunities/My items/Portfolio, sälj- och köpbeslut på samma huvudvy, Prices & watch, actionable standardlista med held-fallback/sök, expertdata vid behov och bättre Back-state. 104 PASS-rader i mocksvit; visuell och faktisk marknadsvalidering kvar. [Pass 0011](../.hugin/history/0011-2026-12-21/HANDOVER.md).

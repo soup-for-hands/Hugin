@@ -9,13 +9,13 @@ C_Item.GetItemInfo=function(id) return "Bronze Bar",nil,nil,nil,nil,nil,nil,nil,
 local db=F.tradeDB()
 db.terminal=nil;db.receipts={};F.db.watch={[2841]="Bronze Bar"}
 local state=F.terminal();F.desk().minFlip=1
-cmd("markets");assert(find("Find flips"));F.terminalSample();F.terminalSample()
+cmd("markets");assert(find("Opportunities"));F.terminalSample();F.terminalSample()
 assert(#state.series[2841]==1 and F.ticker(2841,{}).flag=="Sampling")
 for i=1,2 do now=now+86400;F.terminalSample() end
 now=now+86400;quote=65
 local t=F.ticker(2841,{})
 assert(t.base==100 and t.gap==-35 and t.edge==30 and t.flag=="Discount" and t.vendor==2)
-assert(#F.radar("Flips")==0 and #F.radar("Leads")==1);click("Find flips");click("Research");click("Bronze Bar");assert(not find("Timing"));cmd("radar")
+assert(#F.radar("Flips")==0 and #F.radar("Leads")==1);click("Opportunities");click("Research");click("Bronze Bar");assert(not find("Timing"));cmd("radar")
 quote=400;click("Risk");assert(find("Spike"))
 local results={{unitPrice=60,quantity=1,numOwnerItems=0,owners={"A"}},{unitPrice=95,quantity=48,numOwnerItems=8},{unitPrice=95,quantity=6,numOwnerItems=0,owners={"A","B"}}}
 C_AuctionHouse={
@@ -94,7 +94,7 @@ F.captureBook(2841,true)
 local x=F.flipInfo(2841)
 assert(x.units==5 and x.outlay==300 and x.limit==80 and x.profit==150 and x.room==6)
 assert(#F.radar("Flips")==1)
-cmd("terminal");click("Find flips");click("Trade ideas");click("Bronze Bar");assert(find("Search AH"))
+cmd("terminal");click("Opportunities");click("Bronze Bar");assert(find("Search AH"))
 coin=299;assert(#F.radar("Flips")==0);coin=100000
 db.minROI=60;assert(not F.flipInfo(2841).profit);db.minROI=0
 db.queue[2659]=1;assert(not F.flipInfo(2841).profit);db.queue={}
@@ -126,5 +126,5 @@ F.quote=oldQuote
 sample(13463,150);assert(herb().signal=="Spike" and not herb().lag)
 cmd("raids");click("Mark start now");assert(state.raidStart==now and not herb().move)
 click("Rolling 24h");assert(state.raidStart==nil)
-F.terminalSample("raid");click("Search watch signals");click("< Find flips");cmd("raids")
+F.terminalSample("raid");click("Search watch signals");click("< Opportunities");cmd("raids")
 print("PASS: real flask links, single sample rejected, lag, spike, raid window and UI")

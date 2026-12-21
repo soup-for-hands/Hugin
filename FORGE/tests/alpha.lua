@@ -118,10 +118,10 @@ for _,w in ipairs(widgets) do
  assert(not (w:visible() and w.texturePath and tostring(w.texturePath):find("PortraitTrim.tga",1,true)))
 end
 s("settings");click("Font: IBM Plex Sans");click("Font: WoW")
-s("home");click("Markets");assert(find("Worth selling") and not find("Edit batch"))
-click("Worth selling");click("Material prices");enter("Bronze Bar");click("Bronze Bar");click("Watch item")
-click("< Back");click("Watchlist");click("Bronze Bar");click("Unwatch");click("< Back")
-assert(not find("Bronze Bar"))
+s("home");click("Markets");assert(find("My items") and not find("Edit batch"))
+click("My items");click("Prices & watch");enter("Bronze Bar");click("Bronze Bar");click("Watch item")
+click("< Back");assert(not find("Watchlist"));click("Bronze Bar");click("Unwatch");click("< Back")
+assert(find("Bronze Bar") and not (F.db.watch or {})[2841])
 local known={[2659]=true,[2668]=true}
 C_TradeSkillUI.GetRecipeInfo=function(id) return {learned=known[id]==true} end
 local ready=F.myCrafts(0,true,5)

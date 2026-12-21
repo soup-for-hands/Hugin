@@ -19,3 +19,6 @@ AI valde read-only flow med 2 dygns halveringstid, kvalificerad upprepad refill-
 
 ## Pass 0010 – användbarhet före fler flikar
 **Användarkrav:** Minimera underflikar och manuella moment; Hugin ska göra så mycket analys och prioritering själv som möjligt. **AI-beslut:** Ingen ny vy; befintlig Inventory och Markets får konkret nästa säljbatch och direkt rekommendationsrad. Native scanner lär sig owned bag-kandidater inom befintliga querygränser. Konservativt skydd mot avg-cost-förlust; nästa batch inom kvalificerad dagsaktivitet, lägre rate om både egna receipts och market activity finns. AI-valda gränser inte livekalibrerade. Ingen automatiserad handel.
+
+## Pass 0011 – färre navigationssteg
+Användaren godkände konsolideringspasset. AI valde tre primära Markets-destinationer, två Inventory-vyer, Sell/Vendor först och köpidéer direkt under. Strategifilter tas bort från standardvyn, expertdata finns fortsatt på befintliga Research/Price browser/Scan & alerts-sidor; inget borttagande av modellfunktioner eller legacy-kommandon. Direkt navigering återställer rekommendationerna, Back återställer tidigare expert-/sökkontext. Fyra synliga buy-rader för att ge säljråd synlig plats.

@@ -80,7 +80,7 @@ function F.askList(s)
  elseif q=="realm" or q=="market" or q=="server" then
   add(F.marketIdentity(),"Market detection","Realm")
  elseif q=="what can i flip" or q=="flips" then
-  add("Find flips",F.marketIdentity(),"Markets")
+  add("Market opportunities",F.marketIdentity(),"Markets")
  elseif q=="what can i train" or q=="training" or q=="träning" then
   local msg,cls,row=F.trainingTip(false)
   if row then add(F.spellLabel(row),"Level "..row[1].."  ·  "..cls,"Spell",row) end

@@ -17,7 +17,7 @@ local api={
  MultiSearch=function(_,t) queries=queries+1;assert(#t==2 and t[1]=="Plate shoulders" and t[2]=="Gap gem") end}
 Auctionator={API={v1=api}}
 AuctionHouseFrame={IsShown=function() return true end}
-cmd("markets");assert(find("Find flips") and find("Worth selling") and find("Portfolio") and find("Auto scan: Off"))
+cmd("markets");assert(find("Opportunities") and find("My items") and find("Portfolio") and find("Auto scan: Off"))
 for _,x in ipairs({"Sample","Scan mats","Profit board","Scanner","Watchlist","Timing","Market terminal","Leads","Steps","Sales","Sample raids","More tools","Queue","Depth","Restock","Craft order"}) do assert(not find(x),x) end
 F.deskAH("AUCTION_HOUSE_SHOW");assert(not next(F.terminal().series) and not F.desk().last)
 F.deskAH("AUCTION_HOUSE_CLOSED")
@@ -45,7 +45,7 @@ now=now+1801;quotes[h]=60000;quotes[g]=9000;rows[2]=lot(g,2,18000);listener:Rece
 assert(#F.radar("Research")==2 and row(h).researchGap==10000 and row(h).signal=="Past ask")
 click("Research");click("Check 2 in Auctionator");assert(queries==1)
 click("Gap gem");assert(not find("Timing") and not find("Log trade") and find("Search AH"))
-click("Worth selling");assert(find("In bags"));click("Find flips")
+click("My items");assert(find("In bags"));click("Opportunities")
 cmd("settings");click("Market settings");click("1g");assert(#F.radar("Research")==0)
 click("10s");cmd("markets");assert(#F.radar("Research")==2 and F.desk().auto)
 print("PASS: scan status, 1g cheaper single shoulders, ask-gap research, no vendor or pennies, watch history, guarded batch check, minimum and navigation")
@@ -102,10 +102,10 @@ flush();assert(row(h) and row(h).ask==49000 and not row(h).profit)
 f.scripts.OnEvent(f,k,{{itemKey={itemID=h},minPrice=49000,containsOwnerItem=true}})
 flush();assert(not row(h))
 AuctionHouseFrame=CreateFrame("Frame",nil,UIParent)
-F.showAuctionShortcut("AUCTION_HOUSE_SHOW");click("FORGE   /   Find flips")
-assert(find("Find flips"))
+F.showAuctionShortcut("AUCTION_HOUSE_SHOW");click("Hugin   /   Markets")
+assert(find("Opportunities"))
 cmd("settings");click("Market settings");click("AH shortcut: On")
-assert(not find("FORGE   /   Find flips"))
+assert(not find("Hugin   /   Markets"))
 click("AH shortcut: Off");F.showAuctionShortcut("AUCTION_HOUSE_CLOSED")
-assert(not find("FORGE   /   Find flips"))
+assert(not find("Hugin   /   Markets"))
 print("PASS: live browse discount, own listing removal, auctioneer shortcut and settings")

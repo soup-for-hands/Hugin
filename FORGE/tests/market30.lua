@@ -50,6 +50,13 @@ local bag=F.sellableBagIDs()
 assert(bag[11] and not bag[14] and not bag[18] and not bag[20] and not (F.db.watch or {})[11])
 -- The recommended owned sale is surfaced on the Markets home view, no new tab.
 SlashCmdList.FORGE("markets")
+assert(find("Opportunities") and find("My items") and find("Portfolio"))
+assert(not find("All ideas") and not find("Snipe") and not find("Price browser") and not find("Scan & alerts") and not find("Trade ideas"))
+local vendorVisible=false
+for _,w in ipairs(widgets) do
+ if w:visible() and type(w.txt)=="string" and w.txt:match("^Vendor from bags:") then vendorVisible=true end
+end
+assert(vendorVisible,"Vendor should be visible even when AH sell suggestions exist")
 local btn
 for _,w in ipairs(widgets) do
  if w:visible() and type(w.txt)=="string" and w.txt:match("^Sell from bags:") then btn=w.parent end
@@ -58,6 +65,17 @@ assert(btn and btn.scripts.OnClick);btn.scripts.OnClick(btn)
 local found=false
 for _,w in ipairs(widgets) do if w:visible() and type(w.txt)=="string" and w.txt:match("^Sell 4") then found=true end end
 assert(found)
+assert(find("All items") and not find("13") and not find("Watchlist"))
+click("All items")
+assert(find("Actions only"))
+enter("13");assert(find("13"),"search includes holds without requiring a filter")
+click("13");click("< Back");assert(find("13"),"return restores inventory search")
+click("Clear");assert(find("Actions only"))
+click("Actions only");assert(not find("13"))
+-- Direct navigation resets traders to actionable opportunities, while Back stays contextual.
+click("Opportunities");assert(find("Research") and not find("All research"))
+click("Research");assert(find("Price browser"))
+click("Opportunities");assert(find("Research") and not find("Price browser"))
 -- When crafting reservations cannot be verified, do not produce a sell batch.
 db.queue={[9999999]=1}
 local blocked=F.saleCandidates(true)

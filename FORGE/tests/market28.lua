@@ -45,7 +45,7 @@ assert(a.trial and a.trial.n==3 and a.trial.price<5000 and a.trial.profit>0 and 
 assert(#F.radar("Find")==1 and a.strategy=="Trial" and a.coverage==3/20)
 assert(#F.radar("Find","Trial")==1 and #F.radar("Find","Snipe")==0)
 assert(a.capital==3015 and a.stress==math.floor(math.floor(a.relist*.8)*3*.95)-3015)
-cmd("markets");click("Trade ideas");assert(find("Copper Ore") and visible("Exit / ea"))
+cmd("markets");assert(find("Copper Ore") and visible("Exit / ea"))
 click("Copper Ore");assert(visible("Potential net "..F.money(a.trial.profit).."   ·   Capital "..F.money(a.trial.cost+a.trial.deposit).."   ·   ROI "..a.roi.."%"))
 a=book({lot(3,1000),lot(1,900,1),lot(5,5000)})
 assert(not a.trial and not a.profit)

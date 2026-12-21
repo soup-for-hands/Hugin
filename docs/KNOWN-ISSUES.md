@@ -78,3 +78,7 @@ Bildkopplingar finns i ../.hugin/history/0001-2026-12-21/references/INDEX.md. Ex
 - MKT-004/005: Smart Selling med automatisk batch, kvalificerade egna receipts/aktivitetsunderlag, kostnadsreferens, tydlig Hold och skydd mot osäkra crafting-reserver. Automatisk prioritering av bag-items i befintlig native scanner. Noncommodity, vendor-only, exakt receipt-ID, faktiska relist-kostnader och livevalidering ännu kvar.
 - UI-005/MKT-006: ingen ny flik, direkt säljförslag på befintlig Markets, befintlig Inventory med konkret mängd. Användaren vill minimera underflikar/handpåläggning; konsolidering av befintliga expertvyer kvar. Ingen ändrad AH-throttle.
 - MKT-001–007 fortsatt öppna till verkligt speltest. [Pass 0010](../.hugin/history/0010-2026-12-21/HANDOVER.md).
+
+## Pass 0011
+- UI-003/005 och MKT-004/005: Markets-rail konsoliderad fem till tre primära destinationsknappar, sälj/vendor + köp på samma standardvy, research/scan-settings sekundärt, Inventory två lokala vyer istället för tre, actionable default och Back-state. Alla tidigare modeller/kommandon bevarade; visuellt speltest och annan duplicerad navigation kvar.
+- MKT-001–007 kvar till verklig Forever-validering. [Pass 0011](../.hugin/history/0011-2026-12-21/HANDOVER.md).

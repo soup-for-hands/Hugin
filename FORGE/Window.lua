@@ -726,18 +726,18 @@ local function catalogList()
  end
  return list
 end
-local econ={tab=1,query=""}
-local marketSort={{key="priority"},{key="name",asc=true},{key="name",asc=true}}
+local econ={tab=1,query="",showAll=false}
+local marketSort={{key="priority"},{key="watched"},{key="name",asc=true}}
 local marketItems,marketNote
 local function resetMarket()
  marketItems=nil;offset=1
 end
 draw.Inventory=function()
  local sell=econ.tab==1
- root.head:SetText(sell and "Worth selling · owned" or econ.tab==2 and "Material price research" or "Watchlist · research")
- for i,n in ipairs({"In bags","Material prices","Watchlist"}) do
+ root.head:SetText(sell and "My items" or "Prices & watch")
+ for i,n in ipairs({"In bags","Prices & watch"}) do
   action(9+(i-1)*147,8,139,n,function()
-   econ.tab=i;econ.query="";editor:SetText("");editor:ClearFocus();resetMarket();refresh()
+   econ.tab=i;econ.query="";econ.showAll=false;editor:SetText("");editor:ClearFocus();resetMarket();refresh()
   end,i==econ.tab)
  end
  action(450,8,144,"Refresh",function() resetMarket();refresh() end)
@@ -748,6 +748,14 @@ draw.Inventory=function()
  action(513,52,81,"Clear",function() search("") end)
  if not marketItems then marketItems,marketNote=F.marketItems(econ.tab,true) end
  local list={}
+ local actionable=0
+ if sell then for _,r in ipairs(marketItems) do if r.decision=="Sell" or r.decision=="Vendor" then actionable=actionable+1 end end end
+ local actionsOnly=sell and econ.query=="" and actionable>0 and not econ.showAll
+ if sell and econ.query=="" and actionable>0 and actionable<#marketItems then
+  action(304,8,139,econ.showAll and "Actions only" or "All items",function()
+   econ.showAll=not econ.showAll;offset=1;refresh()
+  end,econ.showAll)
+ end
  local relevant={}
  if econ.tab==2 and econ.query=="" then
   for _,prof in ipairs(F.myBooks()) do
@@ -757,7 +765,8 @@ draw.Inventory=function()
   end
  end
  for _,it in ipairs(marketItems) do
-  if econ.tab==2 and econ.query=="" and next(relevant) and not relevant[it.id] then
+  if econ.tab==2 and econ.query=="" and next(relevant) and not relevant[it.id] and not (db.watch or {})[it.id] then
+  elseif actionsOnly and it.decision~="Sell" and it.decision~="Vendor" then
   elseif econ.query=="" or it.name:lower():find(econ.query,1,true) or tostring(it.id)==econ.query then list[#list+1]=it end
  end
  scrollList(#list,5,121,194,365)
@@ -771,13 +780,13 @@ draw.Inventory=function()
    offset=1;refresh()
   end)
  end
- column(9,sell and 180 or 266,"Item","name")
+ column(9,sell and 180 or 266,sell and "Item" or "Item / watched","name")
  column(sell and 190 or 277,57,sell and "Free" or "Bags","n")
  column(sell and 247 or 334,sell and 90 or 126,sell and "List est." or "AH each","price")
  if sell then column(339,144,"Next action","priority");column(485,108,"Net est.","net")
  else column(460,133,"Stack value","stack") end
  if #list==0 then
-  local msg=econ.query~="" and "No matches in this list." or econ.tab==3 and "Select a material and click Watch item." or "No materials found."
+  local msg=econ.query~="" and "No matches in this list." or "No matching materials or watched items."
   if sell and econ.query=="" then msg=marketNote or "No eligible auctionable stacks in bags." end
   label(10,140,568,msg,gray,64)
  end
@@ -792,6 +801,7 @@ draw.Inventory=function()
    end
    local b=rowAction(9,y,sell and 180 or 266,38,icon(it.id)..it.name,function() openPrice(it.id,it.name) end)
    b.t:SetJustifyH("LEFT");tooltip(b,it.id)
+   if not sell and (db.watch or {})[it.id] then b.t:SetTextColor(unpack(gold)) end
    tiny(sell and 190 or 277,y+3,57,sell and (n..(it.reserved>0 and "/"..it.owned or "")) or n or "?",paper)
    tiny(sell and 247 or 334,y+3,sell and 90 or 126,F.money(v)..(sell and v and not it.exact and " *" or ""),paper)
    if sell then
@@ -808,8 +818,8 @@ draw.Inventory=function()
    elseif v.decision=="Vendor" then vendorCount=vendorCount+1 end
   end
   tiny(9,316,585,"Next batch: "..units.." units / "..sellCount.." items   ·   Net est. "..F.money(net).."   ·   Vendor "..vendorCount)
-  tiny(9,337,585,"Only list suggested quantity. Rest stays in bags. Net includes one lost deposit; cost is recorded avg. * Cached.",gray,nil,43)
- else tiny(9,326,585,"Research catalog may include unowned items. Prices are listings, not sales.",gray,nil,38) end
+  tiny(9,337,585,(actionable==0 and "No supported sales; held items shown. " or actionsOnly and "Showing actions only. " or "").."Net includes one lost deposit; cost is recorded avg. * Cached.",gray,nil,43)
+ else tiny(9,326,585,"Gold names = watched. Catalog may include unowned items; prices are listings, not sales.",gray,nil,38) end
 
 end
 
@@ -2225,14 +2235,14 @@ refresh=function()
  F.beginView()
  root.dashboard.render(page,dungeon)
  root.key:SetText(F.key() or "")
- root.head:SetText(({Ask="Ask FORGE",Advice="FORGE Intelligence",Inventory="Sell & watch",Depth="Resale estimate",MarketSettings="Market settings",CraftFilters="Craft filters",Profit="Crafting profit",Radar="Price browser",Fill="Crate planner",Picks="Compare runs",Goals="Live goals",Study="Training priorities",Forecast="Skill route",Worth="Worth it?",Exit="Sell plan",Guide=profession,Smithing="Blacksmithing",Catalogue="Recipes",Sale="Sale estimate",Craft="Crafting plan",History="Price history",Route="Quest route",Run="Run planner",Tracker="Dungeon quests",Quests="Dungeon quests",Quest="Quest details",Loot="Dungeon loot",Gear="Compare gear"})[page] or page)
+ root.head:SetText(({Ask="Ask FORGE",Advice="FORGE Intelligence",Inventory="My items",Depth="Item intelligence",MarketSettings="Market settings",CraftFilters="Craft filters",Profit="Crafting profit",Radar="Price browser",Fill="Crate planner",Picks="Compare runs",Goals="Live goals",Study="Training priorities",Forecast="Skill route",Worth="Worth it?",Exit="Sell plan",Guide=profession,Smithing="Blacksmithing",Catalogue="Recipes",Sale="Sale estimate",Craft="Crafting plan",History="Price history",Route="Quest route",Run="Run planner",Tracker="Dungeon quests",Quests="Dungeon quests",Quest="Quest details",Loot="Dungeon loot",Gear="Compare gear"})[page] or page)
  if #history>0 then root.back:Show() else root.back:Hide() end
  draw[page]()
  if scrollBar and not scrollUsed then scrollBar:Hide();scrollBar:SetScript("OnValueChanged",nil);scrollBar:SetScript("OnMouseWheel",nil) end
  F.view20=nil
 end
 local function view()
- return {ask22=answers22.get(),prep=prepOpen,goal=planGoal,strategy=planMode,route=route,questMode=questMode,questFilterOpen=questFilterOpen,hideDone=hideDone,objectivePage=objectivePage,econTab=econ.tab,econQuery=econ.query,trainingClass=trainingClass,focusSpell=focusSpell,boss=bossChoice[dungeon],dungeon=dungeon,selectedQuest=selectedQuest,selectedGear=selectedGear,book=book,recipe=recipe,batch=batch,mode=mode,priceItem=priceItem,filter=filter,linkText=linkText,chosen=chosen,profession=profession,step=step,page=page,pick=pick,qty=qty,query=query,offset=offset}
+ return {ask22=answers22.get(),prep=prepOpen,goal=planGoal,strategy=planMode,route=route,questMode=questMode,questFilterOpen=questFilterOpen,hideDone=hideDone,objectivePage=objectivePage,econTab=econ.tab,econQuery=econ.query,econShowAll=econ.showAll,marketView=F.marketViewState(),trainingClass=trainingClass,focusSpell=focusSpell,boss=bossChoice[dungeon],dungeon=dungeon,selectedQuest=selectedQuest,selectedGear=selectedGear,book=book,recipe=recipe,batch=batch,mode=mode,priceItem=priceItem,filter=filter,linkText=linkText,chosen=chosen,profession=profession,step=step,page=page,pick=pick,qty=qty,query=query,offset=offset}
 end
 local last
 go=function(name,restore)
@@ -2249,9 +2259,9 @@ go=function(name,restore)
  if F.tradePages[name] then F.invalidateTrade(true) end
  if name=="Inventory" then
   marketItems=nil;planCache=nil
-  if not restore then econ.tab=1;econ.query="";offset=1 end
+  if not restore then econ.tab=1;econ.query="";econ.showAll=false;marketSort[1]={key="priority"};marketSort[2]={key="watched"};offset=1 end
  end
- if name=="Markets" and not restore then offset=1 end
+ if name=="Markets" and not restore then offset=1;F.resetMarketLanding() end
 
  if name~=page or last and (last.chosen~=chosen or last.profession~=profession or last.selectedQuest~=selectedQuest or last.selectedGear~=selectedGear or last.dungeon~=dungeon or last.recipe~=recipe or last.priceItem~=priceItem) then
   if not restore and last then
@@ -2266,7 +2276,8 @@ go=function(name,restore)
   route=restore.route;prepOpen=restore.prep;prepNote=nil
   questMode,objectivePage=restore.questMode,restore.objectivePage
   questFilterOpen,hideDone=restore.questFilterOpen or false,restore.hideDone or false
-  if restore.page=="Inventory" then econ.tab,econ.query=restore.econTab or 1,restore.econQuery or "";marketItems=nil end
+  if restore.page=="Inventory" then econ.tab,econ.query=math.min(2,restore.econTab or 1),restore.econQuery or "";econ.showAll=restore.econShowAll or false;marketItems=nil end
+  F.restoreMarketView(restore.marketView)
   trainingClass,focusSpell=restore.trainingClass,restore.focusSpell
   dungeon,selectedQuest,selectedGear=restore.dungeon,restore.selectedQuest,restore.selectedGear
   if restore.page=="Loot" then bossChoice[dungeon]=restore.boss end
@@ -2377,7 +2388,7 @@ function F.showAuctionShortcut(e)
  local f=AuctionHouseFrame or AuctionFrame
  if not f or not f.CreateFontString or InCombatLockdown() then return end
  if not auctionShortcut then
-  auctionShortcut=button(f,0,0,181,29,"FORGE   /   Find flips",function()
+  auctionShortcut=button(f,0,0,181,29,"Hugin   /   Markets",function()
    if not InCombatLockdown() then SlashCmdList.FORGE("markets") end
   end)
   auctionShortcut:ClearAllPoints()

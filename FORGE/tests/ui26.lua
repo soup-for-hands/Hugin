@@ -37,14 +37,14 @@ F.radar=function()
  for i=1,8 do rows[i]={id=2770+i,name="Audit item "..i,ask=1000,researchRef=1500,researchGap=500,signal="Higher ask",rawGap=500,edge=500,n=4,flag="Check"} end
  return rows,8,10000
 end
-cmd("markets");click("Research")
+cmd("markets");assert(not find("Price browser") and not find("All ideas"));click("Research")
 assert(slider()==bar and bar.max==4 and bar.value==1)
 assert(visible(F.money(500).."  /  Higher ask"))
 assert(find("Check") and find("Price browser"))
 bar:SetValue(4);assert(visible("4–8 / 8"))
 click("Price browser");assert(slider()==bar and bar.value==1 and visible("Ask gap"))
 body.scripts.OnMouseWheel(body,-1);assert(bar.value==2 and visible("2–6 / 8"))
-click("Worth selling");click("Material prices");enter("Bronze Bar");click("Bronze Bar");click("< Back")
+click("My items");click("Prices & watch");enter("Bronze Bar");click("Bronze Bar");click("< Back")
 assert(find("Bronze Bar"))
 local editor
 for _,w in ipairs(widgets) do if w:visible() and w.kind=="EditBox" then editor=w end end

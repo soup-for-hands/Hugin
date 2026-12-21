@@ -33,7 +33,7 @@ cmd("sfk");noCharacterArt();assert(visibleText("Readiness") and find("Pin here")
 cmd("settings");click("Commands");noCharacterArt();noDungeonRail()
 assert(body.drawWidth==611 and body.drawScale==1.30 and body.parent.drawWidth==842)
 cmd("markets");assert(body.drawScale==1 and body.parent.drawWidth==611)
-assert(visibleText("MARKETS") and find("Worth selling"));noCharacterArt();noDungeonRail()
+assert(visibleText("MARKETS") and find("My items"));noCharacterArt();noDungeonRail()
 -- All reported skills must remain accessible and no wheel handler may leak to Settings.
 F.ranks=function()
  local r={};for _,s in ipairs(F.specs) do r[s[2]]={94,150} end;return r

@@ -6,3 +6,6 @@ Bakgrunden ska skilja mellan raser; prioritera enbart Orc och Undead tills vidar
 
 ## Förtydligande från användaren, pass 0010
 Minimera underflikar och handpåläggning. Nya funktioner ska i första hand förbättra rekommendationslogiken automatiskt och visas kort på befintlig relevant sida. Slå ihop överlappande vyer vid kommande UI-pass. Expertdata får vara tillgänglig vid behov, inte obligatorisk för att få ett användbart råd. Undvik nya navigationsnivåer som endast exponerar beräkningar Hugin själv kan utföra.
+
+## Pass 0011 – konsoliderad Markets-navigation
+Opportunities, My items och Portfolio är tre primära destinationsknappar i Markets-railen; Market settings sekundär. Hugin visar ägda Sell/Vendor och prioriterade Buy ideas tillsammans på standardytan. Strategiklassificering automatiskt, research och prisbrowser öppnas vid behov. In bags fokuserar på kvalificerade åtgärder, All items/sök gör övrigt synligt. Prices & watch samlar material och personliga watches. Back återställer kontext; explicit Opportunities visar rekommendationer. Behåll expertfunktioners kompatibilitet men undvik att presentera dem som primära flikar. 
