@@ -13,3 +13,6 @@ AI valde konservativ separering av discovery från trade ideas. Inget köp- elle
 
 ## Pass 0008 – strategier och ägda varor
 AI valde Snipe/Flip efter en respektive flera enheter med sales-backed grund, Trial separat och Wall watch endast research. AI-valda, ej livekalibrerade gränser: 20% lägre exit, vägg >3 enheter och nästa ask +25%, inventory-Sell högst en dags observerad activity. Portfolio ask-mark är ej realiserad vinst eller garanterad likvidation; matchad basis separerad. Ingen automatisk handel.
+
+## Pass 0009 – demand och wall-watch
+AI valde read-only flow med 2 dygns halveringstid, kvalificerad upprepad refill-signal nära tidigare golv (+5%), ≥2.7 viktade intervall/2 timmar och ≥1.8 refill-intervall med minst 3 viktade near-floor units och ≥1.5x partiella minskningar. Den blockerar Trial och inventory-Sell; sales-backed rangordnas försiktigare. Daglig trend jämför tre mot tre samplade färdiga UTC-dagar. Wall watch summerar max fem billigare tiers, minst fyra enheter, nästa gap ≥25%, färsk komplett commodity-bok. Exponering visas utan relist/vinstförslag; gränser inte livekalibrerade.

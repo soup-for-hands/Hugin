@@ -68,3 +68,8 @@ Bildkopplingar finns i ../.hugin/history/0001-2026-12-21/references/INDEX.md. Ex
 - MKT-004: Sell/Hold/Keep/Vendor för verifierat auctionable, ägt lager med reservationer och konservativa quote/deposit/activity-krav implementerat. Noncommodity, vendor-only, mer detaljerad batchplanering och live-repro kvar.
 - MKT-005: Snipe/Flip/Trial-filter, Wall watch som research, exitstresstest, coverage, portföljpositioner med kostnadsandel och ask-mark. Full resetmodell, alla avgifter och live-validering kvar.
 - MKT-001–003/006/007: bevarade konservativa P0-regler; inga issues stängda utan speltest. [Pass 0008](../.hugin/history/0008-2026-12-21/HANDOVER.md).
+
+## Pass 0009
+- MKT-003/005: Demand-vy med egna receipts separat från partial-lot-aktivitet, observerat refill-pressure, daglig ask-trend och multi-tier Wall watch. Refill blockerar Trial och inventory-Sell; övrig ranking riskjusterad. Wall watch är endast research. Livekalibrering, aktiv resetmodell och full likviditets-/avgiftsbokföring kvar.
+- MKT-006: lot-dubletter/ofullständighet och tidsluckor bryter flow; scanner prioriterar endast kvalificerad aktivitet och behåller target. Querygränser oförändrade. Forever-kompatibilitet, observations-ID och verklig AH-interaktion kvar.
+- MKT-001–007 öppna tills verkligt speltest. [Pass 0009](../.hugin/history/0009-2026-12-21/HANDOVER.md).

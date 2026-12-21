@@ -4,8 +4,9 @@ function F.terminalUI(ui)
  local gold,gray,green,red=ui.gold,ui.gray,ui.green,ui.red
  local money=F.money
  local mode,selected,msg,cell,tag="All",nil,nil,nil,"Farming"
+ local demandView=false
  local function reset(s) msg=s;ui.first();refresh() end
- local function pick(id,dst) msg=nil;cell=nil;selected=id;ui.first();go(dst or "Depth") end
+ local function pick(id,dst) msg=nil;cell=nil;demandView=false;selected=id;ui.first();go(dst or "Depth") end
  F.selectTicker=pick
  local function start(t) if ui.offset()>#t then ui.first() end;return ui.offset() end
  local function tabs(page)
@@ -20,7 +21,7 @@ function F.terminalUI(ui)
   ui.tooltip(b,a.id)
  end
  local searchNote,noteAt
- local marketMode,ideaFilter="Find","All ideas"
+ local marketMode,ideaFilter,researchFilter="Find","All ideas","All research"
  local function check(rows)
   searchNote=F.searchAuction(rows);noteAt=GetTime();refresh()
  end
@@ -28,7 +29,8 @@ function F.terminalUI(ui)
   local d=F.desk()
   if noteAt and GetTime()-noteAt>8 then searchNote=nil end
   local research=marketMode=="Research"
-  local rows,priced,cash=F.radar(marketMode,not research and ideaFilter~="All ideas" and ideaFilter or nil)
+  local wallMode=research and researchFilter=="Wall watch"
+  local rows,priced,cash=F.radar(marketMode,research and researchFilter~="All research" and researchFilter or not research and ideaFilter~="All ideas" and ideaFilter or nil)
   local first=ui.scroll(#rows,5,105,210,365)
   txt(9,8,408,F.marketIdentity().."    /    "..#rows..(research and " observations" or " trade ideas"),gold)
   act(430,6,162,d.auto and "Auto scan: On" or "Auto scan: Off",function()
@@ -36,7 +38,9 @@ function F.terminalUI(ui)
   end,d.auto)
   act(7,40,128,"Trade ideas",function() marketMode="Find";ui.first();refresh() end,not research)
   act(141,40,120,"Research",function() marketMode="Research";ui.first();refresh() end,research)
-  if research then txt(270,40,322,F.scanStatus(),gray,nil,32)
+  if research then
+   act(270,40,117,researchFilter,function() researchFilter=cycle({"All research","Wall watch","Observation"},researchFilter);ui.first();refresh() end)
+   txt(395,40,197,F.scanStatus(),gray,nil,34)
   else
    act(270,40,117,ideaFilter,function() ideaFilter=cycle({"All ideas","Snipe","Flip","Trial"},ideaFilter);ui.first();refresh() end)
    txt(395,40,197,F.scanStatus(),gray,nil,34)
@@ -51,7 +55,7 @@ function F.terminalUI(ui)
    txt(15,130,573,title,gold)
    ui.label(15,166,549,help,gray,83)
   else
-   for _,c in ipairs({{8,219,"Item"},{227,102,research and "Ask / low qty" or "Buy / qty"},{329,94,research and "Ref / ea" or "Exit / ea"},{423,108,research and "Ask gap / ea" or "Net est."},{535,58,""}}) do txt(c[1],77,c[2],c[3],gold) end
+   for _,c in ipairs({{8,219,"Item"},{227,102,wallMode and "Wall qty / tiers" or research and "Ask / low qty" or "Buy / qty"},{329,94,wallMode and "Next ask / ea" or research and "Ref / ea" or "Exit / ea"},{423,108,wallMode and "Removal cost" or research and "Ask gap / ea" or "Net est."},{535,58,""}}) do txt(c[1],77,c[2],c[3],gold) end
    local batch={}
    for i=0,4 do
     local a=rows[first+i]
@@ -60,10 +64,17 @@ function F.terminalUI(ui)
      link(7,y,217,a,40)
      local qty=a.units or a.trial and a.trial.n
      local cost=a.outlay or a.trial and a.trial.cost
+     if wallMode and a.wall then
+      local w=a.wall
+      txt(227,y,101,w.units.." / "..w.tiers,ui.paper,nil,38)
+      txt(329,y,93,money(w.nextPrice),ui.paper,nil,38)
+      txt(423,y,108,money(w.cost)..(w.pressure and " / Refill" or ""),w.pressure and red or gray,nil,40)
+     else
      txt(227,y,101,qty and (money(cost).." / "..qty) or money(a.ask)..(research and a.cheapUnits and " / "..a.cheapUnits or ""),ui.paper,nil,38)
      txt(329,y,93,money(research and a.researchRef or a.relist),ui.paper,nil,38)
      local tag=research and (a.strategy=="Wall watch" and "Wall watch" or a.signal or "Observation") or (a.strategy or (a.profit and "Flip" or "Trial"))
      txt(423,y,108,money(research and a.researchGap or a.profit or a.trial and a.trial.profit).."  /  "..tag,not research and a.profit and green or gray,nil,40)
+     end
      if a.name:match("^Item %d+$") then txt(535,y+4,58,"…")
      else
       act(535,y,58,"Check",function() check({a}) end)
@@ -106,7 +117,34 @@ function F.terminalUI(ui)
  end
  draw.Depth=function()
   local a=current();if not a then return end
-  txt(8,8,580,ui.icon(a.id)..a.name,gold,nil,38)
+  txt(8,8,423,ui.icon(a.id)..a.name,gold,nil,38)
+  act(439,6,151,demandView and "Trade details" or "Demand",function() demandView=not demandView;refresh() end,demandView)
+  if demandView then
+   local rate,adequate=F.scoutDemand(a.id)
+   local flow=F.scoutFlow(a.id)
+   local trend=F.askTrend(a.id,a.history)
+   local w=a.wall
+   txt(8,49,580,"Own paid sales (7d): "..(a.volume or 0).." units  ·  "..(a.saleCount or 0).." receipts / "..(a.saleDays or 0).." import days",ui.paper,nil,28)
+   txt(8,80,580,rate and ("Partial-lot activity proxy: "..string.format("%.1f",rate).."/day  ·  "..(adequate and "Evidence met" or "Learning")) or "Partial-lot activity: insufficient recent detail",gold,nil,28)
+   if flow then
+    txt(8,111,580,string.format("Weighted observations: %.1fh sampled · last %.1fh ago",flow.hours,flow.age/3600),gray,nil,27)
+    txt(8,140,580,string.format("Reduced %.0f · new/increased %.0f (near floor %.0f) · vanished %.0f",flow.reduced,flow.added,flow.near,flow.vanished),ui.paper,nil,28)
+    txt(8,169,580,flow.pressure and "Refill pressure: cheap supply repeatedly reappears. Trials paused." or not flow.ready and "Supply evidence still learning." or "No strong refill signal in sampled intervals.",flow.pressure and red or gray,nil,30)
+   else txt(8,111,580,"Supply flow unavailable. Need repeated complete stable-ID commodity books.",gray,nil,70) end
+   txt(8,201,580,trend.low and ("Prior daily ask middle range: "..money(trend.low).."–"..money(trend.high).."  ·  "..trend.days.." sampled days") or ("Ask history: "..trend.days.." completed sampled days (need 3)."),gray,nil,29)
+   txt(8,231,580,trend.change and ("Recent 3 vs prior 3 sampled days: "..string.format("%+d%%",trend.change).."  ·  "..money(trend.recent).." vs "..money(trend.prior)) or "Ask trend needs 6 completed sampled days.",gray,nil,28)
+   if w then
+    txt(8,261,580,"Wall: "..w.units.." units / "..w.tiers.." tiers · removal cost "..money(w.cost).." · next ask "..money(w.nextPrice),gold,nil,33)
+    txt(8,294,580,"Remaining "..w.remaining.." units  ·  Budget "..(w.share and string.format("%.0f%%",w.share) or "unknown").."  ·  Activity coverage "..(w.coverage and string.format("%.1fd",w.coverage) or "unknown"),gray,nil,31)
+   else txt(8,261,580,"No verified fresh multi-unit price wall.",gray,nil,49) end
+   txt(8,325,580,"Changes are not confirmed sales. Wall removal cost is an observation, not a buy plan.",gray,nil,29)
+   act(8,355,172,"Price history",function() ui.price(a.id,a.name) end)
+   act(188,355,149,(F.db.watch or {})[a.id] and "Unwatch" or "Watch item",function()
+    F.db.watch=F.db.watch or {};if F.db.watch[a.id] then F.db.watch[a.id]=nil else F.db.watch[a.id]=a.name end;refresh()
+   end)
+   if not a.name:match("^Item %d+$") then act(346,355,234,"Search AH",function() msg=F.searchAuction({a});demandView=false;refresh() end,true) end
+   return
+  end
   local b=a.book
   txt(8,48,578,"Ask / ea   "..money(a.ask).."   ·   "..(a.fresh and ("Exact "..math.floor(a.bookAge or 0).."s ago") or "Cached / browse"),ui.paper)
   if a.fresh and b and not b.partial and not b.unknown then
@@ -132,6 +170,7 @@ function F.terminalUI(ui)
   elseif a.research then
    txt(8,169,580,(a.strategy=="Wall watch" and "Wall watch" or "Research only").."  ·  "..a.signal.." "..money(a.researchRef).."  ·  Ask gap "..money(a.researchGap),gold,nil,41)
    txt(8,214,580,"No supported buy size, exit price or profit estimate.",gray,nil,43)
+   if a.wall then txt(8,260,580,"Wall: "..a.wall.units.." units / "..a.wall.tiers.." tiers · removal cost "..money(a.wall.cost)..". See Demand.",gold,nil,35) end
   else
    txt(8,169,580,"No supported trade",gold,nil,35)
   end

@@ -184,7 +184,7 @@ function F.captureBook(key,commodity)
     if not commodity then level.lot=1 end
     if commodity and type(v.auctionID)=="number" and v.auctionID>0 and
        type(v.timeLeftSeconds)=="number" and v.timeLeftSeconds>0 and (own or 0)==0 and not v.containsAccountItem then
-     if b.lots[v.auctionID]~=nil then b.lots[v.auctionID]=false
+     if b.lots[v.auctionID]~=nil then b.lots[v.auctionID]=false;b.lotIncomplete=true
      else b.lots[v.auctionID]={p=p,n=count,left=v.timeLeftSeconds} end
     elseif commodity then b.lotIncomplete=true end
     if (own or 0)==0 and type(v.owners)=="table" then
@@ -270,6 +270,32 @@ function F.marketSamples(id)
   end
  end
  return t
+end
+-- Compare completed sampled days, not intraday spikes or interpolated dates.
+function F.askTrend(id,history)
+ local now=clock()
+ local groups,keys={},{}
+ for _,v in ipairs(history or F.marketSamples(id)) do
+  local day=floor(v[1]/86400)
+  if day<floor(now/86400) and day>=floor(now/86400)-14 and type(v[2])=="number" and v[2]>0 then
+   if not groups[day] then groups[day]={};keys[#keys+1]=day end
+   groups[day][#groups[day]+1]=v[2]
+  end
+ end
+ table.sort(keys,function(a,b) return a>b end)
+ local daily={}
+ for i,k in ipairs(keys) do daily[i]=median(groups[k]) end
+ local out={days=#daily}
+ if #daily>=6 then
+  out.recent=median({daily[1],daily[2],daily[3]})
+  out.prior=median({daily[4],daily[5],daily[6]})
+  out.change=floor(100*(out.recent/out.prior-1)+.5)
+ end
+ if #daily>=3 then
+  table.sort(daily)
+  out.low=daily[ceil(#daily*.25)];out.high=daily[ceil(#daily*.75)]
+ end
+ return out
 end
 function F.ticker(id,sales,brief)
  local d=state()
@@ -404,6 +430,8 @@ local function trial(a,cash,queue,known)
  if a.profit or a.flag=="Spike" or not known or not a.fresh or a.bookAge>90 or not a.book or not a.book.commodity or
     a.book.partial or a.book.unknown or (a.book.ownSupply or 0)>0 or not a.ask or a.ask<=0 or not F.scoutDemand then return end
  local rate,adequate,saleCap=F.scoutDemand(a.id)
+ local flow=F.scoutFlow(a.id)
+ if flow and flow.pressure then a.trialBlocked="Repeated near-floor replenishment. Wait for more evidence.";return end
  local ref,samples,_,span,lowerQuartile=F.scoutReference(a.id)
  if not adequate or not ref or samples<3 or span<7200 or not saleCap then return end
  local now=clock()
@@ -472,9 +500,31 @@ local function prospect(a,cash,known)
  else a.reason="Historical or browse observation. Exact depth and demand unverified." end
  if a.flag=="Pass" or a.flag=="Discount" or a.flag=="Steady" then a.flag="Check" end
 end
+-- MKT-005: describe the first sizeable wall across at most five price tiers.
+-- This is observed removal cost, not a reset recommendation or projected exit.
+local function wall(a,cash,known)
+ local b=a.book
+ if not a.fresh or a.bookAge>90 or not b.commodity or b.partial or b.unknown or (b.ownSupply or 0)>0 then return end
+ local q,cost=0,0
+ for i=1,min(5,#b.levels-1) do
+  local level,nextLevel=b.levels[i],b.levels[i+1]
+  q=q+level.n;cost=cost+level.cost
+  if q>=4 and nextLevel.p>=level.p*1.25 then
+   local rate,adequate=F.scoutDemand(a.id)
+   local flow=F.scoutFlow(a.id)
+   return {units=q,cost=cost,tiers=i,from=level.p,nextPrice=nextLevel.p,nextUnits=nextLevel.n,
+    remaining=b.total-q,share=known and cash>0 and cost*100/cash or nil,
+    coverage=adequate and rate>0 and q/rate or nil,pressure=flow and flow.pressure}
+  end
+ end
+end
 -- Strategy and risk are derived from supported trades, never from an ask gap.
-local function describe(a)
+local function describe(a,cash,known)
+ a.wall=wall(a,cash,known)
  if a.profit or a.trial then
+  local flow=F.scoutFlow(a.id)
+  a.refillPressure=flow and flow.pressure
+  if a.refillPressure then a.reason=a.reason.." Refill pressure: extra competition." end
   local q=a.units or a.trial.n
   local cost=a.outlay or a.trial.cost
   local dep=a.deposit or a.trial.deposit
@@ -483,8 +533,15 @@ local function describe(a)
   a.stress=floor(floor(a.relist*.8)*q*(100-F.db.options.fee)/100)-a.capital
   local rate=a.profit and a.volume/7 or a.trial.rate
   if rate and rate>0 then a.coverage=q/rate end
- elseif a.research then
-  a.strategy=a.fresh and a.cheapUnits and a.cheapUnits>3 and a.nextAsk and a.nextAsk>=a.ask*1.25 and "Wall watch" or "Observation"
+ elseif a.wall and known and a.ask<=cash and a.flag~="Spike" then
+  -- A multi-tier wall may be invisible to the ordinary next-ask gap filter.
+  if not a.research then
+   a.research=true;a.researchRef=a.wall.nextPrice;a.researchGap=a.wall.nextPrice-a.ask
+   a.signal="Higher ask";a.researchRank=2;a.lead=true
+   a.reason=a.trialBlocked or "Multiple tiers below a higher ask. No supported reset."
+  end
+  a.strategy="Wall watch"
+ elseif a.research then a.strategy="Observation"
  end
 end
 -- Inventory quotes require complete, recent commodity depth. A cached ask is
@@ -497,7 +554,8 @@ function F.inventoryQuote(id,n)
  local dep=F.safe(C_AuctionHouse and C_AuctionHouse.CalculateCommodityDeposit,id,1,n)
  if type(dep)~="number" or dep<0 or dep~=floor(dep) then dep=nil end
  local rate,activity=F.scoutDemand(id)
- return price,dep,activity,(b.ownSupply or 0)>0,a.ask,rate
+ local flow=F.scoutFlow(id)
+ return price,dep,activity,(b.ownSupply or 0)>0,a.ask,rate,flow and flow.pressure
 end
 function F.flipInfo(id)
  local a=F.ticker(id,(F.sales(30)))
@@ -505,7 +563,7 @@ function F.flipInfo(id)
  assess(a,cash,queue,known)
  trial(a,cash,queue,known)
  prospect(a,cash,known)
- describe(a)
+ describe(a,cash,known)
  return a
 end
 function F.radar(mode,strategy)
@@ -530,8 +588,8 @@ function F.radar(mode,strategy)
    if a.ask then priced=priced+1 end
    trial(a,cash,queued,known)
    prospect(a,cash,known)
-   describe(a)
-   if mode=="Find" and a.rank and (not strategy or a.strategy==strategy) or mode~="Find" and a.research then rows[#rows+1]=a end
+   describe(a,cash,known)
+   if mode=="Find" and a.rank and (not strategy or a.strategy==strategy) or mode~="Find" and a.research and (not strategy or a.strategy==strategy) then rows[#rows+1]=a end
   elseif mode=="Hot" and hot[id] or mode=="All" or mode=="Watch" and (F.db.watch or {})[id] or mode=="Flips" and a.profit
     or mode=="Risk" and (a.flag=="Spike" or a.flag=="Thin low") then rows[#rows+1]=a end
  end
@@ -539,9 +597,18 @@ function F.radar(mode,strategy)
   if mode=="Hot" and hot[a.id]~=hot[b.id] then return hot[a.id]>hot[b.id] end
   if mode=="Find" then
    if a.rank~=b.rank then return a.rank<b.rank end
+   if (not not a.refillPressure)~=(not not b.refillPressure) then return not a.refillPressure end
    local x,y=a.profit or a.trial.profit,b.profit or b.trial.profit
    if x~=y then return x>y end
   elseif mode=="Research" or mode=="Leads" then
+   if strategy=="Wall watch" then
+    local x,y=a.wall,b.wall
+    -- Prefer lower exposure and observed coverage; never rank by hypothetical profit.
+    if (not not x.pressure)~=(not not y.pressure) then return not x.pressure end
+    if (x.coverage~=nil)~=(y.coverage~=nil) then return x.coverage~=nil end
+    if x.coverage and x.coverage~=y.coverage then return x.coverage<y.coverage end
+    if x.cost~=y.cost then return x.cost<y.cost end
+   end
    if a.researchRank~=b.researchRank then return a.researchRank<b.researchRank end
    if (not not a.fresh)~=(not not b.fresh) then return not not a.fresh end
    if a.researchGap~=b.researchGap then return a.researchGap>b.researchGap end

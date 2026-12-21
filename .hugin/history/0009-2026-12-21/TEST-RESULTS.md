@@ -1,0 +1,5 @@
+# Testjournal – 2026-12-21 – pass 0009
+- `cd FORGE && python -u tests/run.py`: slutlig körning exit 0, 103 PASS-rader (utskriftsrader, inte antal individuella assertions). Lua 5.1 via lupa.
+- Riktade fixtures market23, market28 och market29 passerade, därefter två fulla körningar (inkl. slutlig Wall watch-kolumn och scanner-target-fix).
+- Ny fixture verifierar upprepade partial-lot reductions och near-floor additions, att disappearance/relist endast inte skapar kvalificerad efterfrågan, avbrott vid partial/dublett/gap, ignorerad aktuell dag i ask-trend, sex fulla samplade dagar, korrekt summerad removal cost över två tiers (3 × 1000 + 12 × 1001 = 15012 copper), inget relist/vinstförslag, Research-filter/kolumner, Demand-vy och återgång, refill-blockerad Trial och inventory-quote flagga, stale observation.
+- Inte verifierat i verklig WoW Forever-klient; verkliga lot-ID/expiry, AH-API, posting/deposits, faktisk försäljning, utseende och skalning återstår. Desktop, Bridge, packaging oförändrade/ej omtestade.

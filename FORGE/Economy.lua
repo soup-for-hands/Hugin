@@ -122,7 +122,7 @@ function F.saleCandidates(decisions)
       row.decision="Hold";row.reason="Need exact quote";row.priority=1;row.gain=nil
       if n==0 or hidden then row.decision="Keep";row.reason=n==0 and "Reserved" or "Supplies / tools";row.priority=0
       elseif F.inventoryQuote then
-       local ask,dep,activity,own,bestAsk,rate=F.inventoryQuote(id,n)
+       local ask,dep,activity,own,bestAsk,rate,pressure=F.inventoryQuote(id,n)
        if ask then
         row.price=ask;row.exact=true
         local net=math.floor(ask*n*(100-F.db.options.fee)/100)
@@ -131,6 +131,7 @@ function F.saleCandidates(decisions)
         elseif vendor>0 and math.floor((bestAsk or ask)*n*(100-F.db.options.fee)/100)<vendor*n then row.decision="Vendor";row.reason="Higher fixed return";row.priority=3
         elseif dep==nil then row.reason="Deposit unknown"
         elseif row.gain<500 then row.reason="Small margin"
+        elseif pressure then row.reason="Refill pressure"
         elseif not activity or not rate then row.reason="Demand unproven"
         elseif n>math.max(1,math.floor(rate)) then row.reason="Large vs activity"
         else row.decision="Sell";row.reason="Activity observed";row.priority=4 end

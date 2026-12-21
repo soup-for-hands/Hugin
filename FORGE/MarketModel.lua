@@ -97,17 +97,21 @@ function F.scoutReference(id)
 end
 -- Market demand has no authoritative sales tape. Only compare complete
 -- commodity books, using stable, unique auction IDs with known expiry.
--- Disappearance can be a cancel. We downweight it and never create receipts.
+-- Disappearance can be a cancel. Flow is descriptive and never creates receipts.
 function F.scoutDepth(id,b)
  local d=store()
  if not b.commodity or b.partial or b.unknown or (b.ownSupply or 0)>0 or b.lotIncomplete or not b.lots then previous[id]=nil;return end
+ -- Reject duplicate or malformed lots rather than interpreting missing IDs as flow.
+ for _,v in pairs(b.lots) do if not v then previous[id]=nil;return end end
  local now=b.at
  local before=previous[id];previous[id]={at=now,lots=b.lots,lowest=b.levels[1] and b.levels[1].p}
  if not before then return end
  local elapsed=now-before.at
+ if elapsed<0 then return end
  if elapsed<120 then previous[id]=before;return end
  if elapsed>3*3600 then return end
  local total,events,weightedPrice,partialUnits,partialPoints,partialValue=0,0,0,0,0,0
+ local reductions,added,vanished,nearAdded=0,0,0,0
  for key,v in pairs(before.lots) do
   local cur=b.lots[key]
   -- A malformed/duplicate ID is removed from the lot map with a false sentinel.
@@ -116,13 +120,22 @@ function F.scoutDepth(id,b)
    if cur and cur.p==v.p and cur.n<v.n and math.abs(cur.left-(v.left-elapsed))<=120 then n=v.n-cur.n;w=.75
    elseif not cur and before.lowest and v.p<=before.lowest*1.05 and
       (not b.levels[1] or b.levels[1].p>=v.p) then n=v.n;w=.20 end
+   if not cur then vanished=vanished+v.n end
    if n>0 then
     local qty=n*w;total=total+qty;weightedPrice=weightedPrice+qty*v.p;events=events+1
     if w==.75 then
+     reductions=reductions+n
      partialUnits=partialUnits+qty;partialPoints=partialPoints+1;partialValue=partialValue+qty*v.p
     end
    end
   end
+ end
+ -- New visible supply at or near the previous floor. It can include relists.
+ for key,v in pairs(b.lots) do
+  local old=before.lots[key]
+  local n=not old and v.n or old.p==v.p and v.n>old.n and math.abs(v.left-(old.left-elapsed))<=120 and v.n-old.n or 0
+  added=added+n
+  if before.lowest and v.p<=before.lowest*1.05 then nearAdded=nearAdded+n end
  end
  local m=d.demand[id] or {units=0,hours=0,points=0,weight=0,value=0,intervals=0}
  local decay=m.at and .5^(max(0,now-m.at)/(2*86400)) or 1
@@ -134,6 +147,13 @@ function F.scoutDepth(id,b)
  m.partialUnits=(m.partialUnits or 0)*decay+partialUnits
  m.partialPoints=(m.partialPoints or 0)*decay+partialPoints
  m.partialValue=(m.partialValue or 0)*decay+partialValue
+ -- Start this evidence separately from pre-upgrade demand counters.
+ local f=m.flow or {hours=0,intervals=0,reduced=0,added=0,near=0,vanished=0}
+ f.hours=f.hours*decay+elapsed/3600;f.intervals=f.intervals*decay+1
+ f.reduced=f.reduced*decay+reductions;f.added=f.added*decay+added
+ f.near=f.near*decay+nearAdded;f.vanished=f.vanished*decay+vanished
+ f.nearPoints=(f.nearPoints or 0)*decay+(nearAdded>0 and 1 or 0)
+ m.flow=f
  d.demand[id]=m
  -- Bounded and aged. Only do the sweep when adding a new item.
  if not m.checked then
@@ -154,6 +174,19 @@ function F.scoutDemand(id)
  local daily=24*units/(m.hours+8)
  local adequate=m.intervals>=2.7 and m.hours>=2 and points>=1.8 and daily>=1
  return daily,adequate,units>0 and floor((m.partialValue or 0)/units) or nil,m.hours,points
+end
+-- Rates summarize sampled intervals, not a market-wide sales tape.
+function F.scoutFlow(id)
+ local m=store().demand[id]
+ if not m or not m.flow then return end
+ local age=clock()-m.at
+ if age<0 or age>2*86400 then return end
+ local f=m.flow
+ local ready=f.intervals>=2.7 and f.hours>=2
+ local rate,adequate=F.scoutDemand(id)
+ local pressure=ready and (f.nearPoints or 0)>=1.8 and f.near>=3 and f.near>=f.reduced*1.5
+ return {hours=f.hours,intervals=f.intervals,age=age,ready=ready,rate=rate,adequate=adequate,
+  reduced=f.reduced,added=f.added,near=f.near,vanished=f.vanished,pressure=not not pressure}
 end
 function F.scoutForgetLive()
  live={};previous={}

@@ -168,3 +168,11 @@ for name in Path('FORGE.toc').read_text().splitlines():
     if name.endswith('.lua'):
         market28.execute(Path(name).read_text(),'FORGE',market28.globals().F)
 market28.execute(Path('tests/market28.lua').read_text())
+
+# Supply flow, daily ask trend and multi-tier wall research (independent fixture).
+market29=LuaRuntime()
+market29.execute(Path('tests/mock.lua').read_text())
+for name in Path('FORGE.toc').read_text().splitlines():
+    if name.endswith('.lua'):
+        market29.execute(Path(name).read_text(),'FORGE',market29.globals().F)
+market29.execute(Path('tests/market29.lua').read_text())

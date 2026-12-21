@@ -91,13 +91,14 @@ local function worth(id,r)
  local budget=F.spendable()*F.tradeDB().budget/100
  if p>budget or r.own or r.ambiguous then return 0,nil,ref end
  local gain=ref and floor(ref*(100-F.db.options.fee)/100)-p
- local demand=F.scoutDemand(id)
+ local demand,adequate=F.scoutDemand(id)
+ if not adequate then demand=nil end
  local score=(watch and 20 or 0)+(F.scoutSeeds[id] and 5 or 0)+min(15,(demand or 0)/2)
  if gain and gain>=F.minFlip() and gain>=p*.10 then
   score=score+35+min(35,100*gain/p)+min(15,gain/1000)
  elseif target and p<=target then score=score+50
  else gain=nil end
- if not gain and not watch and not F.scoutSeeds[id] and not demand then score=0 end
+ if not gain and not watch and not F.scoutSeeds[id] and not demand and not (target and p<=target) then score=0 end
  return score,gain,ref
 end
 local function candidateRows()
