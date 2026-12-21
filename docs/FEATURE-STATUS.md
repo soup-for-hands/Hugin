@@ -27,3 +27,6 @@ Grön = bekräftat användbart, gul = finns/rapporterat men ej fullt verifierat,
 
 ## Pass 0004 – UI-grund, ej släppt
 Overview-only karaktärsbanner, relevanta sidopaneler, grupperade Settings, mushjulspaginering och schematisk live layoutpreview implementerat. Status fortsatt gul tills speltest; temasystem och density saknas. Övriga system oförändrade. [Pass 0004](../.hugin/history/0004-2026-12-21/HANDOVER.md).
+
+## Pass 0005 – listor och navigering, ej släppt
+Radscroll i sex vyer, kompaktare questfilter, marketgenvägar och tydligare prisgap/estimat. 98 PASS-rader i Lua/mock, men speltest kvar; Dungeons och UI fortsatt gula, marknadsintelligens fortsatt röd. [Pass 0005](../.hugin/history/0005-2026-12-21/HANDOVER.md).

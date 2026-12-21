@@ -12,6 +12,16 @@ for n in ("SetPoint SetSize SetBackdrop SetBackdropColor SetBackdropBorderColor 
 function m:SetTexCoord(...) self.uv={...} end
 function m:SetSize(w,h) self.drawWidth,self.drawHeight=w,h end
 function m:EnableMouseWheel(on) self.wheel=on end
+function m:SetOrientation(o) self.orientation=o end
+function m:SetThumbTexture(t) self.thumb=t end
+function m:SetValueStep(v) self.step=v end
+function m:SetObeyStepOnDrag(v) self.obey=v end
+function m:SetMinMaxValues(lo,hi) self.min,self.max=lo,hi end
+function m:SetValue(v)
+ local old=self.value;self.value=math.max(self.min or v,math.min(self.max or v,v))
+ if old~=self.value and self.scripts.OnValueChanged then self.scripts.OnValueChanged(self,self.value) end
+end
+function m:GetValue() return self.value end
 function m:SetScale(n) self.drawScale=n end
 function m:SetPoint(...) self.anchor={...} end
 function m:ClearAllPoints() self.anchor=nil end

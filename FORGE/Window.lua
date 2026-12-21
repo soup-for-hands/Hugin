@@ -10,6 +10,7 @@ local border={.36,.27,.15}
 local path="Interface\\Buttons\\WHITE8X8"
 local root,body,workspace,editor,db,version,build,interface
 local bodyWidth=611
+local scrollBar,scrollUsed,scrollSync,scrollTop,scrollHeight
 local page="Overview"
 local pool,index,nav={},0,{}
 local draw={}
@@ -132,6 +133,16 @@ local function action(x,y,w,s,fn,on)
   b:SetBackdropBorderColor(0,0,0,0)
   b:SetScript("OnLeave",function(self) self:SetBackdropBorderColor(0,0,0,0);GameTooltip:Hide() end)
  end
+ return b
+end
+-- A list row is a navigation target, not a filled command button.
+local function rowAction(x,y,w,h,s,fn,on)
+ local b=slot(x,y,w,h,fn)
+ b.t:SetText(s);b.t:SetJustifyH("LEFT")
+ b.t:SetTextColor(unpack(on and gold or paper))
+ b:SetBackdropColor(.20,.17,.12,on and .65 or 0)
+ b:SetBackdropBorderColor(0,0,0,0)
+ b:SetScript("OnLeave",function(self) self:SetBackdropBorderColor(0,0,0,0);GameTooltip:Hide() end)
  return b
 end
 local function modified(id)
@@ -397,6 +408,47 @@ draw.Sale=function()
 
  label(0,365,589,"Auctionator   /   Listing prices only. Scan age unknown.",gray)
 end
+-- UI-003: one bounded scrollbar for the active virtualized list. Only
+-- visible rows are allocated; the thumb and wheel move by individual rows.
+local function scrollList(count,limit,top,height,footer)
+ local lastOffset=math.max(1,count-limit+1)
+ offset=math.max(1,math.min(lastOffset,offset))
+ if count==0 then return offset end
+ if footer then tiny(7,footer,150,offset.."–"..math.min(count,offset+limit-1).." / "..count,gray) end
+ if count<=limit then return offset end
+ if not scrollBar then
+  scrollBar=CreateFrame("Slider",nil,body,"BackdropTemplate")
+  scrollBar:SetOrientation("VERTICAL")
+  scrollBar:SetBackdrop({bgFile=path,edgeFile=path,edgeSize=1})
+  scrollBar:SetBackdropColor(.055,.05,.045,.95)
+  scrollBar:SetBackdropBorderColor(.26,.205,.135,.8)
+  local thumb=fill(scrollBar,"ARTWORK",.62,.49,.28,.96)
+  thumb:SetSize(8,24);scrollBar:SetThumbTexture(thumb)
+  scrollBar:SetValueStep(1)
+  F.safe(scrollBar.SetObeyStepOnDrag,scrollBar,true)
+  scrollBar:EnableMouse(true)
+ end
+ scrollUsed=true
+ if top~=scrollTop or height~=scrollHeight then
+  scrollBar:ClearAllPoints();scrollBar:SetPoint("TOPLEFT",body,"TOPLEFT",598,-top)
+  scrollBar:SetSize(10,height);scrollTop,scrollHeight=top,height
+ end
+ local function change(n)
+  local v=math.max(1,math.min(lastOffset,math.floor(n+.5)))
+  if offset~=v then offset=v;refresh() end
+ end
+ scrollSync=true
+ scrollBar:SetScript("OnValueChanged",function(_,v) if not scrollSync then change(v) end end)
+ scrollBar:SetMinMaxValues(1,lastOffset)
+ scrollBar:SetValue(offset)
+ scrollSync=false
+ local function wheel(_,delta) if delta~=0 then change(offset+(delta>0 and -1 or 1)) end end
+ F.safe(body.EnableMouseWheel,body,true);body:SetScript("OnMouseWheel",wheel)
+ F.safe(scrollBar.EnableMouseWheel,scrollBar,true);scrollBar:SetScript("OnMouseWheel",wheel)
+ scrollBar:Show()
+ return offset
+end
+
 local function pager(count,limit,y)
  local function shift(delta)
   local nextOffset=math.max(1,math.min(1+math.floor(math.max(0,count-1)/limit)*limit,offset+delta*limit))
@@ -688,7 +740,7 @@ draw.Inventory=function()
   elseif sell and econ.query=="" and not it.show then
   elseif econ.query=="" or it.name:lower():find(econ.query,1,true) or tostring(it.id)==econ.query then list[#list+1]=it end
  end
- if offset>#list then offset=1 end
+ scrollList(#list,5,121,194,365)
  local order=marketSort[econ.tab]
  F.sortMarket(list,order.key,order.asc,sell)
  local function column(x,w,title,key)
@@ -699,11 +751,11 @@ draw.Inventory=function()
    offset=1;refresh()
   end)
  end
- column(9,sell and 183 or 247,"Item","name")
- column(sell and 194 or 260,69,sell and "Free" or "Bags","n")
- column(sell and 263 or 330,sell and 105 or 132,"AH each","price")
- column(sell and 368 or 463,sell and 108 or 139,sell and "Stack" or "Stack value","stack")
- if sell then column(476,128,"Over vendor","gain") end
+ column(9,sell and 204 or 266,"Item","name")
+ column(sell and 215 or 277,57,sell and "Free" or "Bags","n")
+ column(sell and 272 or 334,sell and 96 or 126,"AH each","price")
+ column(sell and 369 or 460,sell and 99 or 133,sell and "Stack" or "Stack value","stack")
+ if sell then column(468,125,"Over vendor","gain") end
  if #list==0 then
   local msg=econ.query~="" and "No matches in this list." or econ.tab==3 and "Select a material and click Watch item." or "No materials found."
   if sell and econ.query=="" then msg=marketNote or "Nothing clears 5s above vendor after fees. Search by name for other auctionable goods." end
@@ -718,12 +770,12 @@ draw.Inventory=function()
     if n==nil then n=F.count(it.id) end
     if not it.quoted then v=F.quote(it.id) end
    end
-   local b=action(9,y,sell and 183 or 247,icon(it.id)..it.name,function() openPrice(it.id,it.name) end)
+   local b=rowAction(9,y,sell and 204 or 266,38,icon(it.id)..it.name,function() openPrice(it.id,it.name) end)
    b.t:SetJustifyH("LEFT");tooltip(b,it.id)
-   tiny(sell and 194 or 260,y+3,69,n or "?",paper)
-   tiny(sell and 263 or 330,y+3,sell and 105 or 132,F.money(v),paper)
-   tiny(sell and 368 or 463,y+3,sell and 108 or 139,F.money(v and n and n>0 and n*v or nil),paper)
-   if sell then tiny(476,y+3,128,F.money(it.gain),it.gain and (it.gain>0 and green or red) or gray) end
+   tiny(sell and 215 or 277,y+3,57,n or "?",paper)
+   tiny(sell and 272 or 334,y+3,sell and 96 or 126,F.money(v),paper)
+   tiny(sell and 369 or 460,y+3,sell and 99 or 133,F.money(v and n and n>0 and n*v or nil),paper)
+   if sell then tiny(468,y+3,125,F.money(it.gain),it.gain and (it.gain>0 and green or red) or gray) end
   end
  end
  if sell then
@@ -734,7 +786,6 @@ draw.Inventory=function()
   tiny(9,318,585,priced>0 and ("Listed stacks after fee   "..F.money(total).."   ·   Over vendor   "..F.money(extra)) or "Excludes reserves and lost deposits. Based on saved listings.")
   tiny(9,338,585,econ.query=="" and "5s minimum. Search for food, fish, consumables and lower-value stacks." or "Search includes low-value and unpriced auctionable items.")
  else tiny(9,326,585,"Auctionator listings before fees. Click an item to watch it or record a price.") end
- pager(#list,5,362)
 
 end
 
@@ -917,16 +968,17 @@ draw.History=function()
  action(217,364,132,"Worth it?",function() go("Worth") end,true)
  action(355,364,135,"Check resale",function() F.selectTicker(id) end)
 end
-local marketUI={input=input,read=function() return editor:GetText() end,clear=function() editor:SetText("");editor:ClearFocus() end,draw=draw,action=action,tiny=tiny,label=label,icon=icon,tooltip=tooltip,
+local marketUI={input=input,read=function() return editor:GetText() end,clear=function() editor:SetText("");editor:ClearFocus() end,draw=draw,action=action,row=rowAction,scroll=scrollList,tiny=tiny,label=label,icon=icon,tooltip=tooltip,
  go=function(k) go(k) end,refresh=function() refresh() end,open=openRecipe,price=openPrice,
  gray=gray,gold=gold,paper=paper,green=green,red=red,offset=function() return offset end,first=function() offset=1 end,pager=pager}
 F.tradeUI(marketUI);F.terminalUI(marketUI);F.deskUI(marketUI);F.focusUI(marketUI);F.crateUI(marketUI)
 local questMode,objectivePage="All",1
+local questFilterOpen=false
 local doorChoice,doorNotice={},nil
 local prepOpen,prepNote,showRoute
 openDungeon=function(code,tab)
  doorNotice=nil;prepOpen=false;prepNote=nil
- if not tab or tab=="Quests" then questMode="All" end
+ if not tab or tab=="Quests" then questMode="All";questFilterOpen=false end
  dungeon=code;go(tab or "Quests");offset=1;refresh()
 end
 local handInNotice
@@ -937,7 +989,7 @@ local function tabs()
  label(0,0,290,d[2],gold,34)
  action(290,0,92,"List",function() go("Dungeons") end)
  action(388,0,100,"Quests",function() openDungeon(dungeon) end,page=="Quests")
- if #d.loot>0 then action(495,0,91,"Loot",function() openDungeon(dungeon,"Loot") end,page=="Loot") else tiny(491,1,118,"No drops listed",gray,nil,34) end
+ if #d.loot>0 then action(495,0,91,"Loot",function() openDungeon(dungeon,"Loot") end,page=="Loot") end
 end
 local function openStep(v)
  if v.id==v.q[2] then openQuest(v.q)
@@ -1090,38 +1142,37 @@ draw.Dungeons=function()
   return distance(a)<distance(b)
  end)
  action(7,0,180,"Compare runs",function() go("Picks") end,true)
- tiny(193,4,195,"Sorted by level")
+ tiny(193,4,195,"Closest to your level")
  action(393,0,193,"Dungeon quest log",function() go("Tracker") end)
+ scrollList(#list,7,40,315,365)
  for i=0,6 do
   local d=list[offset+i]
   if d then
    local y=40+i*45
    local count=0
    for _,q in ipairs(d.quests) do if F.relevant(q) and F.qstate(q[2])~="Complete" then count=count+1 end end
-   local b=action(0,y,264,d[2],function() openDungeon(d[1]) end)
+   local b=rowAction(7,y,349,38,d[2],function() openDungeon(d[1]) end)
    b.t:SetJustifyH("LEFT")
-   label(270,y+2,91,d[3].." - "..d[4],distance(d)==0 and gold or gray)
-   action(360,y,117,count.." quests",function() openDungeon(d[1]) end)
-   if #d.loot>0 then action(484,y,102,"Loot",function() openDungeon(d[1],"Loot") end) end
+   label(357,y+3,83,d[3].." - "..d[4],distance(d)==0 and gold or gray)
+   tiny(443,y+6,91,count.." quests",gray)
+   if #d.loot>0 then action(533,y,58,"Loot",function() openDungeon(d[1],"Loot") end) end
   end
  end
- pager(#list,7,365)
 end
 
 local function questRows(list,global)
- if offset>#list then offset=1 end
+ scrollList(#list,5,77,280,365)
  for i=0,4 do
   local v=list[offset+i]
   if v then
    local q=v.q
    local y=77+i*56
-   local b=action(0,y,390,q[3],function() openQuest(q) end,v.focus);b.t:SetJustifyH("LEFT")
-   label(399,y+2,191,(v.focus and "* " or "")..v.state,v.rank==1 and green or v.rank==7 and gray or gold)
-   tiny(0,y+29,585,(global and q[1].."  ·  " or "")..F.questHint(q,v.state))
+   rowAction(7,y,411,32,q[3],function() openQuest(q) end,v.focus)
+   label(420,y+2,172,(v.focus and "* " or "")..v.state,v.rank==1 and green or v.rank==7 and gray or gold)
+   tiny(7,y+32,585,(global and q[1].."  ·  " or "")..F.questHint(q,v.state),gray,nil,23)
   end
  end
  if #list==0 then label(0,105,574,"No matching quests for this character and filter.",gray) end
- pager(#list,5,365)
 end
 draw.Tracker=function()
  heading(0,"Dungeon quest log")
@@ -1131,11 +1182,22 @@ draw.Tracker=function()
 end
 draw.Quests=function()
  tabs()
- for i,m in ipairs({"All","Log","Pickup","Chains"}) do
-  local k=m
-  action((i-1)*100,40,95,k,function() questMode=k;offset=1;refresh() end,questMode==k)
+ local function selectMode(k)
+  questMode=k;questFilterOpen=false;offset=1;refresh()
  end
- action(408,40,178,hideDone and "Show completed" or "Hide completed",function() hideDone=not hideDone;offset=1;refresh() end)
+ if questFilterOpen then
+  action(7,40,161,"Chains",function() selectMode("Chains") end,questMode=="Chains")
+  action(174,40,258,hideDone and "Show completed" or "Hide completed",function()
+   hideDone=not hideDone;offset=1;refresh()
+  end,hideDone)
+  action(439,40,153,"Done",function() questFilterOpen=false;refresh() end)
+ else
+  for i,m in ipairs({"All","Log","Pickup"}) do
+   local k=m
+   action(7+(i-1)*110,40,103,k,function() selectMode(k) end,questMode==k)
+  end
+  action(337,40,255,"Filters"..(questMode=="Chains" and " · Chains" or "")..(hideDone and " · Open" or ""),function() questFilterOpen=true;refresh() end,questMode=="Chains" or hideDone)
+ end
  local list=F.questList(F.byCode[dungeon],questMode,hideDone)
  questRows(list,false)
 end
@@ -2100,6 +2162,7 @@ end
 refresh=function()
  if not root or not root:IsShown() then return end
  index=0
+ scrollUsed=false
  for _,b in ipairs(pool) do b:Hide() end
  for name,b in pairs(nav) do
   local on=name==page or name==F.workspaceContext(page) or name=="Training" and page=="Study"
@@ -2134,10 +2197,11 @@ refresh=function()
  root.head:SetText(({Ask="Ask FORGE",Advice="FORGE Intelligence",Inventory="Sell & watch",Depth="Resale estimate",MarketSettings="Market settings",CraftFilters="Craft filters",Profit="Crafting profit",Radar="Price browser",Fill="Crate planner",Picks="Compare runs",Goals="Live goals",Study="Training priorities",Forecast="Skill route",Worth="Worth it?",Exit="Sell plan",Guide=profession,Smithing="Blacksmithing",Catalogue="Recipes",Sale="Sale estimate",Craft="Crafting plan",History="Price history",Route="Quest route",Run="Run planner",Tracker="Dungeon quests",Quests="Dungeon quests",Quest="Quest details",Loot="Dungeon loot",Gear="Compare gear"})[page] or page)
  if #history>0 then root.back:Show() else root.back:Hide() end
  draw[page]()
+ if scrollBar and not scrollUsed then scrollBar:Hide();scrollBar:SetScript("OnValueChanged",nil);scrollBar:SetScript("OnMouseWheel",nil) end
  F.view20=nil
 end
 local function view()
- return {ask22=answers22.get(),prep=prepOpen,goal=planGoal,strategy=planMode,route=route,questMode=questMode,objectivePage=objectivePage,trainingClass=trainingClass,focusSpell=focusSpell,boss=bossChoice[dungeon],dungeon=dungeon,selectedQuest=selectedQuest,selectedGear=selectedGear,book=book,recipe=recipe,batch=batch,mode=mode,priceItem=priceItem,filter=filter,linkText=linkText,chosen=chosen,profession=profession,step=step,page=page,pick=pick,qty=qty,query=query,offset=offset}
+ return {ask22=answers22.get(),prep=prepOpen,goal=planGoal,strategy=planMode,route=route,questMode=questMode,questFilterOpen=questFilterOpen,hideDone=hideDone,objectivePage=objectivePage,econTab=econ.tab,econQuery=econ.query,trainingClass=trainingClass,focusSpell=focusSpell,boss=bossChoice[dungeon],dungeon=dungeon,selectedQuest=selectedQuest,selectedGear=selectedGear,book=book,recipe=recipe,batch=batch,mode=mode,priceItem=priceItem,filter=filter,linkText=linkText,chosen=chosen,profession=profession,step=step,page=page,pick=pick,qty=qty,query=query,offset=offset}
 end
 local last
 go=function(name,restore)
@@ -2170,6 +2234,8 @@ go=function(name,restore)
   if restore.page=="Ask" then answers22.set(restore.ask22) end
   route=restore.route;prepOpen=restore.prep;prepNote=nil
   questMode,objectivePage=restore.questMode,restore.objectivePage
+  questFilterOpen,hideDone=restore.questFilterOpen or false,restore.hideDone or false
+  if restore.page=="Inventory" then econ.tab,econ.query=restore.econTab or 1,restore.econQuery or "";marketItems=nil end
   trainingClass,focusSpell=restore.trainingClass,restore.focusSpell
   dungeon,selectedQuest,selectedGear=restore.dungeon,restore.selectedQuest,restore.selectedGear
   if restore.page=="Loot" then bossChoice[dungeon]=restore.boss end

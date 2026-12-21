@@ -13,9 +13,10 @@ function F.terminalUI(ui)
  end
  local function cycle(t,k) for i,x in ipairs(t) do if x==k then return t[i%#t+1] end end;return t[1] end
  local function tint(v) return v and (v>0 and green or v<0 and red or gray) or gray end
- local function link(x,y,w,a)
-  local b=act(x,y,w,ui.icon(a.id)..a.name,function() pick(a.id) end);b.t:SetJustifyH("LEFT")
-  if b.t.SetWordWrap then b.t:SetWordWrap(false) end
+ local function link(x,y,w,a,h)
+  local fn=function() pick(a.id) end
+  local b=h and ui.row(x,y,w,h,ui.icon(a.id)..a.name,fn) or act(x,y,w,ui.icon(a.id)..a.name,fn);b.t:SetJustifyH("LEFT")
+  if b.t.SetWordWrap then b.t:SetWordWrap(true) end
   ui.tooltip(b,a.id)
  end
  local searchNote,noteAt
@@ -26,7 +27,7 @@ function F.terminalUI(ui)
   local d=F.desk()
   if noteAt and GetTime()-noteAt>8 then searchNote=nil end
   local rows,priced,cash=F.radar("Find")
-  local first=start(rows)
+  local first=ui.scroll(#rows,5,105,210,365)
   txt(9,8,408,F.marketIdentity().."    /    "..#rows.." matches",gold)
   act(430,6,162,d.auto and "Auto scan: On" or "Auto scan: Off",function()
    d.auto=not d.auto;searchNote=nil;F.scanTick();refresh()
@@ -35,37 +36,36 @@ function F.terminalUI(ui)
   if #rows==0 then
    local native=F.nativeAvailable and F.nativeAvailable()
    local missing=not native and not (Auctionator and Auctionator.API and Auctionator.API.v1)
-   local title=cash==0 and "No spare gold" or priced==0 and "Waiting for prices" or "Nothing clears "..money(F.minFlip()).." after the AH fee"
+   local title=cash==0 and "No spare gold" or priced==0 and "Waiting for prices" or "No matches for current checks"
    local help=cash==0 and "Check your savings goal and crafting queue." or missing and "Open the AH and search manually if the native scanner is unavailable."
     or priced==0 and (native and "Keep the AH open and enable Auto scan. FORGE learns prices and checks watched items over time." or "Open the auction house and use Auto scan or a manual search.")
     or "FORGE compares current listings with earlier scans. A single listing needs a previous price to compare against."
    txt(15,130,573,title,gold)
    ui.label(15,166,549,help,gray,83)
   else
-   for _,c in ipairs({{8,185,"Item"},{193,103,"Buy / qty"},{296,104,"Relist / ea"},{400,105,"Est. gain"},{506,91,""}}) do txt(c[1],77,c[2],c[3],gold) end
+   for _,c in ipairs({{8,219,"Item"},{227,102,"Buy / qty"},{329,94,"Exit / ea"},{423,108,"Gain / gap"},{535,58,""}}) do txt(c[1],77,c[2],c[3],gold) end
    local batch={}
    for i=0,4 do
     local a=rows[first+i]
     if a then
      local y=105+42*i
-     link(7,y,183,a)
+     link(7,y,217,a,40)
      local qty=a.units or a.trial and a.trial.n
      local cost=a.outlay or a.trial and a.trial.cost
-     txt(193,y,103,qty and (money(cost).." / "..qty) or money(a.ask),ui.paper,nil,32)
-     txt(296,y,105,money(a.relist),ui.paper,nil,32)
-     local tag=a.profit and "Checked" or a.trial and "Trial" or "Lead"
-     txt(401,y,105,money(a.profit or a.trial and a.trial.profit or a.preview).."  /  "..tag,a.profit and green or gold,nil,32)
-     if a.name:match("^Item %d+$") then txt(506,y+4,91,"Loading")
+     txt(227,y,101,qty and (money(cost).." / "..qty) or money(a.ask),ui.paper,nil,38)
+     txt(329,y,93,money(a.relist),ui.paper,nil,38)
+     local tag=a.profit and "Sales-backed" or a.trial and "Trial est." or "Lead gap"
+     txt(423,y,108,money(a.profit or a.trial and a.trial.profit or a.preview).."  /  "..tag,a.profit and green or gray,nil,40)
+     if a.name:match("^Item %d+$") then txt(535,y+4,58,"…")
      else
-      act(506,y,88,"Check",function() check({a}) end)
+      act(535,y,58,"Check",function() check({a}) end)
       batch[#batch+1]=a
      end
     end
    end
-   ui.pager(#rows,5,362)
    if #batch>1 then act(167,362,260,"Check "..#batch..(F.nativeAvailable and F.nativeAvailable() and " now" or " in Auctionator"),function() check(batch) end) end
   end
-  txt(9,316,581,searchNote or (#rows==0 and ("Trading budget   "..money(cash).."    ·    Settings → Market settings") or "Checked/Trial: total cost and estimated gain. Lead: per item; verify demand. Click the item for details."),gray,nil,40)
+  txt(9,316,581,searchNote or (#rows==0 and ("Trading budget   "..money(cash).."    ·    Settings → Market settings") or "Sales-backed/Trial: batch estimates. Lead: per-item gap only. Exit is a model, not a sale guarantee."),gray,nil,40)
  end
  draw.Radar=function()
   local d=F.terminal()
@@ -74,20 +74,19 @@ function F.terminalUI(ui)
   end
   act(352,7,239,"Min. discount   "..d.cut.."%",function() d.cut=cycle({10,20,30,40,50},d.cut);reset() end)
   local rows=F.radar(mode)
-  local pos=start(rows)
-  for _,c in ipairs({{7,191,"Item  /  "..#rows},{199,97,"Ask"},{296,94,"vs base"},{391,105,"Net gain"},{496,102,"Signal"}}) do txt(c[1],63,c[2],c[3],gold) end
+  local pos=ui.scroll(#rows,5,98,210,365)
+  for _,c in ipairs({{7,228,"Item  /  "..#rows},{235,95,"Ask"},{330,83,"vs base"},{413,92,"Ask gap"},{505,88,"Signal"}}) do txt(c[1],63,c[2],c[3],gold) end
   if #rows==0 then ui.label(12,129,563,mode=="Hot" and "Open AH and enable Auto scan to build the dynamic watchlist." or "No matching observations. Open the AH and enable Auto scan.",gray,82) end
   for i=0,4 do
    local a=rows[pos+i]
    if a then
     local y=98+42*i
-    link(7,y,190,a);txt(199,y+4,98,money(a.ask));txt(296,y+4,95,a.gap and string.format("%+d%%",a.gap) or a.n.." hrs",a.gap and tint(-a.gap) or gray)
-    txt(391,y+4,105,money(a.edge),gray)
-    txt(496,y+4,106,({Sampling="No history",Pass="Skip",Steady="Normal",Check="Review"})[a.flag] or a.flag,a.profit and green or (a.flag=="Spike" or a.flag=="Thin low") and red or gray)
+    link(7,y,226,a,40);txt(235,y+4,95,money(a.ask));txt(330,y+4,83,a.gap and string.format("%+d%%",a.gap) or a.n.." hrs",a.gap and tint(-a.gap) or gray)
+    txt(413,y+4,92,money(a.edge),gray)
+    txt(505,y+4,88,({Sampling="No history",Pass="Skip",Steady="Normal",Check="Review"})[a.flag] or a.flag,a.profit and green or (a.flag=="Spike" or a.flag=="Thin low") and red or gray)
    end
   end
-  txt(7,315,585,mode=="Hot" and "Auto watchlist: recent discounts, seed items, demand and personal watches." or "Baseline needs three earlier hours across two dates. Net gain excludes deposits.",gray,nil,37)
-  ui.pager(#rows,5,362)
+  txt(7,315,585,mode=="Hot" and "Auto watchlist: recent discounts, seed items, demand and personal watches." or "Baseline needs three earlier hours across two dates. Ask gap is not a confirmed sale.",gray,nil,37)
   act(188,362,215,"Refresh",function() reset() end)
  end
  local function current()
@@ -104,8 +103,8 @@ function F.terminalUI(ui)
   local rate,adequate=F.scoutDemand(a.id)
   if rate then txt(8,85,580,"Demand est. "..string.format("%.1f",rate).."/day · "..(adequate and "observed activity" or "learning"),gray) end
   if a.rank then
-   txt(8,101,584,"Possible resale    "..money(a.relist).."   ·   "..a.signal,gold)
-   txt(8,141,584,"Estimated net    "..money(a.preview).." per item if sold",ui.paper)
+   txt(8,101,584,(a.profit and "Estimated resale    " or "Unverified exit model    ")..money(a.relist).."   ·   "..a.signal,gold)
+   txt(8,141,584,(a.profit and "Estimated net    " or "Model gap    ")..money(a.preview).." per item if sold",ui.paper)
    txt(8,183,580,a.reason,gray,nil,55)
    if a.profit then txt(8,240,580,"Buy "..a.units.." for "..money(a.outlay).."    ·    Buffered net "..money(a.profit),green,nil,46)
    elseif a.trial then txt(8,240,580,"Trial: buy "..a.trial.n.." for "..money(a.trial.cost).." · net est. "..money(a.trial.profit),gold,nil,46) end
@@ -113,7 +112,7 @@ function F.terminalUI(ui)
    local why=not a.ask and "No current listing found." or a.fresh and a.book.grouped and ("Grouped row: "..a.book.groupQuantity.." shown at "..money(a.book.groupBuyout)..". Checkout semantics unverified; no recommendation.") or a.fresh and a.book.accountAmbiguous and "Own/account auction detected; available quantity unclear. No recommendation." or a.fresh and (a.book.partial or a.book.unknown) and "Incomplete or ambiguous results. Check the listing in-game." or "No resale margin confirmed at this price."
    txt(8,130,570,why,gray,nil,62)
   end
-  txt(8,291,582,msg or "Check the exact item, quantity and current price before buying.",gray,nil,49)
+  txt(8,291,582,msg or "Verify remaining cheaper supply, fees and actual demand before buying.",gray,nil,49)
   act(8,355,172,"Price history",function() ui.price(a.id,a.name) end)
   act(188,355,149,(F.db.watch or {})[a.id] and "Unwatch" or "Watch item",function()
    F.db.watch=F.db.watch or {}

@@ -47,3 +47,8 @@ Bildkopplingar finns i ../.hugin/history/0001-2026-12-21/references/INDEX.md. Ex
 - UI-006: schematisk live layout-preview implementerad; full module-preview, teman/density kvar.
 - PROF-003: Supplies bort från huvudnav, relevant Professions-rail; funktionerna/automatiska reservationer ej sammanslagna ännu.
 - UI-001/007 och övriga P0 från pass 0003 är oförändrade. Se [pass 0004](../.hugin/history/0004-2026-12-21/HANDOVER.md).
+
+## Pass 0005 – listor och filter (speltest kvar)
+- UI-003/DNG-001: virtualiserad radscroll med scrollbar i Dungeons, Quests, Tracker, Inventory, Markets och Radar; mer plats för namn, färre synliga questfilter. Mockverifierat; övriga listor och faktiskt spelbeteende kvar.
+- MKT-001–003/007: tydligare distinktion mellan prisgap, trial och försäljningsbaserad modell. Ingen ändring av rekommendationsalgoritmen; P0 kvar.
+- MKT-004 och UI-001/006/007 oförändrade. Se [pass 0005](../.hugin/history/0005-2026-12-21/HANDOVER.md).

@@ -144,3 +144,11 @@ for name in Path('FORGE.toc').read_text().splitlines():
     if name.endswith('.lua'):
         ui25.execute(Path(name).read_text(),'FORGE',ui25.globals().F)
 ui25.execute(Path('tests/ui25.lua').read_text())
+
+# Virtualized dungeon, quest and market lists; independent fixture.
+ui26=LuaRuntime()
+ui26.execute(Path('tests/mock.lua').read_text())
+for name in Path('FORGE.toc').read_text().splitlines():
+    if name.endswith('.lua'):
+        ui26.execute(Path(name).read_text(),'FORGE',ui26.globals().F)
+ui26.execute(Path('tests/ui26.lua').read_text())
