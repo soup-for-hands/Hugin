@@ -7,3 +7,6 @@
 
 ## Pass 0006 – förtydligande
 **Användarkrav:** Undercity ska endast tillhöra Undead-presentationen; inte erbjudas som allmänt tema. Rasspecifika bakgrunder ska vara olika; begränsa arbetet till Orc och Undead nu. **AI-beslut:** slopa det föreslagna generella Undercity-temat före commit, behåll två neutrala UI-teman och befintliga rasscener. Övriga raser får neutral header tills vidare.
+
+## Pass 0007 – marknadsbeslut
+AI valde konservativ separering av discovery från trade ideas. Inget köp- eller relistförslag baserat enbart på nästa distinkta ask eller försvunna listings. Trial måste kunna rensa hela lägsta prisnivån inom kapital- och activity-gränsen; inga obekräftade grouped/item-transaktioner eller aggressiva resets. Endast sales-backed estimates och användarens explicita prisgränser ringer. Gränsvärden/heuristik är AI-valda, inte kalibrerade på live Forever.

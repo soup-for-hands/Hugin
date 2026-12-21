@@ -104,7 +104,7 @@ function F.snipe(id)
  if not desk().alert then return end
  local a=F.flipInfo(id)
  if a.profit and a.profit>=desk().threshold then ping(id,a.name.."  ·  "..a.flag.." est.",a.profit,"lot")
- elseif a.trial and a.trial.profit>=desk().threshold then ping(id,a.name.."  ·  Small trial est.",a.trial.profit,"trial") end
+ end
 end
 local bus,opened,timer,scanToken,lastCache
 local status="Open the AH to check Auctionator."
@@ -130,21 +130,8 @@ end
 local function completed(prices,n)
  local d=desk();d.last=clock();d.count=n;d.priced=F.screenCount
  if F.scanNotices then F.scanNotices(prices) end
-  if d.alert then
-   local best
-   local sales=F.sales(7)
-   for _,r in ipairs(F.accumulation()) do
-    local a=sales[r.name]
-    if prices[r.id]==r.ask and r.recovered>0 and a and #a.prices>=3 then
-     local days={}
-     for _,v in ipairs(a.recent) do if v.qty then days[date("%Y%m%d",v.at)]=true end end
-     local edge=floor(math.min(a.median,r.base*(100-F.db.options.fee)/100)*.90)-r.ask
-     local first=next(days)
-     if first and next(days,first) and edge>=d.threshold and edge*100>=r.ask*F.tradeDB().minROI and (not best or edge>best.edge) then best={r=r,edge=edge} end
-    end
-   end
-   if best then ping(best.r.id,best.r.name.."  ·  Rebound lead, verify AH / unit",best.r.ask,"dip") end
-  end
+ -- Historical rebound signals stay in research; only exact sales-backed
+ -- trade checks or explicit user price targets may ring the bell.
  status="Scan complete    ·    "..(F.screenCount or 0).." items priced at "..date("%H:%M",d.last)
 end
 
@@ -193,7 +180,7 @@ local function screen(rows)
  end
  local api=Auctionator and Auctionator.API and Auctionator.API.v1
  local function check(id)
-  if variants[id] then return end
+  if variants[id] then if rows then F.recheckQuote(id,nil,started) end;return end
   local r=raw[id]
   local p
   if wanted[id] then p=F.cacheQuote(id)
@@ -317,16 +304,21 @@ function F.deskAH(event)
  if F.nativeAvailable and F.nativeAvailable() then
   F.nativeSession(opened);changed();return
  end
- if not opened then status="AH closed.";changed();return end
+ if not opened then
+  if F.invalidateBooks then F.invalidateBooks() end
+  if F.scoutForgetLive then F.scoutForgetLive() end
+  scanToken=nil;progress=nil;status="AH closed.";changed();return
+ end
  status="Checking Auctionator…"
  listen()
  C_Timer.After(4,F.scanTick)
  if C_Timer.NewTicker then
   timer=C_Timer.NewTicker(60,F.scanTick)
-  local busy=false
+  local busy,lastDisplay=false,GetTime()
   monitor=C_Timer.NewTicker(1,function()
    if not opened or InCombatLockdown() then return end
    local working=activeScan() or false
+   if GetTime()-lastDisplay>=10 then lastDisplay=GetTime();changed() end
    if working~=busy then
     busy=working
     if not busy and not scanToken and (not desk().last or clock()-desk().last>5) then

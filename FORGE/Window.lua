@@ -734,7 +734,8 @@ local function resetMarket()
 end
 draw.Inventory=function()
  local sell=econ.tab==1
- for i,n in ipairs({"In bags","Materials","Watchlist"}) do
+ root.head:SetText(sell and "Worth selling · owned" or econ.tab==2 and "Material price research" or "Watchlist · research")
+ for i,n in ipairs({"In bags","Material prices","Watchlist"}) do
   action(9+(i-1)*147,8,139,n,function()
    econ.tab=i;econ.query="";editor:SetText("");editor:ClearFocus();resetMarket();refresh()
   end,i==econ.tab)
@@ -805,7 +806,7 @@ draw.Inventory=function()
   end
   tiny(9,318,585,priced>0 and ("Listed stacks after fee   "..F.money(total).."   ·   Over vendor   "..F.money(extra)) or "Excludes reserves and lost deposits. Based on saved listings.")
   tiny(9,338,585,econ.query=="" and "5s minimum. Search for food, fish, consumables and lower-value stacks." or "Search includes low-value and unpriced auctionable items.")
- else tiny(9,326,585,"Auctionator listings before fees. Click an item to watch it or record a price.") end
+ else tiny(9,326,585,"Research catalog may include unowned items. Prices are listings, not sales.",gray,nil,38) end
 
 end
 
@@ -2453,7 +2454,7 @@ function F.refreshDesk(scanDone)
  if (scanDone and (page=="Overview" or page=="Advice") or page=="Fill" or page=="Crates" or page=="Scanner" or page=="Accumulate" or page=="Portfolio" or page=="Markets" or page=="Depth" or page=="Radar" or page=="Raids") and root and root:IsShown() and not InCombatLockdown() then refresh() end
 end
 function F.refreshSales()
- if (page=="Sales" or page=="Profit" or page=="Portfolio" or page=="Ledger") and root and root:IsShown() and not InCombatLockdown() then refresh() end
+ if (page=="Sales" or page=="Profit" or page=="Portfolio" or page=="Ledger" or page=="Markets" or page=="Depth" or page=="Radar") and root and root:IsShown() and not InCombatLockdown() then refresh() end
 end
 local function redraw()
  pending=false;if not InCombatLockdown() then refresh() end

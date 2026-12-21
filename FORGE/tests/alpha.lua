@@ -119,7 +119,7 @@ for _,w in ipairs(widgets) do
 end
 s("settings");click("Font: IBM Plex Sans");click("Font: WoW")
 s("home");click("Markets");assert(find("Worth selling") and not find("Edit batch"))
-click("Worth selling");click("Materials");enter("Bronze Bar");click("Bronze Bar");click("Watch item")
+click("Worth selling");click("Material prices");enter("Bronze Bar");click("Bronze Bar");click("Watch item")
 click("< Back");click("Watchlist");click("Bronze Bar");click("Unwatch");click("< Back")
 assert(not find("Bronze Bar"))
 local known={[2659]=true,[2668]=true}

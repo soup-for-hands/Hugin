@@ -160,3 +160,11 @@ for name in Path('FORGE.toc').read_text().splitlines():
     if name.endswith('.lua'):
         ui27.execute(Path(name).read_text(),'FORGE',ui27.globals().F)
 ui27.execute(Path('tests/ui27.lua').read_text())
+
+# P0 market risk regressions, independent fixture.
+market28=LuaRuntime()
+market28.execute(Path('tests/mock.lua').read_text())
+for name in Path('FORGE.toc').read_text().splitlines():
+    if name.endswith('.lua'):
+        market28.execute(Path(name).read_text(),'FORGE',market28.globals().F)
+market28.execute(Path('tests/market28.lua').read_text())

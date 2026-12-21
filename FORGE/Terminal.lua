@@ -147,8 +147,14 @@ function F.captureBook(key,commodity)
  local variant=not commodity and ((key.battlePetSpeciesID or 0)>0 or (key.itemSuffix or 0)~=0 or (key.itemLevel or 0)>0)
  local kind=commodity and "Commodity" or "Item"
  local n=F.safe(api["GetNum"..kind.."SearchResults"],key)
- if type(n)~="number" then return end
- local b={at=clock(),levels={},total=0,sellers=0,commodity=commodity,lots={},partial=F.safe(api["HasFull"..kind.."SearchResults"],key)~=true or n>1000}
+ if type(n)~="number" or n<0 or n~=floor(n) then
+  if not variant then
+   if books[id] then books[id].invalid=true end
+   if F.scoutInvalidatePrice then F.scoutInvalidatePrice(id,nil,clock()) end
+  end
+  return
+ end
+ local b={at=clock(),levels={},total=0,sellers=0,ownSupply=0,commodity=commodity,lots={},partial=F.safe(api["HasFull"..kind.."SearchResults"],key)~=true or n>1000}
  local names,prices={},{}
  for i=1,min(n,1000) do
   local v=F.safe(api["Get"..kind.."SearchResultInfo"],key,i)
@@ -162,11 +168,12 @@ function F.captureBook(key,commodity)
    if not commodity and v.quantity>1 then b.unknown=true;b.grouped=true;b.groupQuantity=b.groupQuantity or v.quantity;b.groupBuyout=b.groupBuyout or v.buyoutAmount end
    local own=v.numOwnerItems
    if v.containsAccountItem==true or v.containsOwnerItem==true and own==0 then b.unknown=true;b.accountAmbiguous=true end
-   if own~=nil and (type(own)~="number" or own<0 or own>v.quantity) then b.unknown=true;own=v.quantity end
+   if own~=nil and (type(own)~="number" or own<0 or own>v.quantity or own~=floor(own)) then b.unknown=true;own=v.quantity end
    if own==nil then
     if v.containsOwnerItem==true then own=v.quantity;b.partial=true
     elseif v.containsOwnerItem==nil then b.unknown=true end
    end
+   b.ownSupply=b.ownSupply+(own or 0)
    local count=v.quantity-(own or 0)
    if commodity and (type(p)~="number" or p<=0) then b.partial=true end
    if type(p)=="number" and p>0 and count>0 then
@@ -197,6 +204,7 @@ function F.captureBook(key,commodity)
  if b.levels[1] and not b.partial and not b.unknown then
   observe(id,b.levels[1].p,true);F.safe(F.snipe,id)
  end
+ return b
 end
 function F.captureOwned()
  owned=nil
@@ -297,11 +305,13 @@ function F.ticker(id,sales,brief)
  local gap=ask and ref and floor(100*(ask/ref-1)+.5)
  local thin=fresh and l and b.levels[2] and l.n<=max(1,b.total*.05) and b.levels[2].p>=l.p*1.35
  local edge=exit and ask and exit-ask
- local flag=not ask and "No quote" or gap and gap>=50 and "Spike" or thin and "Thin low" or fresh and b.partial and "Partial" or fresh and b.unknown and "Check own" or
-  gap and gap<=-d.cut and edge>0 and "Flip" or not ref and "Sampling" or "Steady"
+ local flag=fresh and b.partial and "Partial" or fresh and b.unknown and "Check own" or not ask and "No quote" or gap and gap>=50 and "Spike" or thin and "Thin low" or
+  gap and gap<=-d.cut and edge>0 and "Discount" or not ref and "Sampling" or "Steady"
  local lot=fresh and l and (l.lot or 1) or 1
  return {id=id,name=name,source="AH",hint=hint,ask=ask,base=base,n=n,days=days,grid=grid,live=live,book=b,fresh=fresh,
-  gap=gap,edge=edge,flag=flag,lot=lot,exit=exit,vendor=v,sales=a,history=t,spend=ask and ask*lot}
+  gap=gap,rawGap=ref and ask and ref-ask,edge=edge,flag=flag,lot=lot,exit=exit,vendor=v,sales=a,history=t,spend=ask and ask*lot,
+  cheapUnits=fresh and l and l.n,cheapCost=fresh and l and l.cost,bookAge=b and now-b.at,
+  nextAsk=fresh and b.levels[2] and b.levels[2].p,nextUnits=fresh and b.levels[2] and b.levels[2].n}
 end
 -- A candidate must clear the cheapest tier in full. No fractional stack purchases.
 local function funds()
@@ -332,7 +342,7 @@ local function assess(a,cash,queue,known)
   end
  end
  local days=0;for _ in pairs(dates) do days=days+1 end
- a.saleDays=days;a.volume=sales and sales.week or 0
+ a.saleDays=days;a.saleCount=#recent;a.volume=sales and sales.week or 0
  a.paid=median(recent)
  local target=a.paid and min(a.paid,sales.median)
  local fee=100-F.db.options.fee
@@ -345,22 +355,25 @@ local function assess(a,cash,queue,known)
  a.limit=cap
  local function stop(reason,lead)
   a.reason=reason;a.lead=lead
-  if lead then a.flag="Check" elseif a.flag=="Flip" then a.flag="Pass" end
+  if lead then a.flag="Check" elseif a.flag=="Discount" then a.flag="Pass" end
  end
  if not a.ask then return stop("No current quote. Search at the AH.") end
+ if a.fresh and (b.partial or b.unknown) then return stop("Incomplete results or own listings unclear.") end
+ if a.fresh and (b.ownSupply or 0)>0 then return stop("Own auctions compete with this trade. Review stock.") end
  if #recent<3 or days<2 then
-  return stop("Need 3 paid receipts on 2 import dates in 7 days.",a.flag=="Flip")
+  return stop("Need 3 paid receipts on 2 import dates in 7 days.",a.flag=="Discount")
  end
  if not cap or a.ask>cap then return stop("Below the required margin or discount.") end
- if not a.fresh then return stop("Search this item for current prices and stack sizes.",true) end
+ if not a.fresh or a.bookAge>90 then return stop("Search this item for exact depth within 90 seconds.",true) end
+ if not b.commodity then return stop("Deposit and exact checkout for item auctions unverified.",true) end
  if b.partial or b.unknown then return stop("Incomplete results or own listings unclear.") end
  if a.flag=="Spike" or a.flag=="Thin low" then return stop("Unusual price gap. Review market depth.") end
  local units,outlay=l.n,l.cost
- local deposit=b.commodity and F.safe(C_AuctionHouse and C_AuctionHouse.CalculateCommodityDeposit,a.id,1,units)
- if F.nativeAvailable and F.nativeAvailable() then
-  if type(deposit)~="number" or deposit<0 then return stop("Posting deposit unknown. Manual review only.",true) end
-  if outlay+deposit>cash or outlay>cash*.25 then return stop("Exceeds the cautious per-item budget.",true) end
-  if exit*units-outlay-deposit<F.minFlip() or (exit*units-outlay-deposit)*100<outlay*d.minROI then
+ local deposit=F.safe(C_AuctionHouse and C_AuctionHouse.CalculateCommodityDeposit,a.id,1,units)
+ do
+  if type(deposit)~="number" or deposit<0 or deposit~=floor(deposit) then return stop("Posting deposit unknown. Manual review only.",true) end
+  if outlay+deposit>cash*.25 then return stop("Exceeds the cautious per-item budget.",true) end
+  if exit*units-outlay-deposit<F.minFlip() or (exit*units-outlay-deposit)*100<(outlay+deposit)*d.minROI then
    return stop("Margin is too small after a failed posting deposit.") end
  end
  if not known or units<1 or outlay>cash then return stop("Insufficient budget after the crafting queue.") end
@@ -374,21 +387,24 @@ local function assess(a,cash,queue,known)
   if l.n>room then return stop("Low tier exceeds your stock target ("..room.." free).") end
  end
  a.flag="Flip"
- a.units=units;a.outlay=outlay;a.deposit=deposit;a.profit=exit*units-outlay-(deposit or 0)
- a.reason=deposit and "Estimate after AH fee, 10% buffer and one lost posting deposit." or "Resale estimate after fees and 10% buffer. Deposits excluded."
+ a.units=units;a.outlay=outlay;a.deposit=deposit;a.profit=exit*units-outlay-deposit
+ -- Round the gross listing upward only enough to realize the conservative net.
+ a.relist=ceil(exit*100/fee);a.preview=floor(a.profit/units)
+ a.rank=0;a.signal="Own sales";a.lead=nil;a.roi=floor(100*a.profit/(outlay+deposit))
+ a.reason="Estimate after AH fee, 10% buffer and one lost posting deposit."
 end
--- Only resale on the AH belongs here. A provisional estimate never rings the
--- bell or creates an order. All displayed amounts in the list are per unit.
+-- The minimum gain is a batch threshold for supported trades; research uses
+-- it only to filter hypothetical gaps. No order is ever created.
 function F.minFlip()
  return F.desk().minFlip or (F.nativeAvailable and F.nativeAvailable() and 100 or 1000)
 end
 -- Market demand is weaker evidence than own receipts. A small, separately
 -- labelled trial can build a real sales record without tying up much gold.
 local function trial(a,cash,queue,known)
- if a.profit or not known or not a.fresh or not a.book or not a.book.commodity or
-    a.book.partial or a.book.unknown or not a.ask or a.ask<=0 or not F.scoutDemand then return end
+ if a.profit or a.flag=="Spike" or not known or not a.fresh or a.bookAge>90 or not a.book or not a.book.commodity or
+    a.book.partial or a.book.unknown or (a.book.ownSupply or 0)>0 or not a.ask or a.ask<=0 or not F.scoutDemand then return end
  local rate,adequate,saleCap=F.scoutDemand(a.id)
- local ref,samples,_,span=F.scoutReference(a.id)
+ local ref,samples,_,span,lowerQuartile=F.scoutReference(a.id)
  if not adequate or not ref or samples<3 or span<7200 or not saleCap then return end
  local now=clock()
  local bags=F.count(a.id)
@@ -401,63 +417,60 @@ local function trial(a,cash,queue,known)
  for _,holding in pairs(F.desk().positions) do if holding.qty>0 then riskBudget=riskBudget-holding.cost end end
  local cap=min(cash*.10,max(0,riskBudget))
  local n=min(level.n,3,max(1,floor(rate*.25)),floor(cap/a.ask))
+ -- Never buy a fraction of the cheapest tier and then assume the next
+ -- distinct price is reachable. Remaining cheap units would undercut us.
+ if n<level.n then
+  a.trialBlocked="Price wall: "..level.n.." units at the lowest ask."
+  return
+ end
  if n<1 then return end
- local target=min(ref,saleCap)
- if n==level.n and a.book.levels[2] then target=min(target,a.book.levels[2].p-1) end
+ local target=min(ref,saleCap,lowerQuartile or ref)
+ if a.book.levels[2] then target=min(target,a.book.levels[2].p-1) end
  target=floor(target*.90)
  if target<=a.ask then return end
  local deposit=F.safe(C_AuctionHouse and C_AuctionHouse.CalculateCommodityDeposit,a.id,1,n)
- if type(deposit)~="number" or deposit<0 then return end
+ if type(deposit)~="number" or deposit<0 or deposit~=floor(deposit) then return end
  local cost=a.ask*n
  local gain=floor(target*n*(100-F.db.options.fee)/100)-cost-deposit
- if cost+deposit>cap or gain<F.minFlip() or gain*100<cost*max(15,F.tradeDB().minROI) then return end
+ if cost+deposit>cap or gain<F.minFlip() or gain*100<(cost+deposit)*max(15,F.tradeDB().minROI) then return end
  a.trial={n=n,cost=cost,price=target,profit=gain,deposit=deposit,rate=rate}
+ a.roi=floor(100*gain/(cost+deposit))
+ a.relist=target;a.preview=floor(gain/n);a.signal="Small trial";a.rank=1;a.lead=nil
+ a.reason="Observed activity, not confirmed sales. Small exposure; wait for resale."
 end
+-- Discovery never sets a relist, profit, rank or buy size. Distinct ask
+-- levels are observations, not evidence that the lower tier will clear.
 local function prospect(a,cash,known)
- if a.profit and F.nativeAvailable and F.nativeAvailable() then
-  local fee=100-F.db.options.fee
-  if fee<=0 then return end
-  a.relist=floor(a.safeExit*100/fee);a.preview=floor(a.profit/a.units)
-  a.rank=0;a.signal="Own sales";return
- end
+ if a.profit or a.trial then return end
  local p,b=a.ask,a.book
- if not p or not known or p>cash or a.room and not a.profit or a.flag=="Spike" then return end
- if a.fresh and (b.partial or b.unknown or not b.levels[1] or b.levels[1].cost>cash and not a.trial) then return end
- local db=F.tradeDB()
+ if not p or not known or p>cash or a.flag=="Spike" then return end
+ if a.fresh and (b.partial or b.unknown or not b.levels[1]) then return end
  local fee=100-F.db.options.fee
  local ref=a.gap and a.base
  local h=a.hint
  local previous=h and h.base or F.pastAsk(a.id)
- local nextAsk
- if a.fresh then nextAsk=b.levels[2] and b.levels[2].p
- elseif h and h.p==p then nextAsk=h.second end
+ local nextAsk=a.fresh and a.nextAsk or not a.fresh and h and h.p==p and h.second
  local paid=a.paid and min(a.paid,a.sales.median)
  local price,why
  local function lower(v,kind)
-  if v and (not price or v<price) then price=v;why=kind end
+  if v and v>0 and (not price or v<price) then price=v;why=kind end
  end
  lower(ref,"Median ask")
  lower(previous,"Past ask")
- if paid and fee>0 then lower(floor(paid*100/fee),"Past sale") end
- if nextAsk then lower(nextAsk-1,"Next listing") end
- if a.trial then
-  a.relist=a.trial.price;a.preview=floor(a.trial.profit/a.trial.n);a.signal="Small trial"
-  a.rank=1;a.reason="Estimated demand, not confirmed sales. Test a small amount and wait for resale."
-  return
+ if paid and fee>0 then lower(floor(paid*100/fee),"Past sale")
  end
+ lower(nextAsk,"Higher ask")
  if not price then return end
- local net=floor(price*fee/100)
- local gain=net-p
- if gain<F.minFlip() or gain*100<p*db.minROI then return end
- a.relist=price;a.preview=gain;a.signal=why
- a.rank=a.profit and 0 or paid and 1 or ref and 2 or previous and 3 or 4
- if not a.profit then
-  a.reason=a.checkStock and "Check your active auctions before buying." or
-    a.flag=="Thin low" and "Only a small cheap lot. Check for bait and actual demand." or
-    why=="Next listing" and "The next seller may be overpriced. Check demand." or
-    why=="Past ask" and "Based on earlier listings. Check the exact item and demand." or
-    "Check the live listing and demand. A sale is uncertain."
- end
+ local hypothetical=floor(price*fee/100)-p
+ if hypothetical<F.minFlip() or hypothetical*100<p*F.tradeDB().minROI then return end
+ a.research=true;a.researchRef=price;a.researchGap=price-p;a.signal=why
+ a.researchRank=why=="Higher ask" and 2 or 1
+ a.lead=true
+ if a.trialBlocked then a.reason=a.trialBlocked.." No supported trade."
+ elseif a.fresh and (b.ownSupply or 0)>0 then a.reason="Own listings present. No supported trade."
+ elseif a.fresh then a.reason=a.reason or "Current depth does not support a trade."
+ else a.reason="Historical or browse observation. Exact depth and demand unverified." end
+ if a.flag=="Pass" or a.flag=="Discount" or a.flag=="Steady" then a.flag="Check" end
 end
 function F.flipInfo(id)
  local a=F.ticker(id,(F.sales(30)))
@@ -475,7 +488,7 @@ function F.radar(mode)
  for id in pairs(d.series) do ids[id]=true end
  for id in pairs(books) do ids[id]=true end
  if mode=="Hot" and F.nativeHotlist then for id in pairs(F.nativeHotlist()) do ids[id]=true end end
- if mode=="Find" then
+ if mode=="Find" or mode=="Research" or mode=="Leads" then
   for id in pairs(F.tradeDB().targets) do ids[id]=true end
   for id in pairs(screening() or {}) do ids[id]=true end
  end
@@ -485,34 +498,31 @@ function F.radar(mode)
  for id in pairs(ids) do
   local a=F.ticker(id,sales,true)
   assess(a,cash,queued,known)
-  if mode=="Find" then
+  if mode=="Find" or mode=="Research" or mode=="Leads" then
    if a.ask then priced=priced+1 end
    trial(a,cash,queued,known)
    prospect(a,cash,known)
-   if a.rank then rows[#rows+1]=a end
+   if mode=="Find" and a.rank or mode~="Find" and a.research then rows[#rows+1]=a end
   elseif mode=="Hot" and hot[id] or mode=="All" or mode=="Watch" and (F.db.watch or {})[id] or mode=="Flips" and a.profit
-   or mode=="Leads" and a.lead or mode=="Risk" and (a.flag=="Spike" or a.flag=="Thin low") then rows[#rows+1]=a end
+    or mode=="Risk" and (a.flag=="Spike" or a.flag=="Thin low") then rows[#rows+1]=a end
  end
  table.sort(rows,function(a,b)
   if mode=="Hot" and hot[a.id]~=hot[b.id] then return hot[a.id]>hot[b.id] end
   if mode=="Find" then
-   if (a.rank==0)~=(b.rank==0) then return a.rank==0 end
-   if (a.trial~=nil)~=(b.trial~=nil) then return a.trial~=nil end
-   if a.trial and b.trial and a.trial.profit~=b.trial.profit then return a.trial.profit>b.trial.profit end
-   if a.profit and b.profit and a.profit~=b.profit and F.nativeAvailable and F.nativeAvailable() then return a.profit>b.profit end
-   if not a.profit and not a.trial and not b.profit and not b.trial and F.nativeAvailable and F.nativeAvailable() then
-    if a.rank~=b.rank then return a.rank<b.rank end
-    local x,y=F.scoutDemand(a.id) or 0,F.scoutDemand(b.id) or 0
-    if x~=y then return x>y end
-   end
-   if a.preview~=b.preview then return a.preview>b.preview end
    if a.rank~=b.rank then return a.rank<b.rank end
+   local x,y=a.profit or a.trial.profit,b.profit or b.trial.profit
+   if x~=y then return x>y end
+  elseif mode=="Research" or mode=="Leads" then
+   if a.researchRank~=b.researchRank then return a.researchRank<b.researchRank end
+   if (not not a.fresh)~=(not not b.fresh) then return not not a.fresh end
+   if a.researchGap~=b.researchGap then return a.researchGap>b.researchGap end
   end
   if (a.profit~=nil)~=(b.profit~=nil) then return a.profit~=nil end
   local x,y=a.profit or a.preview or a.edge or -math.huge,b.profit or b.preview or b.edge or -math.huge
   if x==y then return a.id<b.id end
   return x>y
  end)
+ if mode=="Research" or mode=="Leads" then return rows,max(priced,screening() and F.screenCount or 0),cash end
  if mode=="Flips" or mode=="Find" then
   local list={}
   local available=cash

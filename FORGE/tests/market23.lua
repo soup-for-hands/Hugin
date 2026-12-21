@@ -103,11 +103,21 @@ assert(adequate and rate>1 and cap>=999 and cap<=1000,tostring(rate).." "..tostr
 F.scoutDepth(2589,book(now,50,5));advance(3600)
 F.scoutDepth(2589,{at=now,commodity=true,levels={},lots={}})
 local rate2,ok2=F.scoutDemand(2589);assert(rate2==0 and not ok2)
-print("PASS: bounded historical observations, partial-lot decay, smoothing, expiry excluded from estimated demand")
+local id=2588
+local function replacement(key)
+ return {at=now,commodity=true,levels={{p=1200,n=100}},lots={[key]={p=1200,n=100,left=40000}}}
+end
+F.scoutDepth(id,replacement(1))
+for i=2,5 do advance(3600);F.scoutDepth(id,replacement(i)) end
+local cancelRate,cancelAdequate=F.scoutDemand(id)
+assert(cancelRate==0 and not cancelAdequate,"disappearance-only must not support trial")
+print("PASS: bounded historical observations, partial-lot decay, expiry and cancellation-only evidence excluded from trial")
 -- Simulate current book and own-auctions visibility. Small test cost at 10g.
 F.deskAH("AUCTION_HOUSE_SHOW");full=true
 items={{auctionID=22,quantity=4,unitPrice=300,numOwnerItems=0,timeLeftSeconds=20000}}
 F.captureBook(2770,true);F.captureOwned()
+assert(not F.flipInfo(2770).trial,"remaining cheap unit")
+items[1].quantity=3;F.captureBook(2770,true)
 local a=F.flipInfo(2770)
 assert(not a.profit and a.trial and a.trial.n<=3 and a.trial.cost+a.trial.deposit<=coin*.10 and a.trial.profit>0, a.reason or "?")
 coin=1000;assert(not F.flipInfo(2770).trial);coin=100000

@@ -93,21 +93,21 @@ function F.scoutReference(id)
  local count=0;for _ in pairs(days) do count=count+1 end
  local n=#prices
  return n>0 and floor((prices[math.ceil(n/2)]+prices[floor(n/2)+1])/2) or nil,n,count,
-  old and new-old or 0
+  old and new-old or 0,n>0 and prices[math.ceil(n*.25)] or nil
 end
 -- Market demand has no authoritative sales tape. Only compare complete
 -- commodity books, using stable, unique auction IDs with known expiry.
 -- Disappearance can be a cancel. We downweight it and never create receipts.
 function F.scoutDepth(id,b)
  local d=store()
- if not b.commodity or b.partial or b.unknown or b.lotIncomplete or not b.lots then previous[id]=nil;return end
+ if not b.commodity or b.partial or b.unknown or (b.ownSupply or 0)>0 or b.lotIncomplete or not b.lots then previous[id]=nil;return end
  local now=b.at
  local before=previous[id];previous[id]={at=now,lots=b.lots,lowest=b.levels[1] and b.levels[1].p}
  if not before then return end
  local elapsed=now-before.at
  if elapsed<120 then previous[id]=before;return end
  if elapsed>3*3600 then return end
- local total,events,weightedPrice=0,0,0
+ local total,events,weightedPrice,partialUnits,partialPoints,partialValue=0,0,0,0,0,0
  for key,v in pairs(before.lots) do
   local cur=b.lots[key]
   -- A malformed/duplicate ID is removed from the lot map with a false sentinel.
@@ -118,6 +118,9 @@ function F.scoutDepth(id,b)
       (not b.levels[1] or b.levels[1].p>=v.p) then n=v.n;w=.20 end
    if n>0 then
     local qty=n*w;total=total+qty;weightedPrice=weightedPrice+qty*v.p;events=events+1
+    if w==.75 then
+     partialUnits=partialUnits+qty;partialPoints=partialPoints+1;partialValue=partialValue+qty*v.p
+    end
    end
   end
  end
@@ -126,6 +129,11 @@ function F.scoutDepth(id,b)
  m.units=m.units*decay+total;m.hours=m.hours*decay+elapsed/3600
  m.points=m.points*decay+events;m.weight=m.weight*decay+total;m.value=m.value*decay+weightedPrice
  m.intervals=m.intervals*decay+1;m.at=now
+ -- Legacy or disappearance-only evidence cannot certify a trial. Keep old
+ -- observations, but require repeated partial consumption of stable lots.
+ m.partialUnits=(m.partialUnits or 0)*decay+partialUnits
+ m.partialPoints=(m.partialPoints or 0)*decay+partialPoints
+ m.partialValue=(m.partialValue or 0)*decay+partialValue
  d.demand[id]=m
  -- Bounded and aged. Only do the sweep when adding a new item.
  if not m.checked then
@@ -141,9 +149,11 @@ end
 function F.scoutDemand(id)
  local m=store().demand[id]
  if not m or clock()<m.at or clock()-m.at>2*86400 then return end
- local daily=24*m.units/(m.hours+8)
- local adequate=m.intervals>=2.7 and m.hours>=2 and m.points>=1.8 and daily>=1
- return daily,adequate,m.weight>0 and floor(m.value/m.weight) or nil,m.hours,m.points
+ local units=m.partialUnits or 0
+ local points=m.partialPoints or 0
+ local daily=24*units/(m.hours+8)
+ local adequate=m.intervals>=2.7 and m.hours>=2 and points>=1.8 and daily>=1
+ return daily,adequate,units>0 and floor((m.partialValue or 0)/units) or nil,m.hours,points
 end
 function F.scoutForgetLive()
  live={};previous={}

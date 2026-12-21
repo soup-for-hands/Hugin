@@ -14,8 +14,8 @@ assert(#state.series[2841]==1 and F.ticker(2841,{}).flag=="Sampling")
 for i=1,2 do now=now+86400;F.terminalSample() end
 now=now+86400;quote=65
 local t=F.ticker(2841,{})
-assert(t.base==100 and t.gap==-35 and t.edge==30 and t.flag=="Flip" and t.vendor==2)
-assert(#F.radar("Flips")==0 and #F.radar("Leads")==1);click("Find flips");click("Bronze Bar");assert(not find("Timing"));cmd("radar")
+assert(t.base==100 and t.gap==-35 and t.edge==30 and t.flag=="Discount" and t.vendor==2)
+assert(#F.radar("Flips")==0 and #F.radar("Leads")==1);click("Find flips");click("Research");click("Bronze Bar");assert(not find("Timing"));cmd("radar")
 quote=400;click("Risk");assert(find("Spike"))
 local results={{unitPrice=60,quantity=1,numOwnerItems=0,owners={"A"}},{unitPrice=95,quantity=48,numOwnerItems=8},{unitPrice=95,quantity=6,numOwnerItems=0,owners={"A","B"}}}
 C_AuctionHouse={
@@ -89,11 +89,12 @@ db.receipts[1].at=now-86400
 assert(not F.flipInfo(2841).profit)
 results={{quantity=5,unitPrice=60,numOwnerItems=0}}
 C_AuctionHouse.HasFullCommoditySearchResults=function() return true end
+C_AuctionHouse.CalculateCommodityDeposit=function() return 0 end
 F.captureBook(2841,true)
 local x=F.flipInfo(2841)
 assert(x.units==5 and x.outlay==300 and x.limit==80 and x.profit==150 and x.room==6)
 assert(#F.radar("Flips")==1)
-cmd("terminal");click("Find flips");click("Bronze Bar");assert(find("Search AH"))
+cmd("terminal");click("Find flips");click("Trade ideas");click("Bronze Bar");assert(find("Search AH"))
 coin=299;assert(#F.radar("Flips")==0);coin=100000
 db.minROI=60;assert(not F.flipInfo(2841).profit);db.minROI=0
 db.queue[2659]=1;assert(not F.flipInfo(2841).profit);db.queue={}

@@ -32,23 +32,23 @@ F.deskAH("AUCTION_HOUSE_SHOW");assert(scans==0)
 frame.inProgress=true;assert(F.scanStatus():find("scanning"));frame.inProgress=false
 click("Auto scan: Off");assert(scans==1 and find("Auto scan: On"))
 local function lot(id,n,total,name) return {replicateInfo={[1]=name,[3]=n,[10]=total,[17]=id}} end
-local function row(id) for _,a in ipairs(F.radar("Find")) do if a.id==id then return a end end end
+local function row(id) for _,a in ipairs(F.radar("Research")) do if a.id==id then return a end end end
 local rows={lot(g,1,25000),lot(g,2,24000),lot(g,4,48000),lot(g,1,17700),lot(plain,5,500),lot(plain,1,107),
  lot(g,2,0),lot(g,0,333),{itemKey={itemID=v}},{itemKey={itemID=2770}},{itemKey={itemID=h}},false,{}}
 listener:ReceiveEvent("full",rows)
-local t=F.radar("Find")
-assert(#t==1 and t[1].id==g and t[1].relist==17699 and not t[1].profit and t[1].preview==4814)
+local t=F.radar("Research")
+assert(#t==1 and t[1].id==g and t[1].researchRef==17700 and not t[1].profit and not t[1].relist and t[1].researchGap==5700 and #F.radar("Find")==0)
 assert(F.terminal().series[2770][1][2]==200 and F.db.prices[2770][1].value==200)
 assert(not F.terminal().series[h] and not F.terminal().series[g])
 assert(#F.radar("Flips")==0 and queries==0 and not row(v) and not row(plain))
 now=now+1801;quotes[h]=60000;quotes[g]=9000;rows[2]=lot(g,2,18000);listener:ReceiveEvent("full",rows)
-assert(#F.radar("Find")==2 and row(h).preview==6500 and row(h).signal=="Past ask")
-click("Check 2 in Auctionator");assert(queries==1)
+assert(#F.radar("Research")==2 and row(h).researchGap==10000 and row(h).signal=="Past ask")
+click("Research");click("Check 2 in Auctionator");assert(queries==1)
 click("Gap gem");assert(not find("Timing") and not find("Log trade") and find("Search AH"))
 click("Worth selling");assert(find("In bags"));click("Find flips")
-cmd("settings");click("Market settings");click("1g");assert(#F.radar("Find")==0)
-click("10s");cmd("markets");assert(#F.radar("Find")==2 and F.desk().auto)
-print("PASS: scan status, 1g cheaper single shoulders, after-fee resale, no vendor or pennies, watch history, guarded batch check, minimum and navigation")
+cmd("settings");click("Market settings");click("1g");assert(#F.radar("Research")==0)
+click("10s");cmd("markets");assert(#F.radar("Research")==2 and F.desk().auto)
+print("PASS: scan status, 1g cheaper single shoulders, ask-gap research, no vendor or pennies, watch history, guarded batch check, minimum and navigation")
 local full,items=true,{}
 C_AuctionHouse={
  GetNumCommoditySearchResults=function() return #items end,
@@ -82,7 +82,7 @@ big[50001]=lot(id,2,24000,"Blue gem");big[50002]=lot(id,1,22000,"Blue gem")
 local thenTime=os.clock()
 listener:ReceiveEvent("full",big);table.remove(tasks,1)()
 assert(F.scanStatus():find("Reading auctions"));flush()
-assert(row(id) and row(id).signal=="Next listing")
+assert(row(id) and row(id).signal=="Higher ask")
 print("Mock 50002-row scan CPU ms",math.floor(1000*(os.clock()-thenTime)))
 listener:ReceiveEvent("full",big);table.remove(tasks,1)()
 listener:ReceiveEvent("full",{{itemKey={itemID=2770}}});flush()

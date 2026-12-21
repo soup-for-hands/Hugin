@@ -20,30 +20,34 @@ function F.terminalUI(ui)
   ui.tooltip(b,a.id)
  end
  local searchNote,noteAt
+ local marketMode="Find"
  local function check(rows)
   searchNote=F.searchAuction(rows);noteAt=GetTime();refresh()
  end
  draw.Markets=function()
   local d=F.desk()
   if noteAt and GetTime()-noteAt>8 then searchNote=nil end
-  local rows,priced,cash=F.radar("Find")
+  local research=marketMode=="Research"
+  local rows,priced,cash=F.radar(marketMode)
   local first=ui.scroll(#rows,5,105,210,365)
-  txt(9,8,408,F.marketIdentity().."    /    "..#rows.." matches",gold)
+  txt(9,8,408,F.marketIdentity().."    /    "..#rows..(research and " observations" or " trade ideas"),gold)
   act(430,6,162,d.auto and "Auto scan: On" or "Auto scan: Off",function()
    d.auto=not d.auto;searchNote=nil;F.scanTick();refresh()
   end,d.auto)
-  txt(9,40,584,F.scanStatus(),gray,nil,32)
+  act(7,40,128,"Trade ideas",function() marketMode="Find";ui.first();refresh() end,not research)
+  act(141,40,120,"Research",function() marketMode="Research";ui.first();refresh() end,research)
+  txt(270,40,322,F.scanStatus(),gray,nil,32)
   if #rows==0 then
    local native=F.nativeAvailable and F.nativeAvailable()
    local missing=not native and not (Auctionator and Auctionator.API and Auctionator.API.v1)
-   local title=cash==0 and "No spare gold" or priced==0 and "Waiting for prices" or "No matches for current checks"
+   local title=cash==0 and "No spare gold" or priced==0 and "Waiting for prices" or research and "No research matches" or "No supported trades"
    local help=cash==0 and "Check your savings goal and crafting queue." or missing and "Open the AH and search manually if the native scanner is unavailable."
     or priced==0 and (native and "Keep the AH open and enable Auto scan. FORGE learns prices and checks watched items over time." or "Open the auction house and use Auto scan or a manual search.")
-    or "FORGE compares current listings with earlier scans. A single listing needs a previous price to compare against."
+    or research and "No qualifying price observations. Scan the AH or watch items to build history." or "No trade meets depth, evidence, budget and margin checks. Open Research to inspect price gaps without a buy recommendation."
    txt(15,130,573,title,gold)
    ui.label(15,166,549,help,gray,83)
   else
-   for _,c in ipairs({{8,219,"Item"},{227,102,"Buy / qty"},{329,94,"Exit / ea"},{423,108,"Gain / gap"},{535,58,""}}) do txt(c[1],77,c[2],c[3],gold) end
+   for _,c in ipairs({{8,219,"Item"},{227,102,research and "Ask / low qty" or "Buy / qty"},{329,94,research and "Ref / ea" or "Exit / ea"},{423,108,research and "Ask gap / ea" or "Net est."},{535,58,""}}) do txt(c[1],77,c[2],c[3],gold) end
    local batch={}
    for i=0,4 do
     local a=rows[first+i]
@@ -52,10 +56,10 @@ function F.terminalUI(ui)
      link(7,y,217,a,40)
      local qty=a.units or a.trial and a.trial.n
      local cost=a.outlay or a.trial and a.trial.cost
-     txt(227,y,101,qty and (money(cost).." / "..qty) or money(a.ask),ui.paper,nil,38)
-     txt(329,y,93,money(a.relist),ui.paper,nil,38)
-     local tag=a.profit and "Sales-backed" or a.trial and "Trial est." or "Lead gap"
-     txt(423,y,108,money(a.profit or a.trial and a.trial.profit or a.preview).."  /  "..tag,a.profit and green or gray,nil,40)
+     txt(227,y,101,qty and (money(cost).." / "..qty) or money(a.ask)..(research and a.cheapUnits and " / "..a.cheapUnits or ""),ui.paper,nil,38)
+     txt(329,y,93,money(research and a.researchRef or a.relist),ui.paper,nil,38)
+     local tag=research and (a.signal or "Observation") or a.profit and "Sales-backed" or "Trial est."
+     txt(423,y,108,money(research and a.researchGap or a.profit or a.trial and a.trial.profit).."  /  "..tag,not research and a.profit and green or gray,nil,40)
      if a.name:match("^Item %d+$") then txt(535,y+4,58,"…")
      else
       act(535,y,58,"Check",function() check({a}) end)
@@ -65,7 +69,7 @@ function F.terminalUI(ui)
    end
    if #batch>1 then act(167,362,260,"Check "..#batch..(F.nativeAvailable and F.nativeAvailable() and " now" or " in Auctionator"),function() check(batch) end) end
   end
-  txt(9,316,581,searchNote or (#rows==0 and ("Trading budget   "..money(cash).."    ·    Settings → Market settings") or "Sales-backed/Trial: batch estimates. Lead: per-item gap only. Exit is a model, not a sale guarantee."),gray,nil,40)
+  txt(9,316,581,searchNote or (#rows==0 and ("Trading budget   "..money(cash).."    ·    Settings → Market settings") or research and "Observed references only. No exit, trade size or estimated profit. Check exact depth." or "Net includes estimated fees, buffer and one lost deposit. Verify live listing; sale not guaranteed."),gray,nil,40)
  end
  draw.Radar=function()
   local d=F.terminal()
@@ -82,7 +86,7 @@ function F.terminalUI(ui)
    if a then
     local y=98+42*i
     link(7,y,226,a,40);txt(235,y+4,95,money(a.ask));txt(330,y+4,83,a.gap and string.format("%+d%%",a.gap) or a.n.." hrs",a.gap and tint(-a.gap) or gray)
-    txt(413,y+4,92,money(a.edge),gray)
+    txt(413,y+4,92,money(a.rawGap),gray)
     txt(505,y+4,88,({Sampling="No history",Pass="Skip",Steady="Normal",Check="Review"})[a.flag] or a.flag,a.profit and green or (a.flag=="Spike" or a.flag=="Thin low") and red or gray)
    end
   end
@@ -98,21 +102,35 @@ function F.terminalUI(ui)
  end
  draw.Depth=function()
   local a=current();if not a then return end
-  txt(8,10,580,ui.icon(a.id)..a.name,gold,nil,39)
-  txt(8,60,578,"Listed for    "..money(a.ask).."   /   "..(a.fresh and "Recent search" or "Last known price"),ui.paper)
-  local rate,adequate=F.scoutDemand(a.id)
-  if rate then txt(8,85,580,"Demand est. "..string.format("%.1f",rate).."/day · "..(adequate and "observed activity" or "learning"),gray) end
-  if a.rank then
-   txt(8,101,584,(a.profit and "Estimated resale    " or "Unverified exit model    ")..money(a.relist).."   ·   "..a.signal,gold)
-   txt(8,141,584,(a.profit and "Estimated net    " or "Model gap    ")..money(a.preview).." per item if sold",ui.paper)
-   txt(8,183,580,a.reason,gray,nil,55)
-   if a.profit then txt(8,240,580,"Buy "..a.units.." for "..money(a.outlay).."    ·    Buffered net "..money(a.profit),green,nil,46)
-   elseif a.trial then txt(8,240,580,"Trial: buy "..a.trial.n.." for "..money(a.trial.cost).." · net est. "..money(a.trial.profit),gold,nil,46) end
+  txt(8,8,580,ui.icon(a.id)..a.name,gold,nil,38)
+  local b=a.book
+  txt(8,48,578,"Ask / ea   "..money(a.ask).."   ·   "..(a.fresh and ("Exact "..math.floor(a.bookAge or 0).."s ago") or "Cached / browse"),ui.paper)
+  if a.fresh and b and not b.partial and not b.unknown then
+   txt(8,76,580,"Lowest tier: "..(a.cheapUnits or 0).." units  ·  Clear cost "..money(a.cheapCost).."  ·  Total "..b.total,gray,nil,29)
+   txt(8,105,580,"Next tier: "..money(a.nextAsk).."  /  "..(a.nextUnits or 0).." units  ·  Own: "..(b.ownSupply or 0),gray,nil,27)
   else
-   local why=not a.ask and "No current listing found." or a.fresh and a.book.grouped and ("Grouped row: "..a.book.groupQuantity.." shown at "..money(a.book.groupBuyout)..". Checkout semantics unverified; no recommendation.") or a.fresh and a.book.accountAmbiguous and "Own/account auction detected; available quantity unclear. No recommendation." or a.fresh and (a.book.partial or a.book.unknown) and "Incomplete or ambiguous results. Check the listing in-game." or "No resale margin confirmed at this price."
-   txt(8,130,570,why,gray,nil,62)
+   local why=a.fresh and b and b.grouped and "Grouped quantities: checkout unverified." or a.fresh and "Incomplete / ambiguous order book." or "Exact order depth unavailable. Search at the AH."
+   txt(8,76,580,why,gray,nil,49)
   end
-  txt(8,291,582,msg or "Verify remaining cheaper supply, fees and actual demand before buying.",gray,nil,49)
+  local rate,adequate=F.scoutDemand(a.id)
+  local evidence=(a.saleCount or 0).." paid receipts / "..(a.saleDays or 0).." import days"
+  if rate then evidence=evidence.."  ·  Activity est. "..string.format("%.1f",rate).."/day"..(adequate and "" or " (learning)") end
+  txt(8,133,580,evidence,gray,nil,32)
+  if a.profit or a.trial then
+   local q=a.units or a.trial.n
+   local cost=a.outlay or a.trial.cost
+   local dep=a.deposit or a.trial.deposit
+   local gain=a.profit or a.trial.profit
+   txt(8,169,580,(a.profit and "Sales-backed estimate" or "Small trial · activity estimate").."  ·  Exit / ea "..money(a.relist),gold,nil,36)
+   txt(8,207,580,"Buy "..q.." for "..money(cost).."  ·  Posting deposit "..money(dep),ui.paper,nil,35)
+   txt(8,243,580,"Potential net "..money(gain).."   ·   Capital "..money(cost+dep).."   ·   ROI "..(a.roi or 0).."%",a.profit and green or gold,nil,35)
+  elseif a.research then
+   txt(8,169,580,"Research only  ·  "..a.signal.." "..money(a.researchRef).."  ·  Ask gap "..money(a.researchGap),gold,nil,41)
+   txt(8,214,580,"No supported buy size, exit price or profit estimate.",gray,nil,43)
+  else
+   txt(8,169,580,"No supported trade",gold,nil,35)
+  end
+  txt(8,285,582,msg or a.reason or "No reliable resale evidence. Verify current listings in the AH.",gray,nil,60)
   act(8,355,172,"Price history",function() ui.price(a.id,a.name) end)
   act(188,355,149,(F.db.watch or {})[a.id] and "Unwatch" or "Watch item",function()
    F.db.watch=F.db.watch or {}

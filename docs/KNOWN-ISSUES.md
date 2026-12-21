@@ -57,3 +57,9 @@ Bildkopplingar finns i ../.hugin/history/0001-2026-12-21/references/INDEX.md. Ex
 - UI-001: separat text-/bildyta, bevarad proportion och befintlig transparent toning. Orc och Undead har skilda rasscener oberoende av neutralt UI-tema. Nya godkända assets, flaggjustering och speltest kvar.
 - UI-003/005/006: två neutrala teman, nedtonade inaktiva knappar och Overview-density med livepreview. Resterande specialwidgets, density utanför Overview och Settings-sliders/checkboxes kvar.
 - UI-007: Hugin-text i header/About; klientidentifierare, kompatibilitet och korpikon kvar. [Pass 0006](../.hugin/history/0006-2026-12-21/HANDOVER.md).
+
+## Pass 0007 – Markets P0 (speltest kvar)
+- MKT-001–003/007: P0-mekanismen reproducerad och ändrad; Trade ideas skiljs från Research. Båda trade-modeller kräver hela billigaste tier, färsk komplett commodity-bok, avgift, buffer, deposit, kapital och evidence. Försvunna annonser ger ej trial-evidence. Nya regressionstester passerar, men live-validering och kalibrering kvar; inte stängda.
+- MKT-004: förtydligad ägd säljlista kontra oägd priskatalog, tidigare bag/reservationsfilter bevarat. Sell/hold/vendor och exakt spelrepro kvar.
+- MKT-005/006: tydligare orderdjup/kapital/evidence, research utan otillbörlig bell, ogiltigförklarade böcker och bättre exact-check-status, periodisk staleness-redraw. Full portfolio-/reset-UX, item auction semantics och live-interaktion kvar.
+- [Pass 0007](../.hugin/history/0007-2026-12-21/HANDOVER.md).

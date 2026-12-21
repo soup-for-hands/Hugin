@@ -8,7 +8,7 @@ local hooks,api
 local paused,lastExternal,lastCall,lastRound,lastKeys,lastOwned,lastExact=0,-math.huge,-math.huge,0,0,0,0
 local sent,seen,checked,known,manual={}, {}, {}, {}, {}
 local status,roundCount,roundAt="Open the AH.",0,0
-local serial,depths,errors=0,0,0
+local serial,depths,errors,lastDisplay=0,0,0,0
 local function capable()
  local a=C_AuctionHouse
  return a and type(hooksecurefunc)=="function" and type(a.IsThrottledMessageSystemReady)=="function"
@@ -30,6 +30,8 @@ local function external(k)
  if k=="PlaceBid" or k=="StartCommoditiesPurchase" or k=="ConfirmCommoditiesPurchase" or
     k=="PostItem" or k=="PostCommodity" or k=="CancelAuction" then
   paused=max(paused,GetTime()+45)
+  if F.invalidateBooks then F.invalidateBooks() end
+  if F.scoutForgetLive then F.scoutForgetLive() end
  end
 end
 local function install()
@@ -130,7 +132,8 @@ local function publish(rows,complete,isKeys,token)
  for i=index,stop do
   local id=ids[i];local r=rows[id]
   r.at=now
-  if not r.ambiguous then
+  if r.ambiguous or r.own then F.recheckQuote(id,nil,now)
+  else
    local score,gain,ref=worth(id,r);r.score=score;r.gain=gain;r.ref=ref
    if gain and gain>0 then candidates[#candidates+1]=r end
    F.recheckQuote(id,r.p,now)
@@ -211,11 +214,13 @@ local function finishBrowse()
 end
 local function finishExact(key,commodity)
  local t=job;job=nil
- F.captureBook(key,commodity)
+ local b=F.captureBook(key,commodity)
  checked[t.key.itemID]=clock()
- depths=depths+1;lastExact=GetTime()
+ local complete=b and not b.partial and not b.unknown
+ if complete then depths=depths+1 else errors=errors+1 end
+ lastExact=GetTime()
  if t.manual then paused=max(paused,GetTime()+25) end
- status="Checked "..(F.materials[t.key.itemID] or "item "..t.key.itemID).." · verify in AH before buying"
+ status=complete and ("Checked "..(F.materials[t.key.itemID] or "item "..t.key.itemID).." · verify in AH before buying") or "Exact check incomplete or ambiguous. No trade confirmed."
  changed()
 end
 function F.nativeEvent(e,key)
@@ -303,6 +308,8 @@ local function pickKeys()
 end
 function F.nativeTick()
  if not open or not F.db then return end
+ -- Redraw expiry even when auto scan is off; this sends no AH request.
+ if GetTime()-lastDisplay>=10 and not InCombatLockdown() then lastDisplay=GetTime();changed() end
  if not enabled() then job=nil;status="Auto scan off.";return end
  if InCombatLockdown() then job=nil;status="Paused in combat.";return end
  if not capable() or not install() then status="Native scan unavailable; use manual AH.";return end
@@ -348,7 +355,7 @@ end
 function F.nativeSession(on)
  if ticker then ticker:Cancel();ticker=nil end
  open=on;job=nil;manual={};known={};seen={};checked={};lastRound=0;lastKeys=0;lastOwned=0;lastExact=0
- roundCount=0;roundAt=0;depths=0;errors=0;paused=GetTime()+4
+ roundCount=0;roundAt=0;depths=0;errors=0;lastDisplay=GetTime();paused=GetTime()+4
  if not on then
   F.scoutForgetLive();if F.invalidateBooks then F.invalidateBooks() end
   status="AH closed.";return
