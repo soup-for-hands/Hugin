@@ -82,6 +82,14 @@ local function send(k,...)
  if not ok then abandon("AH request failed ("..k.."). Retrying later.",30);return false end
  return true,result
 end
+local bagIDs,bagAt={},nil
+local function bagCandidates()
+ local now=GetTime()
+ if not bagAt or now<bagAt or now-bagAt>=15 then
+  bagIDs=F.sellableBagIDs and F.sellableBagIDs() or {};bagAt=now
+ end
+ return bagIDs
+end
 local function worth(id,r)
  local p=r.p
  local ref,n,days=F.scoutReference(id)
@@ -89,16 +97,18 @@ local function worth(id,r)
  local target=F.tradeDB().targets[id]
  local watch=(F.db.watch or {})[id]
  local budget=F.spendable()*F.tradeDB().budget/100
- if p>budget or r.own or r.ambiguous then return 0,nil,ref end
+ local bag=bagCandidates()[id]
+ if r.own or r.ambiguous then return 0,nil,ref end
+ if p>budget then return bag and 25 or 0,nil,ref end
  local gain=ref and floor(ref*(100-F.db.options.fee)/100)-p
  local demand,adequate=F.scoutDemand(id)
  if not adequate then demand=nil end
- local score=(watch and 20 or 0)+(F.scoutSeeds[id] and 5 or 0)+min(15,(demand or 0)/2)
+ local score=(bag and 25 or 0)+(watch and 20 or 0)+(F.scoutSeeds[id] and 5 or 0)+min(15,(demand or 0)/2)
  if gain and gain>=F.minFlip() and gain>=p*.10 then
   score=score+35+min(35,100*gain/p)+min(15,gain/1000)
  elseif target and p<=target then score=score+50
  else gain=nil end
- if not gain and not watch and not F.scoutSeeds[id] and not demand and not (target and p<=target) then score=0 end
+ if not bag and not gain and not watch and not F.scoutSeeds[id] and not demand and not (target and p<=target) then score=0 end
  return score,gain,ref
 end
 local function candidateRows()
@@ -284,8 +294,15 @@ local function pickKeys()
  local requested={}
  local n=0
  local list=candidateRows()
+ -- Use existing key batches, reserving at most 15 slots for bag candidates.
+ for id in pairs(bagCandidates()) do
+  if n<15 and clock()-(seen[id] or 0)>=25 then
+   requested[id]=known[id] and not known[id].ambiguous and known[id].key or keyCopy({itemID=id})
+   seen[id]=clock();n=n+1
+  end
+ end
  for id in pairs(F.db.watch or {}) do
-  if n<50 and clock()-(seen[id] or 0)>=25 then
+  if n<50 and not requested[id] and clock()-(seen[id] or 0)>=25 then
    requested[id]=known[id] and not known[id].ambiguous and known[id].key or keyCopy({itemID=id})
    seen[id]=clock();n=n+1
   end
@@ -355,6 +372,7 @@ function F.nativeTick()
 end
 function F.nativeSession(on)
  if ticker then ticker:Cancel();ticker=nil end
+ bagIDs={};bagAt=nil
  open=on;job=nil;manual={};known={};seen={};checked={};lastRound=0;lastKeys=0;lastOwned=0;lastExact=0
  roundCount=0;roundAt=0;depths=0;errors=0;lastDisplay=GetTime();paused=GetTime()+4
  if not on then

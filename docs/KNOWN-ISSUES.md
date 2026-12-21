@@ -73,3 +73,8 @@ Bildkopplingar finns i ../.hugin/history/0001-2026-12-21/references/INDEX.md. Ex
 - MKT-003/005: Demand-vy med egna receipts separat från partial-lot-aktivitet, observerat refill-pressure, daglig ask-trend och multi-tier Wall watch. Refill blockerar Trial och inventory-Sell; övrig ranking riskjusterad. Wall watch är endast research. Livekalibrering, aktiv resetmodell och full likviditets-/avgiftsbokföring kvar.
 - MKT-006: lot-dubletter/ofullständighet och tidsluckor bryter flow; scanner prioriterar endast kvalificerad aktivitet och behåller target. Querygränser oförändrade. Forever-kompatibilitet, observations-ID och verklig AH-interaktion kvar.
 - MKT-001–007 öppna tills verkligt speltest. [Pass 0009](../.hugin/history/0009-2026-12-21/HANDOVER.md).
+
+## Pass 0010
+- MKT-004/005: Smart Selling med automatisk batch, kvalificerade egna receipts/aktivitetsunderlag, kostnadsreferens, tydlig Hold och skydd mot osäkra crafting-reserver. Automatisk prioritering av bag-items i befintlig native scanner. Noncommodity, vendor-only, exakt receipt-ID, faktiska relist-kostnader och livevalidering ännu kvar.
+- UI-005/MKT-006: ingen ny flik, direkt säljförslag på befintlig Markets, befintlig Inventory med konkret mängd. Användaren vill minimera underflikar/handpåläggning; konsolidering av befintliga expertvyer kvar. Ingen ändrad AH-throttle.
+- MKT-001–007 fortsatt öppna till verkligt speltest. [Pass 0010](../.hugin/history/0010-2026-12-21/HANDOVER.md).

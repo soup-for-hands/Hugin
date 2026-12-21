@@ -547,15 +547,17 @@ end
 -- Inventory quotes require complete, recent commodity depth. A cached ask is
 -- useful research but must never trigger vendor or auction advice.
 function F.inventoryQuote(id,n)
- local a=F.ticker(id,{},true)
- local b=a.book
- if not a.fresh or a.bookAge>90 or not a.ask or a.ask<=0 or not b.commodity or b.partial or b.unknown then return nil end
- local price=max(1,a.ask-1)
+ local b=books[id]
+ local now=clock()
+ if not b or b.invalid or now<b.at or now-b.at>90 or not b.commodity or b.partial or b.unknown or not b.levels[1] then return nil end
+ local ask=b.levels[1].p
+ if not ask or ask<=0 then return end
+ local price=max(1,ask-1)
  local dep=F.safe(C_AuctionHouse and C_AuctionHouse.CalculateCommodityDeposit,id,1,n)
  if type(dep)~="number" or dep<0 or dep~=floor(dep) then dep=nil end
  local rate,activity=F.scoutDemand(id)
  local flow=F.scoutFlow(id)
- return price,dep,activity,(b.ownSupply or 0)>0,a.ask,rate,flow and flow.pressure
+ return price,dep,activity,(b.ownSupply or 0)>0,ask,rate,flow and flow.pressure
 end
 function F.flipInfo(id)
  local a=F.ticker(id,(F.sales(30)))

@@ -42,3 +42,6 @@ Trade ideas-filter, Wall watch som research, prisstress, ägda Sell/Hold/Keep/Ve
 
 ## Pass 0009 – Demand Intelligence och Wall watch, ej släppt
 Nya viktade supply-flow-observationer, försiktigare trials/lagerbeslut vid refill, ask-trend per samplad dag, Demand-detalj och multi-tier Wall watch-filter med removal cost. Tidigare p0-regler bevarade. Gul/röd status tills Forever-speltest och kalibrering; ingen säker marknadsvolym eller aktiv reset. [Pass 0009](../.hugin/history/0009-2026-12-21/HANDOVER.md).
+
+## Pass 0010 – Smart Selling, ej släppt
+Automatisk rekommenderad säljbatch i Inventory och direkt sammanfattning på Markets; egna receipts som alternativ evidens; avg-cost-referens, reservskydd, bag-hints till befintlig scanner och inga nya underflikar. Gul/röd status tills Forever-speltest. [Pass 0010](../.hugin/history/0010-2026-12-21/HANDOVER.md).

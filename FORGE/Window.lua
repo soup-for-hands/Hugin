@@ -774,7 +774,7 @@ draw.Inventory=function()
  column(9,sell and 180 or 266,"Item","name")
  column(sell and 190 or 277,57,sell and "Free" or "Bags","n")
  column(sell and 247 or 334,sell and 90 or 126,sell and "List est." or "AH each","price")
- if sell then column(339,144,"Decision","priority");column(485,108,"Over vendor","gain")
+ if sell then column(339,144,"Next action","priority");column(485,108,"Net est.","net")
  else column(460,133,"Stack value","stack") end
  if #list==0 then
   local msg=econ.query~="" and "No matches in this list." or econ.tab==3 and "Select a material and click Watch item." or "No materials found."
@@ -795,16 +795,20 @@ draw.Inventory=function()
    tiny(sell and 190 or 277,y+3,57,sell and (n..(it.reserved>0 and "/"..it.owned or "")) or n or "?",paper)
    tiny(sell and 247 or 334,y+3,sell and 90 or 126,F.money(v)..(sell and v and not it.exact and " *" or ""),paper)
    if sell then
-    tiny(339,y,144,it.decision.." · "..it.reason,it.decision=="Sell" and green or it.decision=="Vendor" and gold or gray,nil,38)
-    tiny(485,y+3,108,F.money(it.gain),it.gain and (it.gain>0 and green or red) or gray)
+    local actionText=it.decision..(it.listQty and (" "..it.listQty) or "").." · "..it.reason
+    tiny(339,y,144,actionText,it.decision=="Sell" and green or it.decision=="Vendor" and gold or gray,nil,38)
+    tiny(485,y,108,F.money(it.net)..(it.basisDelta and ("\n+"..F.money(it.basisDelta).." vs cost") or ""),it.net and green or gray,nil,38)
    else tiny(460,y+3,133,F.money(v and n and n>0 and n*v or nil),paper) end
   end
  end
  if sell then
-  local counts={Sell=0,Vendor=0,Hold=0,Keep=0}
-  for _,v in ipairs(list) do counts[v.decision]=counts[v.decision]+1 end
-  tiny(9,316,585,counts.Sell.." Sell   ·   "..counts.Vendor.." Vendor   ·   "..counts.Hold.." Hold   ·   "..counts.Keep.." Keep")
-  tiny(9,337,585,"Free / owned. * Cached ask. Sell needs exact depth, deposit and activity; verify in AH.",gray,nil,43)
+  local sellCount,units,net,vendorCount=0,0,0,0
+  for _,v in ipairs(list) do
+   if v.decision=="Sell" then sellCount=sellCount+1;units=units+v.listQty;net=net+v.net
+   elseif v.decision=="Vendor" then vendorCount=vendorCount+1 end
+  end
+  tiny(9,316,585,"Next batch: "..units.." units / "..sellCount.." items   ·   Net est. "..F.money(net).."   ·   Vendor "..vendorCount)
+  tiny(9,337,585,"Only list suggested quantity. Rest stays in bags. Net includes one lost deposit; cost is recorded avg. * Cached.",gray,nil,43)
  else tiny(9,326,585,"Research catalog may include unowned items. Prices are listings, not sales.",gray,nil,38) end
 
 end
@@ -2453,7 +2457,8 @@ function F.refreshDesk(scanDone)
  if (scanDone and (page=="Overview" or page=="Advice") or page=="Fill" or page=="Crates" or page=="Scanner" or page=="Accumulate" or page=="Portfolio" or page=="Markets" or page=="Depth" or page=="Radar" or page=="Raids") and root and root:IsShown() and not InCombatLockdown() then refresh() end
 end
 function F.refreshSales()
- if (page=="Sales" or page=="Profit" or page=="Portfolio" or page=="Ledger" or page=="Markets" or page=="Depth" or page=="Radar") and root and root:IsShown() and not InCombatLockdown() then refresh() end
+ if page=="Inventory" then marketItems=nil end
+ if (page=="Inventory" or page=="Sales" or page=="Profit" or page=="Portfolio" or page=="Ledger" or page=="Markets" or page=="Depth" or page=="Radar") and root and root:IsShown() and not InCombatLockdown() then refresh() end
 end
 local function redraw()
  pending=false;if not InCombatLockdown() then refresh() end

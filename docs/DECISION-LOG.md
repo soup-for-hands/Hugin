@@ -16,3 +16,6 @@ AI valde Snipe/Flip efter en respektive flera enheter med sales-backed grund, Tr
 
 ## Pass 0009 – demand och wall-watch
 AI valde read-only flow med 2 dygns halveringstid, kvalificerad upprepad refill-signal nära tidigare golv (+5%), ≥2.7 viktade intervall/2 timmar och ≥1.8 refill-intervall med minst 3 viktade near-floor units och ≥1.5x partiella minskningar. Den blockerar Trial och inventory-Sell; sales-backed rangordnas försiktigare. Daglig trend jämför tre mot tre samplade färdiga UTC-dagar. Wall watch summerar max fem billigare tiers, minst fyra enheter, nästa gap ≥25%, färsk komplett commodity-bok. Exponering visas utan relist/vinstförslag; gränser inte livekalibrerade.
+
+## Pass 0010 – användbarhet före fler flikar
+**Användarkrav:** Minimera underflikar och manuella moment; Hugin ska göra så mycket analys och prioritering själv som möjligt. **AI-beslut:** Ingen ny vy; befintlig Inventory och Markets får konkret nästa säljbatch och direkt rekommendationsrad. Native scanner lär sig owned bag-kandidater inom befintliga querygränser. Konservativt skydd mot avg-cost-förlust; nästa batch inom kvalificerad dagsaktivitet, lägre rate om både egna receipts och market activity finns. AI-valda gränser inte livekalibrerade. Ingen automatiserad handel.

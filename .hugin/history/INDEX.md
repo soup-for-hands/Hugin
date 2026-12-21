@@ -1,4 +1,5 @@
 # Utvecklingshistorik
+- [0010 – 2026-12-21 – Markets: Smart Selling utan fler flikar](0010-2026-12-21/HANDOVER.md)
 - [0009 – 2026-12-21 – Markets: Demand Intelligence och Wall watch](0009-2026-12-21/HANDOVER.md)
 - [0008 – 2026-12-21 – Markets: strategier, lagerbeslut och portfölj](0008-2026-12-21/HANDOVER.md)
 - [0007 – 2026-12-21 – Markets och AH Intelligence: säker beslutsgrund](0007-2026-12-21/HANDOVER.md)

@@ -176,3 +176,11 @@ for name in Path('FORGE.toc').read_text().splitlines():
     if name.endswith('.lua'):
         market29.execute(Path(name).read_text(),'FORGE',market29.globals().F)
 market29.execute(Path('tests/market29.lua').read_text())
+
+# Smart Selling, owned stock and direct Markets action (independent fixture).
+market30=LuaRuntime()
+market30.execute(Path('tests/mock.lua').read_text())
+for name in Path('FORGE.toc').read_text().splitlines():
+    if name.endswith('.lua'):
+        market30.execute(Path(name).read_text(),'FORGE',market30.globals().F)
+market30.execute(Path('tests/market30.lua').read_text())

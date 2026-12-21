@@ -47,6 +47,9 @@ event("PLAYER_LOGIN")
 local d=F.desk()
 local db=F.tradeDB()
 F.db.watch={[2770]="Copper Ore"};d.auto=true;d.minFlip=100;db.budget=100
+-- A non-seed, un-watched, auction-valid bag item is learned opportunistically.
+local bagHint=55555
+F.sellableBagIDs=function() return {[bagHint]=6} end
 local function row(id,p,own)
  return {itemKey={itemID=id,itemLevel=0,itemSuffix=0,battlePetSpeciesID=0},minPrice=p,totalQuantity=100,containsOwnerItem=own or false}
 end
@@ -63,9 +66,9 @@ assert(F.nativeStats().prices==3 and #F.scoutState().rounds==1 and F.quote(2770)
 assert(not F.quote(2772) and #F.radar("Flips")==0)
 print("PASS: native open, owned query, browse pagination, readiness, no premature snapshot or own-price recommendation")
 advance(2);F.nativeTick();assert(last()=="keys")
-local asked=calls[#calls][2];local found=false
-for _,k in ipairs(asked) do if k.itemID==2770 then found=true end end
-assert(found and #asked<=50)
+local asked=calls[#calls][2];local found,bagFound=false,false
+for _,k in ipairs(asked) do if k.itemID==2770 then found=true elseif k.itemID==bagHint then bagFound=true end end
+assert(found and bagFound and #asked<=50 and not F.db.watch[bagHint])
 rows={row(2770,900)};emit("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
 assert(F.quote(2770)==900)
 advance(6);F.nativeTick();assert(last()=="exact")

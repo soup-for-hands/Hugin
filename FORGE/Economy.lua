@@ -76,16 +76,16 @@ function F.myCrafts(prof,bags,fee)
  return list
 end
 -- Only count stacks that the client explicitly accepts for auction.
-function F.saleCandidates(decisions)
+local function auctionBags()
  local c=C_Container
  local validate=C_AuctionHouse and C_AuctionHouse.IsSellItemValid
  local locate=ItemLocation and ItemLocation.CreateFromBagAndSlot
  local info=C_Item and C_Item.GetItemInfo or GetItemInfo
- local list,counts={},{}
+ local counts={}
  if not (c and c.GetContainerItemInfo and c.GetContainerNumSlots and validate and locate and info) then
-  return list,"Auction checks unavailable. Materials and Watchlist still show prices."
+  return counts,"Auction checks unavailable. Materials and Watchlist still show prices."
  end
- if InCombatLockdown() then return list,"Refresh after combat to check your bags." end
+ if InCombatLockdown() then return counts,"Refresh after combat to check your bags." end
  local unknown=false
  for bag=0,NUM_BAG_SLOTS or 4 do
   for slot=1,F.safe(c.GetContainerNumSlots,bag) or 0 do
@@ -100,8 +100,61 @@ function F.saleCandidates(decisions)
    end
   end
  end
+ return counts,nil,unknown
+end
+local function saleHold()
  local hold=F.db.plan and F.db.plan.hold or {}
- if F.db.trade15 and next(F.db.trade15.queue) then hold=F.tradeQueue(F.tradeContext()).hold end
+ if F.db.trade15 and next(F.db.trade15.queue) then
+  local q=F.tradeQueue(F.tradeContext())
+  return q.hold,q.unverified or q.unknownBags
+ end
+ return hold,false
+end
+local function protectedSale(id,class,subclass,bind)
+ return class==12 or bind==4 or class==0 or (class==7 and subclass==8) or id==6291 or id==2901 or id==5956 or id==6219 or id==7005 or id==6948
+end
+-- Scanner hints only; no permanent watch entries or transaction calls.
+function F.sellableBagIDs()
+ local counts=auctionBags()
+ if not next(counts) then return counts end
+ local hold,unclear=saleHold()
+ if unclear then return {} end
+ local info=C_Item and C_Item.GetItemInfo or GetItemInfo
+ for id,n in pairs(counts) do
+  local ok,name,_,_,_,_,_,_,_,_,_,_,class,subclass,bind=pcall(info,id)
+  if n<=(hold[id] or 0) or not ok or not name or not class or protectedSale(id,class,subclass,bind) then counts[id]=nil end
+ end
+ return counts
+end
+local function paidEvidence(a)
+ if not a or not a.recent or not a.median then return end
+ local days,count,units={},0,0
+ for _,r in ipairs(a.recent) do
+  if r.qty and r.qty>0 and r.net and r.net>0 then
+   days[math.floor(r.at/86400)]=true;count=count+1;units=units+r.qty
+  end
+ end
+ local n=0;for _ in pairs(days) do n=n+1 end
+ if count>=3 and n>=2 then return units/7,a.median end
+end
+function F.saleCandidates(decisions)
+ local counts,blocked,unknown=auctionBags()
+ local list={}
+ if blocked then return list,blocked end
+ local info=C_Item and C_Item.GetItemInfo or GetItemInfo
+ local sales=decisions and F.sales(7) or {}
+ local positions=decisions and F.desk().positions or {}
+ local nameIDs={}
+ if decisions then
+  for id in pairs(counts) do
+   local name=F.safe(info,id)
+   if name then if nameIDs[name]~=nil then nameIDs[name]=false else nameIDs[name]=id end end
+  end
+  for id,p in pairs(positions) do
+   if p.name and nameIDs[p.name] and nameIDs[p.name]~=id then nameIDs[p.name]=false end
+  end
+ end
+ local hold,unclear=saleHold()
  local priced=false
  for id,count in pairs(counts) do
   local n=math.max(0,count-(hold[id] or 0))
@@ -115,26 +168,56 @@ function F.saleCandidates(decisions)
       priced=true
       gain=math.floor(price*n*(100-F.db.options.fee)/100)-vendor*n
      end
-     local hidden=class==0 or (class==7 and subclass==8) or id==6291 or id==2901 or id==5956 or id==6219 or id==7005 or id==6948
+     local hidden=protectedSale(id,class,subclass,bind)
      local row={id=id,name=name,n=n,price=price,gain=gain,show=not hidden and gain and gain>=500}
      if decisions then
       row.owned=count;row.reserved=count-n
       row.decision="Hold";row.reason="Need exact quote";row.priority=1;row.gain=nil
       if n==0 or hidden then row.decision="Keep";row.reason=n==0 and "Reserved" or "Supplies / tools";row.priority=0
+      elseif unclear then row.reason="Craft reserves unclear"
       elseif F.inventoryQuote then
        local ask,dep,activity,own,bestAsk,rate,pressure=F.inventoryQuote(id,n)
        if ask then
-        row.price=ask;row.exact=true
-        local net=math.floor(ask*n*(100-F.db.options.fee)/100)
-        row.gain=dep and net-vendor*n-dep or nil
+        row.price=ask;row.exact=true;priced=true
+        local fee=100-F.db.options.fee
+        local p=positions[id]
+        local basis=p and p.qty>0 and math.ceil(p.cost/p.qty) or nil
+        local ownRate,paid
+        if nameIDs[name]==id then ownRate,paid=paidEvidence(sales[name]) end
+        local marketRate=activity and rate and rate>0 and rate or nil
+        local cap=ownRate and marketRate and math.min(ownRate,marketRate) or ownRate or marketRate
+        row.basisRef=basis
         if own then row.reason="Own listings"
-        elseif vendor>0 and math.floor((bestAsk or ask)*n*(100-F.db.options.fee)/100)<vendor*n then row.decision="Vendor";row.reason="Higher fixed return";row.priority=3
-        elseif dep==nil then row.reason="Deposit unknown"
-        elseif row.gain<500 then row.reason="Small margin"
+        elseif vendor>0 and math.floor((bestAsk or ask)*n*fee/100)<vendor*n then
+         if basis and vendor<basis then row.reason="Below avg cost"
+         else row.decision="Vendor";row.reason="Higher fixed return";row.priority=3
+          row.listQty=n;row.net=vendor*n
+         end
         elseif pressure then row.reason="Refill pressure"
-        elseif not activity or not rate then row.reason="Demand unproven"
-        elseif n>math.max(1,math.floor(rate)) then row.reason="Large vs activity"
-        else row.decision="Sell";row.reason="Activity observed";row.priority=4 end
+        elseif not cap then row.reason=dep==nil and "Deposit unknown" or "Demand unproven"
+        elseif not marketRate and paid and ask*fee/100>paid*1.25 then row.reason="Above paid history"
+        else
+         -- Size only the next batch; all remaining and reserved stock stays untouched.
+         local batch=math.min(n,math.max(1,math.floor(cap)))
+         if batch~=n then
+          local check,newDep=F.inventoryQuote(id,batch)
+          dep=check==ask and newDep or nil
+         end
+         if dep==nil then row.reason="Deposit unknown"
+         else
+          local net=math.floor(ask*batch*fee/100)-dep
+          local gain=net-vendor*batch
+          if basis and net<basis*batch then row.reason="Below avg cost"
+          elseif gain<500 then row.reason="Small margin"
+          else
+           row.decision="Sell";row.reason=ownRate and "Paid history" or "Activity observed";row.priority=4
+           row.listQty=batch;row.net=net;row.gain=gain;row.deposit=dep
+           row.waitQty=n-batch
+           -- A recorded average is a reference, not proof which bag units were bought.
+           if basis then row.basisDelta=net-basis*batch end
+          end
+         end
+        end
        end
       end
      end
@@ -151,6 +234,19 @@ function F.saleCandidates(decisions)
  if #list==0 then return list,"No free stacks passed the auction check. Try Refresh at the auction house." end
  if not priced then return list,"No prices yet. Scan with Auctionator, then Refresh. Search to see unpriced items." end
  return list
+end
+function F.smartSaleSummary()
+ local rows=F.saleCandidates(true)
+ local result={items=0,units=0,net=0,vendorItems=0,vendorNet=0}
+ for _,r in ipairs(rows) do
+  if r.decision=="Sell" and r.listQty then
+   result.items=result.items+1;result.units=result.units+r.listQty;result.net=result.net+r.net
+   if not result.top or r.gain>result.top.gain then result.top=r end
+  elseif r.decision=="Vendor" then
+   result.vendorItems=result.vendorItems+1;result.vendorNet=result.vendorNet+r.net
+  end
+ end
+ return result
 end
 function F.marketItems(tab,decisions)
  local items,seen={},{}
@@ -184,6 +280,10 @@ function F.sortMarket(list,key,ascending,sell)
  table.sort(list,function(a,b)
   local x,y=a[key],b[key]
   if x==y then
+   if sell and key=="priority" then
+    local v,w=a.gain or a.net or 0,b.gain or b.net or 0
+    if v~=w then return v>w end
+   end
    if a.name==b.name then return a.id<b.id end
    return a.name<b.name
   end

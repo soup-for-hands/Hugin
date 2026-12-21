@@ -3,3 +3,6 @@ Användarens krav: bevara WoWs naturliga flow, korpen får inte bli överväldig
 
 ## Förtydligande från användaren, pass 0006
 Bakgrunden ska skilja mellan raser; prioritera enbart Orc och Undead tills vidare. Undercity är Undead-specifikt, inte ett generellt UI-tema. Rasscenen väljs efter karaktärens ras oberoende av neutralt UI-tema. Classic och Slate är AI-valda neutrala paletter; Overview-density styr effektiv modulstorlek utan att skriva över sparade layoutprofiler. Båda behöver speltest.
+
+## Förtydligande från användaren, pass 0010
+Minimera underflikar och handpåläggning. Nya funktioner ska i första hand förbättra rekommendationslogiken automatiskt och visas kort på befintlig relevant sida. Slå ihop överlappande vyer vid kommande UI-pass. Expertdata får vara tillgänglig vid behov, inte obligatorisk för att få ett användbart råd. Undvik nya navigationsnivåer som endast exponerar beräkningar Hugin själv kan utföra.

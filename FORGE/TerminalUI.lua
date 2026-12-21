@@ -84,7 +84,16 @@ function F.terminalUI(ui)
    end
    if #batch>1 then act(167,362,260,"Check "..#batch..(F.nativeAvailable and F.nativeAvailable() and " now" or " in Auctionator"),function() check(batch) end) end
   end
-  txt(9,316,581,searchNote or (#rows==0 and ("Trading budget   "..money(cash).."    ·    Settings → Market settings") or research and "Observed references only. No exit, trade size or estimated profit. Check exact depth." or "Net includes estimated fees, buffer and one lost deposit. Verify live listing; sale not guaranteed."),gray,nil,40)
+  local selling=not research and F.smartSaleSummary()
+  if selling and selling.items>0 then
+   txt(9,316,581,"Sell from bags: "..selling.top.name.." ×"..selling.top.listQty.."  ·  "..selling.items.." items / "..money(selling.net).." net est.",green,function() go("Inventory") end,22)
+   txt(9,339,581,searchNote or "Trade estimates include fees and deposit risk. Verify live prices.",gray,nil,22)
+  elseif selling and selling.vendorItems>0 then
+   txt(9,316,581,"Vendor from bags: "..selling.vendorItems.." items · "..money(selling.vendorNet),gold,function() go("Inventory") end,22)
+   txt(9,339,581,searchNote or "Trade estimates include fees and deposit risk. Verify live prices.",gray,nil,22)
+  else
+   txt(9,316,581,searchNote or (#rows==0 and ("Trading budget   "..money(cash).."    ·    Settings → Market settings") or research and "Observed references only. No exit, trade size or estimated profit. Check exact depth." or "Net includes estimated fees, buffer and one lost deposit. Verify live listing; sale not guaranteed."),gray,nil,40)
+  end
  end
  draw.Radar=function()
   local d=F.terminal()
