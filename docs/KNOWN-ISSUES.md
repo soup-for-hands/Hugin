@@ -28,4 +28,4 @@ Alla nedan behöver kodverifiering. P0 = blockerar tillit/spelbarhet, P1 = hög,
 | DESK-001 | P1 | Auto-sync, desktopuppdatering, versionskompatibilitet, offline, rollback och databevarande behöver verifieras. |
 | PERF-001 | P1 | Mät CPU/RAM, timers, event handlers, cache och scanning. |
 
-Bildkopplingar finns i references/INDEX.md. Exakta marknadsvärden ovan är från tidigare speltestdiskussion, inte ny OCR eller kodinspektion. 22 Pound Lobster nämndes i tidigare AI-utkast men saknar här verifierat användarunderlag; behandla endast som kandidat för kontroll.
+Bildkopplingar finns i ../.hugin/history/0001-2026-12-21/references/INDEX.md. Exakta marknadsvärden ovan är från tidigare speltestdiskussion, inte ny OCR eller kodinspektion. 22 Pound Lobster nämndes i tidigare AI-utkast men saknar här verifierat användarunderlag; behandla endast som kandidat för kontroll.

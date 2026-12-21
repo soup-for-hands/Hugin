@@ -1,0 +1,3 @@
+# Pass 0002 – 2026-12-21 – dokumentationsmigrering
+
+Användaren godkände numrerade pass under .hugin/history/, oföränderliga tidigare pass, INDEX/LATEST och separat levande dokumentation. GitHub-repot inventerades och tidigare överlämning samt bildreferenser flyttades med befintliga Git-blobbar. Bascommit: 87a7b96d93426e7653e1c709d5f1d741ee6393fe. Ingen produktkod eller releaseversion ändras. Nästa steg: läs pass 0001 och levande dokument, fortsätt Giga Overhaul med kodbaslinje och tester. Inga speltester i detta pass. Historisk originaldialog saknas; befintliga sammanfattningar bevaras. Bildlicenser och tidigare observationer ej nyverifierade.

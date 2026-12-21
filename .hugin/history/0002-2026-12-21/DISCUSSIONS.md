@@ -1,0 +1,2 @@
+# Diskussion
+Användaren vill att varje avslutat arbetspass får egen numrerad och daterad mapp under .hugin/history/ med överlämning, diskussioner, beslut, ändringar, testresultat, kvarstående problem och screenshots. Minst två senaste pass ska läsas före utveckling. INDEX och LATEST uppdateras. Historiska pass bevaras; kod refereras via commits. Levande vision, roadmap och issues hålls separat. Användaren godkände migreringen.

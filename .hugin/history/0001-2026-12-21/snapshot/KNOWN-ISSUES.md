@@ -1,0 +1,31 @@
+# Issue-register – öppna från speltest och diskussion
+Alla nedan behöver kodverifiering. P0 = blockerar tillit/spelbarhet, P1 = hög, P2 = polish. Prioritering föreslagen av AI.
+
+| ID | Prioritet | Observation / önskat resultat |
+|---|---|---|
+| UI-001 | P1 | Banner klämd, beskuren och AI-aktig; riktiga miljöreferenser, korrekt proportion/fade. |
+| UI-002 | P1 | Banner och porträtt tar plats på andra flikar; främst Overview. |
+| UI-003 | P1 | Identiska bruna knappar, överflödiga tabs, Next, kapade namn; scroll och klickbara rader. |
+| UI-004 | P1 | Dungeon/readiness/reserved-sidebar även där irrelevant; kontextuell arbetsyta. |
+| UI-005 | P1 | Settings ologisk: scale 85%, opacity 80%, fee 5%, login, remarks, sync, shortcuts, market, tips, commands, font, journal, layout blandat; gruppera. |
+| UI-006 | P1 | Edit layout ska visa ändringar live; teman och density. |
+| UI-007 | P2 | FORGE visas fortfarande; Hugin-branding och säker migrering. |
+| MKT-001 | P0 | Bloodspiller: köp 3g99s99c, relist 8g05s, 11 billigare listings; Lead missvisande. |
+| MKT-002 | P0 | Brightcloth Cloak: köp 1g24s, relist 4g89s99c, 323 tillgängliga, många på inköpsnivån; Lead missvisande. |
+| MKT-003 | P0 | Prisgap är inte likviditet; orderdjup, historik, prisväggar, avgifter, deposit, kapital och osäkerhet måste vägas in. |
+| MKT-004 | P1 | Worth selling visar material som inte ägs; endast ägda items, sell/hold/keep/vendor och professionreservation. |
+| MKT-005 | P1 | Separera snipes/flips/resets; realistiskt relist, watchlist, portfolio, alerts och realiserad vinst. |
+| MKT-006 | P1 | Scanning får inte störa normal AH; stale data och ofullständigt orderdjup synligt. |
+| PROF-001 | P0 | Planner blank tills spellbook öppnas i speltest; korrekt init och eventuppdatering. |
+| PROF-002 | P0 | Statisk guide med skillpilar och manuell Reserve materials; välj guide en gång, följ verklig skill. |
+| PROF-003 | P1 | Reserved Items-flik skickar tillbaka till Professions; slå ihop Planner/Craft Queue/Supplies, automatisk reservation och shoppinglista. |
+| PROF-004 | P1 | Forever-specifika recipes, trainer ranks, skillup-sannolikhet, billigaste alternativ behöver verifieras. |
+| TRN-001 | P1 | Core/Role/Review manuellt per spell; automatisk rekommendation utifrån klass/spec/roll/level. |
+| TRN-002 | P0 | Generisk prisdisclaimer räcker inte; verkligt trainerutbud, reputationrabatt, budget och närmaste/billigaste. |
+| DNG-001 | P1 | Dungeons > BFD > Quests > All/Log/Pickup/Chains/Hide completed för många steg; klickbar lista, status per quest, loot och upgrades. |
+| GEAR-001 | P1 | Granska Pawn-liknande procent, weapon damage, set bonuses, procs, källor och rollvikter; visa osäkerhet. |
+| DATA-001 | P1 | Katalogens täckning och uppdatering, Forever-specifika regler, proveniens och stale data måste verifieras. |
+| DESK-001 | P1 | Auto-sync, desktopuppdatering, versionskompatibilitet, offline, rollback och databevarande behöver verifieras. |
+| PERF-001 | P1 | Mät CPU/RAM, timers, event handlers, cache och scanning. |
+
+Bildkopplingar finns i references/INDEX.md. Exakta marknadsvärden ovan är från tidigare speltestdiskussion, inte ny OCR eller kodinspektion. 22 Pound Lobster nämndes i tidigare AI-utkast men saknar här verifierat användarunderlag; behandla endast som kandidat för kontroll.
