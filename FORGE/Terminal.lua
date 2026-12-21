@@ -472,15 +472,43 @@ local function prospect(a,cash,known)
  else a.reason="Historical or browse observation. Exact depth and demand unverified." end
  if a.flag=="Pass" or a.flag=="Discount" or a.flag=="Steady" then a.flag="Check" end
 end
+-- Strategy and risk are derived from supported trades, never from an ask gap.
+local function describe(a)
+ if a.profit or a.trial then
+  local q=a.units or a.trial.n
+  local cost=a.outlay or a.trial.cost
+  local dep=a.deposit or a.trial.deposit
+  a.strategy=a.profit and (q==1 and "Snipe" or "Flip") or "Trial"
+  a.capital=cost+dep
+  a.stress=floor(floor(a.relist*.8)*q*(100-F.db.options.fee)/100)-a.capital
+  local rate=a.profit and a.volume/7 or a.trial.rate
+  if rate and rate>0 then a.coverage=q/rate end
+ elseif a.research then
+  a.strategy=a.fresh and a.cheapUnits and a.cheapUnits>3 and a.nextAsk and a.nextAsk>=a.ask*1.25 and "Wall watch" or "Observation"
+ end
+end
+-- Inventory quotes require complete, recent commodity depth. A cached ask is
+-- useful research but must never trigger vendor or auction advice.
+function F.inventoryQuote(id,n)
+ local a=F.ticker(id,{},true)
+ local b=a.book
+ if not a.fresh or a.bookAge>90 or not a.ask or a.ask<=0 or not b.commodity or b.partial or b.unknown then return nil end
+ local price=max(1,a.ask-1)
+ local dep=F.safe(C_AuctionHouse and C_AuctionHouse.CalculateCommodityDeposit,id,1,n)
+ if type(dep)~="number" or dep<0 or dep~=floor(dep) then dep=nil end
+ local rate,activity=F.scoutDemand(id)
+ return price,dep,activity,(b.ownSupply or 0)>0,a.ask,rate
+end
 function F.flipInfo(id)
  local a=F.ticker(id,(F.sales(30)))
  local cash,queue,known=funds()
  assess(a,cash,queue,known)
  trial(a,cash,queue,known)
  prospect(a,cash,known)
+ describe(a)
  return a
 end
-function F.radar(mode)
+function F.radar(mode,strategy)
  local sales=F.sales(30)
  local d=state()
  local ids,rows={},{}
@@ -502,7 +530,8 @@ function F.radar(mode)
    if a.ask then priced=priced+1 end
    trial(a,cash,queued,known)
    prospect(a,cash,known)
-   if mode=="Find" and a.rank or mode~="Find" and a.research then rows[#rows+1]=a end
+   describe(a)
+   if mode=="Find" and a.rank and (not strategy or a.strategy==strategy) or mode~="Find" and a.research then rows[#rows+1]=a end
   elseif mode=="Hot" and hot[id] or mode=="All" or mode=="Watch" and (F.db.watch or {})[id] or mode=="Flips" and a.profit
     or mode=="Risk" and (a.flag=="Spike" or a.flag=="Thin low") then rows[#rows+1]=a end
  end

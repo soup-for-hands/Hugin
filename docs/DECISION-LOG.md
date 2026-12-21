@@ -10,3 +10,6 @@
 
 ## Pass 0007 – marknadsbeslut
 AI valde konservativ separering av discovery från trade ideas. Inget köp- eller relistförslag baserat enbart på nästa distinkta ask eller försvunna listings. Trial måste kunna rensa hela lägsta prisnivån inom kapital- och activity-gränsen; inga obekräftade grouped/item-transaktioner eller aggressiva resets. Endast sales-backed estimates och användarens explicita prisgränser ringer. Gränsvärden/heuristik är AI-valda, inte kalibrerade på live Forever.
+
+## Pass 0008 – strategier och ägda varor
+AI valde Snipe/Flip efter en respektive flera enheter med sales-backed grund, Trial separat och Wall watch endast research. AI-valda, ej livekalibrerade gränser: 20% lägre exit, vägg >3 enheter och nästa ask +25%, inventory-Sell högst en dags observerad activity. Portfolio ask-mark är ej realiserad vinst eller garanterad likvidation; matchad basis separerad. Ingen automatisk handel.

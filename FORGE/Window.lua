@@ -727,7 +727,7 @@ local function catalogList()
  return list
 end
 local econ={tab=1,query=""}
-local marketSort={{key="gain"},{key="name",asc=true},{key="name",asc=true}}
+local marketSort={{key="priority"},{key="name",asc=true},{key="name",asc=true}}
 local marketItems,marketNote
 local function resetMarket()
  marketItems=nil;offset=1
@@ -746,7 +746,7 @@ draw.Inventory=function()
  if not editor.HasFocus or not editor:HasFocus() then editor:SetText(econ.query) end
  action(425,52,81,"Find",function() search(editor:GetText()) end)
  action(513,52,81,"Clear",function() search("") end)
- if not marketItems then marketItems,marketNote=F.marketItems(econ.tab) end
+ if not marketItems then marketItems,marketNote=F.marketItems(econ.tab,true) end
  local list={}
  local relevant={}
  if econ.tab==2 and econ.query=="" then
@@ -758,7 +758,6 @@ draw.Inventory=function()
  end
  for _,it in ipairs(marketItems) do
   if econ.tab==2 and econ.query=="" and next(relevant) and not relevant[it.id] then
-  elseif sell and econ.query=="" and not it.show then
   elseif econ.query=="" or it.name:lower():find(econ.query,1,true) or tostring(it.id)==econ.query then list[#list+1]=it end
  end
  scrollList(#list,5,121,194,365)
@@ -772,14 +771,14 @@ draw.Inventory=function()
    offset=1;refresh()
   end)
  end
- column(9,sell and 204 or 266,"Item","name")
- column(sell and 215 or 277,57,sell and "Free" or "Bags","n")
- column(sell and 272 or 334,sell and 96 or 126,"AH each","price")
- column(sell and 369 or 460,sell and 99 or 133,sell and "Stack" or "Stack value","stack")
- if sell then column(468,125,"Over vendor","gain") end
+ column(9,sell and 180 or 266,"Item","name")
+ column(sell and 190 or 277,57,sell and "Free" or "Bags","n")
+ column(sell and 247 or 334,sell and 90 or 126,sell and "List est." or "AH each","price")
+ if sell then column(339,144,"Decision","priority");column(485,108,"Over vendor","gain")
+ else column(460,133,"Stack value","stack") end
  if #list==0 then
   local msg=econ.query~="" and "No matches in this list." or econ.tab==3 and "Select a material and click Watch item." or "No materials found."
-  if sell and econ.query=="" then msg=marketNote or "Nothing clears 5s above vendor after fees. Search by name for other auctionable goods." end
+  if sell and econ.query=="" then msg=marketNote or "No eligible auctionable stacks in bags." end
   label(10,140,568,msg,gray,64)
  end
  for i=0,4 do
@@ -791,21 +790,21 @@ draw.Inventory=function()
     if n==nil then n=F.count(it.id) end
     if not it.quoted then v=F.quote(it.id) end
    end
-   local b=rowAction(9,y,sell and 204 or 266,38,icon(it.id)..it.name,function() openPrice(it.id,it.name) end)
+   local b=rowAction(9,y,sell and 180 or 266,38,icon(it.id)..it.name,function() openPrice(it.id,it.name) end)
    b.t:SetJustifyH("LEFT");tooltip(b,it.id)
-   tiny(sell and 215 or 277,y+3,57,n or "?",paper)
-   tiny(sell and 272 or 334,y+3,sell and 96 or 126,F.money(v),paper)
-   tiny(sell and 369 or 460,y+3,sell and 99 or 133,F.money(v and n and n>0 and n*v or nil),paper)
-   if sell then tiny(468,y+3,125,F.money(it.gain),it.gain and (it.gain>0 and green or red) or gray) end
+   tiny(sell and 190 or 277,y+3,57,sell and (n..(it.reserved>0 and "/"..it.owned or "")) or n or "?",paper)
+   tiny(sell and 247 or 334,y+3,sell and 90 or 126,F.money(v)..(sell and v and not it.exact and " *" or ""),paper)
+   if sell then
+    tiny(339,y,144,it.decision.." · "..it.reason,it.decision=="Sell" and green or it.decision=="Vendor" and gold or gray,nil,38)
+    tiny(485,y+3,108,F.money(it.gain),it.gain and (it.gain>0 and green or red) or gray)
+   else tiny(460,y+3,133,F.money(v and n and n>0 and n*v or nil),paper) end
   end
  end
  if sell then
-  local total,extra,priced=0,0,0
-  for _,v in ipairs(list) do
-   if v.gain then total=total+math.floor(v.price*v.n*(100-db.options.fee)/100);extra=extra+v.gain;priced=priced+1 end
-  end
-  tiny(9,318,585,priced>0 and ("Listed stacks after fee   "..F.money(total).."   ·   Over vendor   "..F.money(extra)) or "Excludes reserves and lost deposits. Based on saved listings.")
-  tiny(9,338,585,econ.query=="" and "5s minimum. Search for food, fish, consumables and lower-value stacks." or "Search includes low-value and unpriced auctionable items.")
+  local counts={Sell=0,Vendor=0,Hold=0,Keep=0}
+  for _,v in ipairs(list) do counts[v.decision]=counts[v.decision]+1 end
+  tiny(9,316,585,counts.Sell.." Sell   ·   "..counts.Vendor.." Vendor   ·   "..counts.Hold.." Hold   ·   "..counts.Keep.." Keep")
+  tiny(9,337,585,"Free / owned. * Cached ask. Sell needs exact depth, deposit and activity; verify in AH.",gray,nil,43)
  else tiny(9,326,585,"Research catalog may include unowned items. Prices are listings, not sales.",gray,nil,38) end
 
 end

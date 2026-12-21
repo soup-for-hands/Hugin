@@ -76,7 +76,7 @@ function F.myCrafts(prof,bags,fee)
  return list
 end
 -- Only count stacks that the client explicitly accepts for auction.
-function F.saleCandidates()
+function F.saleCandidates(decisions)
  local c=C_Container
  local validate=C_AuctionHouse and C_AuctionHouse.IsSellItemValid
  local locate=ItemLocation and ItemLocation.CreateFromBagAndSlot
@@ -104,8 +104,8 @@ function F.saleCandidates()
  if F.db.trade15 and next(F.db.trade15.queue) then hold=F.tradeQueue(F.tradeContext()).hold end
  local priced=false
  for id,count in pairs(counts) do
-  local n=count-(hold[id] or 0)
-  if n>0 then
+  local n=math.max(0,count-(hold[id] or 0))
+  if n>0 or decisions then
    local ok,name,link,quality,ilvl,req,kind,sub,stack,equip,icon,vendor,class,subclass,bind=pcall(info,id)
    if ok and name and class and vendor then
     if class~=12 and bind~=4 then
@@ -116,7 +116,28 @@ function F.saleCandidates()
       gain=math.floor(price*n*(100-F.db.options.fee)/100)-vendor*n
      end
      local hidden=class==0 or (class==7 and subclass==8) or id==6291 or id==2901 or id==5956 or id==6219 or id==7005 or id==6948
-     list[#list+1]={id=id,name=name,n=n,price=price,gain=gain,show=not hidden and gain and gain>=500}
+     local row={id=id,name=name,n=n,price=price,gain=gain,show=not hidden and gain and gain>=500}
+     if decisions then
+      row.owned=count;row.reserved=count-n
+      row.decision="Hold";row.reason="Need exact quote";row.priority=1;row.gain=nil
+      if n==0 or hidden then row.decision="Keep";row.reason=n==0 and "Reserved" or "Supplies / tools";row.priority=0
+      elseif F.inventoryQuote then
+       local ask,dep,activity,own,bestAsk,rate=F.inventoryQuote(id,n)
+       if ask then
+        row.price=ask;row.exact=true
+        local net=math.floor(ask*n*(100-F.db.options.fee)/100)
+        row.gain=dep and net-vendor*n-dep or nil
+        if own then row.reason="Own listings"
+        elseif vendor>0 and math.floor((bestAsk or ask)*n*(100-F.db.options.fee)/100)<vendor*n then row.decision="Vendor";row.reason="Higher fixed return";row.priority=3
+        elseif dep==nil then row.reason="Deposit unknown"
+        elseif row.gain<500 then row.reason="Small margin"
+        elseif not activity or not rate then row.reason="Demand unproven"
+        elseif n>math.max(1,math.floor(rate)) then row.reason="Large vs activity"
+        else row.decision="Sell";row.reason="Activity observed";row.priority=4 end
+       end
+      end
+     end
+     list[#list+1]=row
     end
    else unknown=true end
   end
@@ -130,14 +151,14 @@ function F.saleCandidates()
  if not priced then return list,"No prices yet. Scan with Auctionator, then Refresh. Search to see unpriced items." end
  return list
 end
-function F.marketItems(tab)
+function F.marketItems(tab,decisions)
  local items,seen={},{}
  local function add(id,name)
   if not id or seen[id] then return end
   seen[id]=true
   items[#items+1]={id=id,name=name or F.materials[id] or F.safe(C_Item and C_Item.GetItemInfo or GetItemInfo,id) or ("Item #"..id)}
  end
- if tab==1 then return F.saleCandidates()
+ if tab==1 then return F.saleCandidates(decisions)
  elseif tab==2 then
   for id,n in pairs(F.materials) do add(id,n) end
  else

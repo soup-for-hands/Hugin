@@ -36,3 +36,6 @@ Classic/Slate i huvudfönster, Overview density med livepreview, separata Orc/Un
 
 ## Pass 0007 – Markets och AH Intelligence, ej släppt
 P0-fixes i Lua/mock: separata Research och Trade ideas, hela billigaste tier, konservativ aktivitetsproxy, evidence/kapital/deposit/ROI, bättre staleness och orderdjupsdetalj. 100 PASS-rader; marknadsintelligens nu delvis åtgärdad men fortfarande gul/röd tills verklig klientvalidering. [Pass 0007](../.hugin/history/0007-2026-12-21/HANDOVER.md).
+
+## Pass 0008 – strategier, lagerbeslut och portfölj, ej släppt
+Trade ideas-filter, Wall watch som research, prisstress, ägda Sell/Hold/Keep/Vendor-beslut och portföljpositioner. Gul/röd marknadsstatus kvar tills live-validering; ej verkliga resetförslag eller full kostnadsbokföring. [Pass 0008](../.hugin/history/0008-2026-12-21/HANDOVER.md).

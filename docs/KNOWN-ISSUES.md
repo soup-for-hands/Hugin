@@ -63,3 +63,8 @@ Bildkopplingar finns i ../.hugin/history/0001-2026-12-21/references/INDEX.md. Ex
 - MKT-004: förtydligad ägd säljlista kontra oägd priskatalog, tidigare bag/reservationsfilter bevarat. Sell/hold/vendor och exakt spelrepro kvar.
 - MKT-005/006: tydligare orderdjup/kapital/evidence, research utan otillbörlig bell, ogiltigförklarade böcker och bättre exact-check-status, periodisk staleness-redraw. Full portfolio-/reset-UX, item auction semantics och live-interaktion kvar.
 - [Pass 0007](../.hugin/history/0007-2026-12-21/HANDOVER.md).
+
+## Pass 0008
+- MKT-004: Sell/Hold/Keep/Vendor för verifierat auctionable, ägt lager med reservationer och konservativa quote/deposit/activity-krav implementerat. Noncommodity, vendor-only, mer detaljerad batchplanering och live-repro kvar.
+- MKT-005: Snipe/Flip/Trial-filter, Wall watch som research, exitstresstest, coverage, portföljpositioner med kostnadsandel och ask-mark. Full resetmodell, alla avgifter och live-validering kvar.
+- MKT-001–003/006/007: bevarade konservativa P0-regler; inga issues stängda utan speltest. [Pass 0008](../.hugin/history/0008-2026-12-21/HANDOVER.md).

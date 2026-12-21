@@ -35,8 +35,32 @@ function F.deskUI(ui)
   act(109,362,157,"Refresh",function() note=nil;reset() end)
   act(271,362,201,"Search top 20",function() while #t>20 do table.remove(t) end;note=F.searchAuction(t);refresh() end)
  end
+ local portfolioMode="Positions"
  ui.draw.Portfolio=function()
+  act(7,6,142,"Positions",function() portfolioMode="Positions";reset() end,portfolioMode=="Positions")
+  act(155,6,142,"Transactions",function() portfolioMode="Transactions";reset() end,portfolioMode=="Transactions")
   local d=F.desk()
+  if portfolioMode=="Positions" then
+   local t=F.portfolio()
+   local pos=ui.scroll(#t.list,5,121,195,365)
+   txt(7,40,586,"Recorded cost "..money(t.cost).."  ·  Matched P/L "..money(t.real),ui.gold,nil,29)
+   txt(7,68,586,"Indicative ask mark "..(t.fresh+t.cached>0 and money(t.open) or "Unknown").."  ·  "..t.fresh.." recent / "..t.cached.." cached / "..t.missing.." missing",ui.gray,nil,31)
+   for _,v in ipairs({{7,191,"Item"},{201,57,"Qty"},{258,113,"Cost"},{372,71,"Share"},{444,151,"Ask mark P/L"}}) do txt(v[1],99,v[2],v[3],ui.gold) end
+   if #t.list==0 then txt(7,157,580,"No recorded positions. Purchase invoices populate holdings.",ui.gray,nil,50) end
+   for i=0,4 do
+    local r=t.list[pos+i]
+    if r then
+     local y=121+i*39
+     item(r,y,190)
+     txt(201,y,57,r.qty)
+     txt(258,y,113,money(r.cost))
+     txt(372,y,71,r.share.."%",r.share>=50 and ui.gold or ui.gray)
+     txt(444,y,149,r.gain and (money(r.gain).." · "..(r.fresh and "recent" or "cache")) or "Unknown",tone(r.gain),nil,36)
+    end
+   end
+   txt(7,324,586,"Recorded purchases only, not bank or bag inventory. Ask marks exclude unsold deposits and do not promise a sale.",ui.gray,nil,42)
+   return
+  end
   local rows={}
   local paid,earned=0,0
   local today=F.safe(GetServerTime) or time()
@@ -55,10 +79,10 @@ function F.deskUI(ui)
   end
   table.sort(rows,function(a,b) if a.at~=b.at then return a.at>b.at end;return a.name<b.name end)
   local pos=start(rows)
-  txt(7,8,583,"Last 30 days    ·    Spent  "..money(paid).."     /     Received  "..money(earned),ui.gold,nil,37)
-  txt(7,53,583,F.tradeDB().autoSales==false and "Mailbox updates are off in Settings." or "Purchases appear here. Open your mailbox to update sales.",ui.gray)
+  txt(7,40,583,"Last 30 days    ·    Spent  "..money(paid).."     /     Received  "..money(earned),ui.gold,nil,37)
+  txt(7,76,583,F.tradeDB().autoSales==false and "Mailbox updates are off in Settings." or "Purchases appear here. Open your mailbox to update sales.",ui.gray)
   if #rows==0 then txt(10,162,560,"No auction transactions recorded yet.",ui.gray) end
-  for _,v in ipairs({{7,209,"Item"},{217,75,"Qty"},{292,75,"Trade"},{367,107,"Amount"},{474,121,"Est. profit"}}) do txt(v[1],94,v[2],v[3],ui.gold) end
+  for _,v in ipairs({{7,209,"Item"},{217,75,"Qty"},{292,75,"Trade"},{367,107,"Amount"},{474,121,"Matched P/L"}}) do txt(v[1],103,v[2],v[3],ui.gold) end
   for i=0,4 do
    local r=rows[pos+i]
    if r then
@@ -101,7 +125,7 @@ function F.deskUI(ui)
   txt(7,161,582,native and ("Native browse + watchlist + exact checks. "..stats.checked.." checked · "..stats.requests.."/45 requests/min · "..stats.errors.." interrupted/failed. Pauses for your AH activity.") or "Legacy Auctionator mode: every 30 minutes at most. Keep AH open.",ui.gray,nil,55)
   act(7,222,279,"Min gain  "..money(d.threshold),function() d.threshold=({[500]=1000,[1000]=5000,[5000]=10000,[10000]=500})[d.threshold] or 500;refresh() end)
   act(291,222,299,"Test bell",function() F.playBell() end)
-  txt(7,267,582,"Bell: checked flips, watch targets or one rebound lead per scan with past sales. Verify depth. Sound cooldown 30s, signal cooldown 15m.",ui.gray,nil,52)
+  txt(7,267,582,"Bell: sales-backed checked flips and watch targets. Research and trials never trigger trade alerts. Sound cooldown 30s; signal cooldown 15m.",ui.gray,nil,52)
   if d.alertID then act(7,333,580,date("%H:%M",d.alertAt).."  "..d.lastAlert,function() F.selectTicker(d.alertID) end) end
  end
 end

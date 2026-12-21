@@ -20,7 +20,7 @@ function F.terminalUI(ui)
   ui.tooltip(b,a.id)
  end
  local searchNote,noteAt
- local marketMode="Find"
+ local marketMode,ideaFilter="Find","All ideas"
  local function check(rows)
   searchNote=F.searchAuction(rows);noteAt=GetTime();refresh()
  end
@@ -28,7 +28,7 @@ function F.terminalUI(ui)
   local d=F.desk()
   if noteAt and GetTime()-noteAt>8 then searchNote=nil end
   local research=marketMode=="Research"
-  local rows,priced,cash=F.radar(marketMode)
+  local rows,priced,cash=F.radar(marketMode,not research and ideaFilter~="All ideas" and ideaFilter or nil)
   local first=ui.scroll(#rows,5,105,210,365)
   txt(9,8,408,F.marketIdentity().."    /    "..#rows..(research and " observations" or " trade ideas"),gold)
   act(430,6,162,d.auto and "Auto scan: On" or "Auto scan: Off",function()
@@ -36,7 +36,11 @@ function F.terminalUI(ui)
   end,d.auto)
   act(7,40,128,"Trade ideas",function() marketMode="Find";ui.first();refresh() end,not research)
   act(141,40,120,"Research",function() marketMode="Research";ui.first();refresh() end,research)
-  txt(270,40,322,F.scanStatus(),gray,nil,32)
+  if research then txt(270,40,322,F.scanStatus(),gray,nil,32)
+  else
+   act(270,40,117,ideaFilter,function() ideaFilter=cycle({"All ideas","Snipe","Flip","Trial"},ideaFilter);ui.first();refresh() end)
+   txt(395,40,197,F.scanStatus(),gray,nil,34)
+  end
   if #rows==0 then
    local native=F.nativeAvailable and F.nativeAvailable()
    local missing=not native and not (Auctionator and Auctionator.API and Auctionator.API.v1)
@@ -58,7 +62,7 @@ function F.terminalUI(ui)
      local cost=a.outlay or a.trial and a.trial.cost
      txt(227,y,101,qty and (money(cost).." / "..qty) or money(a.ask)..(research and a.cheapUnits and " / "..a.cheapUnits or ""),ui.paper,nil,38)
      txt(329,y,93,money(research and a.researchRef or a.relist),ui.paper,nil,38)
-     local tag=research and (a.signal or "Observation") or a.profit and "Sales-backed" or "Trial est."
+     local tag=research and (a.strategy=="Wall watch" and "Wall watch" or a.signal or "Observation") or (a.strategy or (a.profit and "Flip" or "Trial"))
      txt(423,y,108,money(research and a.researchGap or a.profit or a.trial and a.trial.profit).."  /  "..tag,not research and a.profit and green or gray,nil,40)
      if a.name:match("^Item %d+$") then txt(535,y+4,58,"…")
      else
@@ -121,16 +125,17 @@ function F.terminalUI(ui)
    local cost=a.outlay or a.trial.cost
    local dep=a.deposit or a.trial.deposit
    local gain=a.profit or a.trial.profit
-   txt(8,169,580,(a.profit and "Sales-backed estimate" or "Small trial · activity estimate").."  ·  Exit / ea "..money(a.relist),gold,nil,36)
+   txt(8,169,580,(a.profit and ((a.strategy or "Flip").." · sales-backed") or "Small trial · activity estimate").."  ·  Exit / ea "..money(a.relist),gold,nil,36)
    txt(8,207,580,"Buy "..q.." for "..money(cost).."  ·  Posting deposit "..money(dep),ui.paper,nil,35)
-   txt(8,243,580,"Potential net "..money(gain).."   ·   Capital "..money(cost+dep).."   ·   ROI "..(a.roi or 0).."%",a.profit and green or gold,nil,35)
+   txt(8,243,580,"Potential net "..money(gain).."   ·   Capital "..money(cost+dep).."   ·   ROI "..(a.roi or 0).."%",a.profit and green or gold,nil,27)
+   if a.stress then txt(8,271,580,"Exit −20%: "..money(a.stress)..(a.coverage and ("  ·  "..(a.profit and "Own sales" or "Activity").." coverage "..string.format("%.1f",a.coverage).."d") or ""),tint(a.stress),nil,27) end
   elseif a.research then
-   txt(8,169,580,"Research only  ·  "..a.signal.." "..money(a.researchRef).."  ·  Ask gap "..money(a.researchGap),gold,nil,41)
+   txt(8,169,580,(a.strategy=="Wall watch" and "Wall watch" or "Research only").."  ·  "..a.signal.." "..money(a.researchRef).."  ·  Ask gap "..money(a.researchGap),gold,nil,41)
    txt(8,214,580,"No supported buy size, exit price or profit estimate.",gray,nil,43)
   else
    txt(8,169,580,"No supported trade",gold,nil,35)
   end
-  txt(8,285,582,msg or a.reason or "No reliable resale evidence. Verify current listings in the AH.",gray,nil,60)
+  txt(8,300,582,msg or a.reason or "No reliable resale evidence. Verify current listings in the AH.",gray,nil,49)
   act(8,355,172,"Price history",function() ui.price(a.id,a.name) end)
   act(188,355,149,(F.db.watch or {})[a.id] and "Unwatch" or "Watch item",function()
    F.db.watch=F.db.watch or {}

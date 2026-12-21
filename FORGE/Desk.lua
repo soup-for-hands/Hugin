@@ -35,17 +35,21 @@ function F.undoTrade()
  end
 end
 function F.portfolio()
- local t={list={},real=0,cost=0,open=0,missing=0}
+ local t={list={},real=0,cost=0,open=0,missing=0,cached=0,fresh=0}
  for id,p in pairs(desk().positions) do
   t.real=t.real+p.real;t.cost=t.cost+p.cost
   if p.qty>0 then
    local ask,fresh=F.deskAsk(id)
    local gain=ask and floor(ask*p.qty*(100-F.db.options.fee)/100)-p.cost
-   if gain then t.open=t.open+gain else t.missing=t.missing+1 end
-   t.list[#t.list+1]={id=id,name=p.name,qty=p.qty,avg=floor(p.cost/p.qty+.5),gain=gain,real=p.real,fresh=fresh}
+   if gain then
+    t.open=t.open+gain
+    if fresh then t.fresh=t.fresh+1 else t.cached=t.cached+1 end
+   else t.missing=t.missing+1 end
+   t.list[#t.list+1]={id=id,name=p.name,qty=p.qty,avg=floor(p.cost/p.qty+.5),cost=p.cost,ask=ask,gain=gain,real=p.real,fresh=fresh}
   end
  end
- table.sort(t.list,function(a,b) return a.id<b.id end)
+ for _,p in ipairs(t.list) do p.share=t.cost>0 and floor(100*p.cost/t.cost+.5) or 0 end
+ table.sort(t.list,function(a,b) return a.cost==b.cost and a.id<b.id or a.cost>b.cost end)
  return t
 end
 -- Each day counts once. Exclude today so the current dip cannot set its own baseline.

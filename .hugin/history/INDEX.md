@@ -1,4 +1,5 @@
 # Utvecklingshistorik
+- [0008 – 2026-12-21 – Markets: strategier, lagerbeslut och portfölj](0008-2026-12-21/HANDOVER.md)
 - [0007 – 2026-12-21 – Markets och AH Intelligence: säker beslutsgrund](0007-2026-12-21/HANDOVER.md)
 - [0006 – 2026-12-21 – Giga Overhaul: visuell grund och density](0006-2026-12-21/HANDOVER.md)
 - [0005 – 2026-12-21 – Giga Overhaul: listor och navigering](0005-2026-12-21/HANDOVER.md)
