@@ -10,7 +10,8 @@ Beslut 2026-12-22. Desktop är ett lokalt program för kontoöversikt, offline-A
 - [x] Separata karaktärssnapshots med GUID och realm när addon levererar dem.
 - [x] Bank och aktiva talent-ranks exporteras när klient-API tillåter; bevaras lokalt. Mocktest godkänt, live ej verifierat.
 - [ ] Fullständigt namn från Forever, stats, talents, kända spells, Legacy, inventoryvarianter och flera WoW-installationer. Bankdata ska märkas med senaste faktiska bankbesök.
-- [ ] Fler guider (professions, quest routes, farming, dungeons, macros, BiS). Helper-zip har professionsguider; separat licens-/datakontroll för resten.
+- [x] Professions och dungeon-/raidreferenser från fria Helper-zip, 12 professions och 49 instanser. Automatisk aktuellt-skill-materialplan, väskor och senast avläst bank; färsk lokal prisindikation.
+- [ ] Fler guider (quest routes, farming, macros, BiS). Dungeonmekanik och queststatus saknas i den importerade referensen. In-game tracker kvar.
 - [ ] Bevisad tvåvägssynk. Först export/import av guidekod, sedan validerat addon-datautbyte med /reload om nödvändigt. Ingen automatisk spelinput.
 
 ## Etapp 2 – skrivbordsgränssnitt

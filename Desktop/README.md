@@ -1,6 +1,6 @@
-# Hugin Desktop 0.26.4
+# Hugin Desktop 0.26.5
 
-Nya Windows-skalet använder Edge i appläge och en ikon vid klockan. För 0.26.4 behövs hela paketet. Valfria föremålsikoner skickar föremåls-ID och ikonnamn till Wowhead och Zamimg. Senaste karaktär sparas lokalt mellan starter.
+Nya Windows-skalet använder Edge i appläge och en ikon vid klockan. Den första installationen behöver hela Windows-paketet. Valfria föremålsikoner skickar föremåls-ID och ikonnamn till Wowhead och Zamimg. Senaste karaktär sparas lokalt mellan starter.
 
 Windows-paketet startas med Hugin.exe. Se [startguiden](../packaging/START.txt). Den integrerade loggläsaren läser FORGE2-poster från General.log en gång i sekunden. Klick på en vara söker efter dess ID i det lokala arkivet. Kopplingen till plånboken kräver EU PvP Horde och en högst fem minuter gammal ögonblicksbild. Den äldre Go-appens separata beräkningar ingår inte i den gemensamma marknadsvyn.
 
@@ -45,3 +45,9 @@ Den integrerade loggläsaren sköter karaktärssynken. Desktop importerar ännu 
 ## Extern marknadsaktivitet (0.26.4)
 
 När Umbral Market körs för EU PvP Horde hämtas [AuctionHouse TK](https://auctionhouse.tk.gg/data/) och [Forever Gold](https://forever-gold.de/en/developers) separat varje timme. [Forever AH](https://forever-ah.com/api/) kompletterar dagshistorik för upp till tre aktiva commodity-varor per insamlingscykel, med minst 1,1 sekunder mellan anrop. Välj en vara i den befintliga listan för att se källor, uppskattad försäljning, datatäckning, pris och lagernivå. Data äldre än två timmar markeras som stale; 29 dagars lokala candles, dagreferenser upp till 90 dagar. API-fel lämnar tidigare data intakt. Källornas estimat summeras aldrig, eftersom alla utgår från Blizzard-snapshots. Ingen extern data används som verifierad försäljning eller inköpssignal. Inga personliga data skickas till tjänsterna. Övriga auktionshus använder oförändrat prisflöde tills de har verifierats.
+
+## Guidebibliotek (0.26.5)
+
+Guides innehåller klassbyggen och rotationsreferenser, 12 professionsguider samt 49 dungeon-/raidreferenser. Hugin hämtar och läser den fria addonversionens data utan att köra Lua eller installera ForeverDB Helper. Paketets SHA-256 kontrolleras; gamla rader lämnas kvar om uppdateringen misslyckas. Uppdateringskontroll vid start och var sjätte timme. Data from ForeverDB.net (https://foreverdb.net), GPL-3.0 med attribution, samt Classic-data från [CMaNGOS classic-db](https://github.com/cmangos/classic-db) (GPL-3.0). Upstream LICENSE och NOTICE sparas i den lokala databasen och ingen datafil kopieras till Git.
+
+Professionens aktuella skill och faction styr nästa steg. Craftantalet är ett statistiskt estimat enligt källans modell, inte en garanti. Bankdata är från senast avlästa bankbesök. Endast matchande färska EU PvP Horde-annonser får ingå i prisestimatet; tillgänglig mängd till exakt lägsta pris är inte känd. Tränarpriser är källans baspris, inte ditt rabatterade pris. Klass-, quest- och dungeonreference kan ha luckor. Ingen automatisk handel eller materialreservation. Materialtracker inne i spelet återstår.

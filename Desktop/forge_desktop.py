@@ -38,7 +38,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 STRICT = urllib.request.build_opener(NoRedirect())
 def http_json(url, *, headers=None, data=None, limit=MAX_RESPONSE):
     req = urllib.request.Request(url, data=data, headers={
-        "User-Agent": "FORGE-Desktop/0.26.4 (private WoW market research)",
+        "User-Agent": "FORGE-Desktop/0.26.5 (private WoW market research)",
         "Accept": "application/json", **(headers or {})})
     with STRICT.open(req, timeout=60) as res:
         body = res.read(limit + 1)
@@ -481,7 +481,7 @@ def refresh_knowledge(path):
         previous=db.execute("SELECT v FROM meta WHERE k='community_digest'").fetchone()
         if previous and previous[0]==expected:return db.execute("SELECT count(*) FROM knowledge").fetchone()[0]
     # Public download; no secrets or character data. GitHub redirects to release CDN.
-    req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.26.4"})
+    req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.26.5"})
     tmp=path.parent/("community-"+secrets.token_hex(8)+".gz")
     try:
         with urllib.request.urlopen(req,timeout=90) as r,tmp.open("xb") as f:
@@ -744,7 +744,23 @@ def serve(path,collector,open_browser=True,state=None):
                 q=p.get("q",[""])[0][:100]
                 id=p.get("id",[""])[0][:200]
                 if u.path==prefix+"catalog":x=hub.catalog(path,q)
-                elif u.path==prefix+"guide":x=hub.guide(path,id)
+                elif u.path==prefix+"guide":
+                    x=hub.guide(path,id)
+                    if x and x.get("kind")=="profession":
+                        char=(state or {}).get("character")
+                        if char:
+                            cached=next((v for v in hub.account(folder,path,collector.market) if hub.identity(v)==hub.identity(char)),{})
+                            char=hub.merge_snapshot(cached,char)
+                        x["plan"]=hub.profession_plan(path,x,char,collector.market,int(time.time()))
+                    elif x and x.get("kind")=="dungeon":
+                        # Namn hämtas ur det lokala indexet, med ID som säker fallback.
+                        ids=list({r["id"] for r in x["loot"] if type(r.get("id")) is int})
+                        names={}
+                        with connect(path) as db:
+                            for offset in range(0,len(ids),500):
+                                part=ids[offset:offset+500]
+                                names.update(db.execute("SELECT id,name FROM knowledge WHERE kind='item' AND id IN ("+','.join('?' for _ in part)+")",part))
+                        for r in x["loot"]:r["name"]=names.get(r["id"],"Item #"+str(r["id"]))
                 elif u.path==prefix+"search":x=hub.search(path,q,collector.market)
                 elif u.path==prefix+"pins":x=hub.pins(path)
                 elif u.path==prefix+"account":x=hub.account(folder,path,collector.market)
@@ -830,12 +846,13 @@ def main(state=None,argv=None):
     if a.auto_community:
         def guides_loop():
             while True:
-                try:
-                    version=hub.refresh(a.database)
-                    if state is not None:state["guideStatus"]="Guide data "+version
-                except Exception as e:
-                    if state is not None:state["guideStatus"]="Guide refresh failed · cached data retained"
-                    print("Guide refresh failed:",type(e).__name__,flush=True)
+                status=[]
+                for refresh,label in ((hub.refresh,"Class guides"),(hub.refresh_helper,"Profession & dungeon references")):
+                    try:status.append(label+" "+refresh(a.database))
+                    except Exception as e:
+                        status.append(label+" refresh failed · cache retained")
+                        print(label+" refresh failed:",type(e).__name__,flush=True)
+                    if state is not None:state["guideStatus"]=" · ".join(status)
                 time.sleep(6*3600)
         threading.Thread(target=guides_loop,daemon=True).start()
     def maintenance():

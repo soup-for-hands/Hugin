@@ -1,5 +1,8 @@
 """Läser endast FORGE2-poster från klientens General.log."""
 import hashlib
+import io
+import math
+import zipfile
 import json
 import re
 import sqlite3
@@ -260,10 +263,133 @@ def refresh(path, get=fetch):
         files[name]=b.decode("utf-8")
     rows,invalid=parse_guides(files)
     with sqlite3.connect(path,timeout=15) as db:
-        db.execute("DELETE FROM guides")
+        db.execute("DELETE FROM guides WHERE id NOT LIKE 'profession:%' AND id NOT LIKE 'dungeon:%'")
         db.executemany("INSERT INTO guides VALUES(?,?,?)",[(r["id"],r["name"],json.dumps(r,ensure_ascii=False)) for r in rows])
         db.executemany("INSERT OR REPLACE INTO meta VALUES(?,?)",[("guide_version",version),("guide_invalid",str(invalid))])
     return version
+
+# Hjälpardata hämtas ur det fria addonpaketet; inga skript installeras eller körs.
+HELPER_FILES = ("Professions.lua", "ProfGuides.lua", "Dungeons.lua")
+
+def embedded_table(source, name):
+    m=re.search(re.escape(name)+r"\s*=\s*\[=\[return (.*?)\]=\]",source,re.S)
+    if not m:raise ValueError("Missing embedded table: "+name)
+    return parse_table(m.group(1))
+
+def named_tables(source, name):
+    m=re.search(re.escape(name)+r"\s*=\s*\{(.*?)\n\}",source,re.S)
+    if not m:raise ValueError("Missing table collection: "+name)
+    return {k:parse_table(v) for k,v in re.findall(r'\["([^"\n]+)"\]=\[=\[return (.*?)\]=\]',m.group(1),re.S)}
+
+def parse_helper(files):
+    source=files["Professions.lua"]
+    meta=parse_table(assignment(source,"ns.profs"))
+    routes=named_tables(source,"ns.profSrc")
+    zones=parse_table(assignment(source,"ns.profZones"))
+    items=embedded_table(source,"ns.profItemSrc")
+    npcs=embedded_table(source,"ns.profNpcSrc")
+    tips=named_tables(files["ProfGuides.lua"],"ns.profGuideSrc").get("gather",{})
+    if len(meta)!=12 or set(meta)!=set(routes):raise ValueError("Incomplete profession data")
+    result=[]
+    def npc(id):
+        n=npcs.get(id)
+        if not n:return dict(id=id,name="NPC #"+str(id))
+        return dict(id=id,name=n[0],title=n[1],side=n[2],zone=zones.get(n[3],""),x=n[4],y=n[5],seen=bool(n[6]))
+    def learn(l):
+        out={"how":l.get("how",""),"cost":l.get("cost"),"book":l.get("book"),"quest":l.get("q"),"drops":l.get("d"),"seen":l.get("fv",[]),"trainers":[npc(i) for i in l.get("tr",[])]}
+        out["vendors"]=[dict(npc(v[0]),limited=bool(v[1]),cost=v[2]) for v in l.get("v",[])]
+        return out
+    for slug,m in meta.items():
+        r=routes[slug];out=dict(id="profession:"+slug,name=m["n"],kind="profession",mode=m["kind"],skillLine=m["line"],ranks=[])
+        for rank in r["ranks"]:
+            out["ranks"].append(dict(rank,trainers={f:[npc(i) for i in (rank.get("tr") or {}).get(f,[])] for f in ("a","h")}))
+        if m["kind"]=="craft":
+            out["routes"]={}
+            for faction in ("a","h"):
+                steps=[]
+                for step in r[faction]["steps"]:
+                    if not (1<=step["a"]<step["b"]<=300 and step["y"]<step["g"] and step["b"]<=step["g"] and step["o"]<=step["a"]):raise ValueError("Invalid recipe range")
+                    materials=[]
+                    for i,n in step["r"]:
+                        if not (type(i) is int and i>0 and type(n) is int and 0<n<=1000):raise ValueError("Invalid reagent")
+                        materials.append(dict(id=i,count=n,name=items.get(i,["Item #"+str(i)])[0]))
+                    steps.append(dict(step,materials=materials,learn=learn(step.get("L",{}))))
+                if not steps or steps[0]["a"]!=1 or any(a["b"]!=b["a"] for a,b in zip(steps,steps[1:])):raise ValueError("Incomplete recipe route")
+                out["routes"][faction]=steps
+        else:
+            out["zones"]=[dict(start=a,end=b,zones=[zones.get(i,"Map #"+str(i)) for i,_ in maps]) for a,b,maps in r["best"]]
+            out["tips"]=tips.get(slug,{}).get("tips",[])
+        result.append(out)
+    instances=parse_table(assignment(files["Dungeons.lua"],"ns.dungeons"))
+    if len(instances)<30:raise ValueError("Incomplete dungeon data")
+    for id,r in instances.items():
+        if not isinstance(r.get("n"),str):raise ValueError("Invalid instance")
+        # Bevara källmarkering för loot; inga antaganden om dropchans, utrustning eller strategier.
+        result.append(dict(id="dungeon:"+str(id),name=r["n"],kind="dungeon",mode=r.get("kind"),levels=r.get("lv"),levelSource=r.get("lvSrc"),size=r.get("size"),zone=r.get("zone"),entrances=r.get("ent",[]),bosses=r.get("bosses",[]),loot=r.get("loot",[])))
+    return result
+
+def refresh_helper(path,get=fetch):
+    m=json.loads(get(MANIFEST,1<<20))["addon"]
+    version=m["version"];digest=m["sha256"]
+    if not re.fullmatch(r"[0-9a-f]{64}",digest) or not re.fullmatch(r"downloads/ForeverDB\.zip\?v=[0-9a-f]+",m["url"]):raise ValueError("Unexpected helper manifest")
+    with sqlite3.connect(path) as db:
+        prev=db.execute("SELECT v FROM meta WHERE k='guide_helper_digest'").fetchone()
+        if prev and prev[0]==digest:return version
+    raw=get(SOURCE+m["url"],20<<20)
+    if len(raw)!=m["bytes"] or hashlib.sha256(raw).hexdigest()!=digest:raise ValueError("Helper checksum")
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        def read(name):
+            i=z.getinfo("ForeverDB_Helper/"+name)
+            if i.file_size>3<<20:raise ValueError("Helper file limit")
+            return z.read(i).decode("utf-8")
+        files={name:read("Data/"+name) for name in HELPER_FILES}
+        notice=read("NOTICE.txt")
+        license=read("LICENSE.txt")
+    rows=parse_helper(files)
+    with sqlite3.connect(path,timeout=15) as db:
+        db.execute("DELETE FROM guides WHERE id LIKE 'profession:%' OR id LIKE 'dungeon:%'")
+        db.executemany("INSERT INTO guides VALUES(?,?,?)",[(r["id"],r["name"],json.dumps(r,ensure_ascii=False)) for r in rows])
+        db.executemany("INSERT OR REPLACE INTO meta VALUES(?,?)",[("guide_helper_version",version),("guide_helper_digest",digest),("helper_notice",notice),("helper_license",license)])
+    return version
+
+def profession_plan(path,d,character,market,now):
+    x=character or {};skill=next((r for r in x.get("skills") or [] if r.get("name","").casefold()==d["name"].casefold()),None)
+    side=(x.get("market") or {}).get("side")
+    faction={"Horde":"h","Alliance":"a"}.get(side)
+    out=dict(character=x.get("name"),stamp=x.get("stamp"),skill=skill,faction=faction)
+    if not skill or type(skill.get("rank")) is not int or skill["rank"]<1:return out
+    rank=skill["rank"];cap=skill.get("cap") or 0
+    if cap and rank>=cap:
+        out["training"]=next((r for r in d["ranks"] if r["max"]>cap),None)
+        out["atCap"]=True;return out
+    if d["mode"]!="craft":
+        out["gather"]=next((r for r in d["zones"] if r["start"]<=rank<r["end"]),None);return out
+    if not faction:return out
+    step=next((r for r in d["routes"][faction] if r["a"]<=rank<r["b"]),None)
+    if not step:return out
+    target=min(step["b"],cap) if cap else step["b"]
+    # Samma sannolikhetsantagande som upstream; inte garanterat antal hantverk.
+    crafts=math.ceil(sum(1 if n<step["y"] else (step["g"]-step["y"])/(step["g"]-n) for n in range(rank,target)))
+    out.update(step=step,target=target,crafts=crafts,materials=[])
+    def count(field,id):
+        rows=x.get(field)
+        if not isinstance(rows,list):return None
+        return sum(r["count"] for r in rows if r.get("id")==id and type(r.get("count")) is int and r["count"]>=0)
+    scope=x.get("market") or {}
+    matched=(scope.get("status"),scope.get("region"),scope.get("rules"),scope.get("side"),market)==("Match","EU","PvP","Horde","umbral:eu:113")
+    with sqlite3.connect(path) as db:
+        for m in step["materials"]:
+            needed=m["count"]*crafts;bags=count("bags",m["id"]);bank=count("bank",m["id"])
+            missing=max(0,needed-bags) if bags is not None else None
+            remaining=max(0,missing-bank) if missing is not None and bank is not None else None
+            quote=db.execute("SELECT low,qty,stamp,name FROM quote WHERE market=? AND id=?",(market,m["id"])).fetchone() if matched else None
+            price=quote[0] if quote and quote[1]>0 and 0<=now-quote[2]<=7200 else None
+            name=m["name"]
+            if name.startswith("Item #"):
+                known=db.execute("SELECT name FROM knowledge WHERE kind='item' AND id=?",(m["id"],)).fetchone()
+                name=known[0] if known else next((a["name"] for a in (x.get("bags") or [])+(x.get("bank") or []) if a.get("id")==m["id"] and isinstance(a.get("name"),str)),quote[3] if quote else name)
+            out["materials"].append(dict(m,name=name,needed=needed,bags=bags,bank=bank,missing=missing,afterBank=remaining,price=price,available=quote[1] if price else None,quoteStamp=quote[2] if price else None))
+    out["bankStamp"]=x.get("bankStamp");return out
 
 def init(path):
     with sqlite3.connect(path) as db:

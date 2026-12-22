@@ -14,7 +14,7 @@ import bridge
 import forge_desktop
 import update_addons as updater
 
-VERSION = "0.26.4"
+VERSION = "0.26.5"
 REPO = "repos/soup-for-hands/Hugin"
 MODULES = ("companion.py", "bridge.py", "forge_desktop.py", "update_addons.py", "index.html")
 

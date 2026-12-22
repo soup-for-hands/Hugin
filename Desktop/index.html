@@ -57,8 +57,10 @@ main{margin:0 auto;padding:0 clamp(12px,3vw,40px) 25px;max-width:1450px}
 header{margin-bottom:10px;gap:12px;flex-wrap:wrap}
 #globalResults,#guideContent,#accountResults,#pinList{overflow-wrap:anywhere}
 .hubrow{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--edge);padding:10px 0;flex-wrap:wrap}
+.hubrow>div>small{display:block;color:var(--dim)}
 .hubrow button{white-space:normal;text-align:left}
 .hubgrid{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,3fr);gap:16px}
+#guideList{max-height:65vh;overflow:auto}#guideList summary{padding:10px 0;color:var(--accent)}
 #guideList button{display:block;width:100%;text-align:left;margin:3px 0}
 #guideContent li{margin:6px 0}#guideContent select{max-width:100%}
 @media(max-width:780px){aside{padding:7px;flex-wrap:wrap;overflow:visible}aside span{display:inline}aside svg{display:none}aside button{padding:5px 8px}aside strong{font-size:14px}aside strong img{width:24px;height:24px}main{margin:0;padding:0 12px 22px}.hubgrid{grid-template-columns:1fr}#guideList{max-height:160px;overflow:auto}header input{flex:1;min-width:160px}.stats{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}}
@@ -97,7 +99,7 @@ header{margin-bottom:10px;gap:12px;flex-wrap:wrap}
 <section class="box" id="inspect" hidden><button style="float:right" id="dismiss" aria-label="Close inspection">×</button><div class="eye" id="owned"></div><h2 id="detail">Select an item</h2><button id="watchSelected">Save to watchlist</button><details id="priceRules"><summary>Price alerts</summary><p class="muted">Lowest asking price per unit. Values in gold.</p><label>Below <input id="below" type="number" min="0.0001" step="0.0001" placeholder="Optional"></label><label>Above <input id="above" type="number" min="0.0001" step="0.0001" placeholder="Optional"></label><button id="saveRule">Save alerts</button><small id="ruleStatus"></small></details><small id="chartnote">Daily candles of sampled lowest asking prices. Missing days are not filled.</small><svg class="chart" id="chart" viewBox="0 0 500 245" role="img" aria-label="Daily lowest asking price candles"></svg><div id="days" class="scroll"></div><div id="refs" class="scroll"></div><div id="hourlyHistory" class="scroll"></div><div id="marketContext" class="scroll"></div></section></div>
 <section class="box knowledge" hidden><h2>Knowledge index</h2><small id="kb">Optional community dataset. Import it from the included launcher.</small><div id="knowledge"></div></section>
 </article>
-<article id="guides" hidden><div class="hubgrid"><section class="box"><h2>Classes</h2><input id="guideQuery" placeholder="Find class or spec"><div id="guideList"></div></section><section class="box"><div id="guideContent"><h2>Class guides</h2><p>Guide data downloads automatically when Hugin starts. Choose a specialization.</p></div><p class="muted" id="guideStatus"></p><a href="https://foreverdb.net" target="_blank" rel="noopener noreferrer">Data from ForeverDB.net</a> · GPL-3.0 with attribution. Source: add-on data files.</section></div></article>
+<article id="guides" hidden><div class="hubgrid"><section class="box"><h2>Guide library</h2><input id="guideQuery" placeholder="Find a guide"><div id="guideList"></div></section><section class="box"><div id="guideContent"><h2>Guides</h2><p>Choose a class, profession or dungeon reference. Data is cached for offline use.</p></div><p class="muted" id="guideStatus"></p><a href="https://foreverdb.net" target="_blank" rel="noopener noreferrer">Data from ForeverDB.net</a> · GPL-3.0 with attribution. Classic training and gathering data: <a href="https://github.com/cmangos/classic-db" target="_blank" rel="noopener noreferrer">CMaNGOS classic-db</a>.</section></div></article>
 <article id="database" hidden><section class="box"><h2>Search database</h2><input id="dbQuery" placeholder="Search items, NPCs, quests, recipes"><div id="dbResults"></div></section><section class="box"><h2>Favorites</h2><div id="pinList"></div></section></article>
 <article id="settings" hidden><section class="box"><h2>Installation</h2><label id="autostartLabel" hidden><input type="checkbox" id="autostart"> Start Hugin when I sign in to Windows</label><p id="gameFolder" style="overflow-wrap:anywhere">Connect WoW from Overview.</p><div id="install"></div><p class="muted">Right-click the Hugin tray icon to sign in to GitHub or exit Desktop. Updates load on restart.</p></section>
 <section class="box"><h2>Character sync</h2><p>In WoW, use /fg sync auto to keep your snapshot current. Use /fg sync off to stop sharing new snapshots.</p><button id="copy" hidden>Copy snapshot</button><label id="prefs"><input type="checkbox" id="icons">Cache Classic icons from Wowhead</label><small>Optional. Requests item IDs and icon names only. Cached icons may differ in Forever.</small></section>
@@ -328,7 +330,8 @@ async function sync(){
   el('funds').disabled=!match||age>300||x.money-(m?.reserve||0)<100
   set('scope',match?'EU PvP Horde · excludes reserved gold. Budget expires after five minutes.':'Check market scope · wallet link requires matching EU PvP Horde data.')
   const key=JSON.stringify(x);if(key===signature)return
-  signature=key;snapshot=x
+  const changed=JSON.stringify([snapshot?.name,snapshot?.skills,snapshot?.bags])!==JSON.stringify([x?.name,x?.skills,x?.bags]);signature=key;snapshot=x
+  if(changed&&activeGuide.startsWith('profession:')&&!el('guides').hidden)displayGuide(activeGuide)
   el('character').hidden=el('copy').hidden=!x
   set('hero',x?x.name+' · Level '+x.level+' '+x.class:'Character sync')
   set('zone',x?[x.zone,m?.region,m?.rules,m?.side].filter(Boolean).join(' · '):'Outside combat, type /fg sync auto in WoW. Use /fg sync push for a fresh snapshot.')
@@ -375,20 +378,56 @@ async function globalSearch(){
  const q=el('quick').value.trim(),box=el('globalResults');if(!q){box.hidden=true;return}
  box.hidden=false;box.replaceChildren(node('h2','Search results'),button('Close',()=>box.hidden=true))
  try{const [rs,chars]=await Promise.all([api('search?q='+enc(q)),api('account')]);for(const r of rs)resultRow(box,r)
- for(const x of chars){if((x.name+' '+x.class).toLowerCase().includes(q.toLowerCase()))row(box,x.name,[button('Characters',()=>{go('characterView');box.hidden=true})]);for(const a of [...(x.bags||[]),...(x.bank||[])]){if((a.name+' '+a.id).toLowerCase().includes(q.toLowerCase()))row(box,x.name+' · '+a.name+' × '+a.count,[button('Market',()=>{inspect(a);box.hidden=true})])}}
+ for(const x of chars){if((x.name+' '+x.class).toLowerCase().includes(q.toLowerCase()))row(box,x.name,[button('Characters',()=>{go('characterView');box.hidden=true})]);for(const a of [...(x.bags||[]).map(a=>({...a,location:'Bags'})),...(x.bank||[]).map(a=>({...a,location:'Bank'}))]){if((a.name+' '+a.id).toLowerCase().includes(q.toLowerCase()))row(box,x.name+' · '+a.location+' · '+a.name+' × '+a.count,[button('Market',()=>{inspect(a);box.hidden=true})])}}
  if(box.children.length===2)box.append(node('p','No local matches.'))}catch{box.append(node('p','Search unavailable'))}
 }
+let activeGuide='',guideRequest=0,guideGroup='class'
 async function catalog(){
- const list=el('guideList');try{const d=await api('catalog?q='+enc(el('guideQuery').value));list.replaceChildren();for(const r of d.rows)list.append(button(r.name,()=>displayGuide(r.id)))
- if(!d.rows.length)list.textContent='No cached guides yet.'
- set('guideStatus',d.meta.guide_version?'Data '+d.meta.guide_version+' · '+d.meta.guide_invalid+' invalid builds excluded':'Waiting for first download')
+ const list=el('guideList');try{const q=el('guideQuery').value,d=await api('catalog?q='+enc(q));if(q!==el('guideQuery').value)return;list.replaceChildren();
+ const groups=[['class','Class builds & rotations'],['profession','Professions'],['dungeon','Dungeons & raids']]
+ for(const [kind,label] of groups){const rs=d.rows.filter(r=>kind==='class'?!/^(profession|dungeon):/.test(r.id):r.id.startsWith(kind+':'));if(!rs.length)continue
+ const section=document.createElement('details');section.open=!!q||kind===guideGroup;section.append(node('summary',label+' · '+rs.length));section.ontoggle=()=>{if(section.open)guideGroup=kind};for(const r of rs)section.append(button(r.name,()=>displayGuide(r.id)));list.append(section)}
+ if(!d.rows.length)list.textContent=q?'No matching guides':'Waiting for first download'
+ set('guideStatus',[d.meta.guide_version?'Class data '+d.meta.guide_version+' · '+d.meta.guide_invalid+' invalid builds excluded':'Class data not downloaded',d.meta.guide_helper_version?'Reference data '+d.meta.guide_helper_version:'Reference data not downloaded'].join(' · '))
  }catch{list.textContent='Guide catalogue unavailable'}
 }
 el('guideQuery').oninput=catalog
+function collapsible(parent,label){const d=document.createElement('details');d.append(node('summary',label));parent.append(d);return d}
+function trainerList(parent,trainers,seen){
+ for(const t of trainers||[]){const info=[t.name,t.zone,Number.isFinite(t.x)&&Number.isFinite(t.y)?t.x.toFixed(1)+', '+t.y.toFixed(1):'',seen?.includes(t.name)?'Recipe seen in Forever':t.seen?'NPC seen in Forever · check training':'Classic / unverified',t.cost!=null?fmt(t.cost)+' listed base price':'',t.limited?'Limited stock':''].filter(Boolean).join(' · ');row(parent,info,[])}
+}
+function renderProfession(box,d){
+ const p=d.plan||{},sk=p.skill
+ box.append(node('p',sk?p.character+' · '+sk.rank+' / '+(sk.cap||'—')+' · '+new Date(p.stamp*1000).toLocaleString():'No skill snapshot for this profession. Browse the reference below.'))
+ const side=p.faction,rank=p.training
+ if(p.atCap){box.append(node('h2',rank?'Train the next rank':'Skill cap reached'));if(rank){box.append(node('p',rank.r+' · Level '+rank.lv+' · Skill '+rank.sk+' · '+fmt(rank.cost)+' base training price'));trainerList(box,side?rank.trainers[side]:[...(rank.trainers.a||[]),...(rank.trainers.h||[])])
+ if(rank.book||rank.q)box.append(node('p','Rank may require a book or quest; verify in game.'))}}
+ if(p.step){const r=p.step,learn=r.learn||{};box.append(node('h2',r.n+' · '+sk.rank+' → '+p.target),node('p','Estimated '+p.crafts+' crafts · skill-ups are not guaranteed. Verify recipe availability in WoW.'))
+ if(r.tools?.length||r.focus)box.append(node('small',[...(r.tools||[]),r.focus].filter(Boolean).join(' · ')))
+ let total=0,complete=true,missingTotal=0
+ for(const m of p.materials){const need=m.missing,desc=m.name+' × '+m.needed+' · '+(m.bags==null?'Bags unknown':m.bags+' in bags')+(m.bank!=null?' · '+m.bank+' in bank':'')+(need!=null?' · '+need+' missing from bags':'')+(m.afterBank!=null?' · '+m.afterBank+' after bank':'');const div=node('div','');div.className='hubrow';const info=node('div',desc);info.append(node('small',m.price!=null?fmt(m.price)+' per unit · '+m.available+' listed':'No matching fresh quote'));div.append(info,button('Price history',()=>inspect(m)));box.append(div)
+ if(need==null){complete=false;continue}missingTotal+=need;if(need>0){if(m.price==null||m.available<need)complete=false;else total+=m.price*need}}
+ if(p.bankStamp)box.append(node('small','Bank snapshot: '+new Date(p.bankStamp*1000).toLocaleString()+' · may be out of date'))
+ box.append(node('p',complete?(missingTotal?'Lowest-ask estimate for missing bag materials: '+fmt(total)+' (not actual purchase cost)':'Recorded bag materials cover this step'):'Total cost unavailable · missing or insufficient price / inventory data'))
+ if(learn.trainers?.length||learn.vendors?.length||learn.book||learn.quest||learn.drops){const panel=collapsible(box,'Where to learn this recipe');if(learn.cost!=null)panel.append(node('p','Listed base training cost: '+fmt(learn.cost)+' · your reputation discount is not known.'));trainerList(panel,learn.trainers?.filter(t=>!t.side||!side||t.side===side),learn.seen);trainerList(panel,learn.vendors?.filter(t=>!t.side||!side||t.side===side));if(learn.book)panel.append(button('Recipe item #'+learn.book,()=>inspect({id:learn.book,name:'Recipe #'+learn.book})));if(learn.quest||learn.drops)panel.append(node('small','Recipe has a quest or drop source; verify in game.'))}
+ }else if(p.gather){box.append(node('h2','Gathering route · '+sk.rank+' → '+Math.min(sk.cap||p.gather.end,p.gather.end)),node('p',p.gather.zones.join(' · ')),node('small','Classic spawn / level references; check faction and access.'))}
+ else if(sk&&!p.atCap)box.append(node('p','No matching next step for this skill / faction.'))
+ if(d.routes){const all=collapsible(box,'Full leveling route');const sides=side?[side]:['h','a'];for(const f of sides){all.append(node('h2',f==='h'?'Horde':'Alliance'));for(const r of d.routes[f])row(all,r.a+'–'+r.b+' · '+r.n,[])}}
+ else{const all=collapsible(box,'Gathering zones by skill');for(const r of d.zones||[])row(all,r.start+'–'+r.end+' · '+r.zones.join(', '),[]);for(const t of d.tips||[])all.append(node('p',t))}
+}
+function renderDungeon(box,d){
+ box.append(node('p',[d.zone,d.levels?.length?'Levels '+d.levels.join('–'):'',d.size?d.size+' players':''].filter(Boolean).join(' · ')))
+ for(const e of d.entrances||[])if(Number.isFinite(e.x)&&Number.isFinite(e.y))row(box,'Entrance · '+(e.zone||d.zone||'')+' '+e.x.toFixed(1)+', '+e.y.toFixed(1),[])
+ box.append(node('h2','Bosses'));for(const [i,b] of (d.bosses||[]).entries()){
+  const loot=(d.loot||[]).filter(r=>r.b===i+1),panel=collapsible(box,b.n+(loot.length?' · '+loot.length+' loot references':''));if(!loot.length)panel.append(node('small','No loot references indexed.'));for(const a of loot)row(panel,a.name+' · '+(a.src==='s'?'Observed loot':a.src==='c'?'Client association':'Source reference'),[button('Item prices',()=>inspect(a))])
+ }
+ box.append(node('small','Reference only. Recorded loot does not guarantee a drop. Boss strategies and quest completion are not supplied by this catalogue.'))
+}
 async function displayGuide(id){
- const box=el('guideContent');box.replaceChildren(node('p','Loading…'))
- try{const d=await api('guide?id='+enc(id));if(!d)throw Error()
- box.replaceChildren(node('h2',d.name),button('Save specialization',e=>savePin('guide',d.id,d.name).then(()=>e.target.textContent='Saved')))
+ activeGuide=id;const request=++guideRequest,box=el('guideContent');box.replaceChildren(node('p','Loading…'))
+ try{const d=await api('guide?id='+enc(id));if(request!==guideRequest)return;if(!d)throw Error()
+ box.replaceChildren(node('h2',d.name),button('Save guide',e=>savePin('guide',d.id,d.name).then(()=>e.target.textContent='Saved').catch(()=>e.target.textContent='Save failed')))
+ if(d.kind==='profession'){renderProfession(box,d);return}if(d.kind==='dungeon'){renderDungeon(box,d);return}
  const build=document.createElement('select'),levels=document.createElement('select'),detail=node('div','')
  d.builds.forEach((b,i)=>build.add(new Option('Level '+b.lv+' · '+b.purpose+' · '+b.title,i)))
  d.cards.forEach((c,i)=>levels.add(new Option('Level '+c.level+' · '+c.src,i)))
@@ -400,7 +439,7 @@ async function displayGuide(id){
  for(const [k,label] of [['single','Single target'],['aoe','AoE']]){detail.append(node('h2',label));const list=node('ol','');for(const t of c[k]||[])list.append(node('li',t.a+' — '+(t.n||'')));detail.append(list)}
  if(c.notes)detail.append(node('p',typeof c.notes==='string'?c.notes:JSON.stringify(c.notes)))
  };build.onchange=levels.onchange=draw;draw()
- }catch{box.textContent='Guide unavailable'}
+ }catch{if(request===guideRequest)box.textContent='Guide unavailable'}
 }
 async function account(){
  const box=el('accountResults'),q=el('accountQuery').value.toLowerCase()

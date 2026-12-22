@@ -81,3 +81,44 @@ class Hub(unittest.TestCase):
         manifest={"data":{"version":"new","files":[{"path":"Data/"+n,"url":"downloads/addon-data/"+n+"?v=ab","bytes":3,"sha256":hashlib.sha256(b"abc").hexdigest()} for n in h.FILES]}}
         with self.assertRaises(ValueError):h.refresh(self.path,lambda url,limit:json.dumps(manifest).encode() if url==h.MANIFEST else b"bad")
         self.assertEqual(h.catalog(self.path,"")["rows"][0]["name"],"Old")
+
+    def test_profession_projection(self):
+        import time
+        now=int(time.time());market="umbral:eu:113"
+        step={"a":100,"b":112,"y":100,"g":115,"materials":[{"id":2838,"name":"Item #2838","count":1}]}
+        d={"name":"Blacksmithing","mode":"craft","routes":{"h":[step]},"ranks":[{"max":150},{"max":225}]}
+        x={"name":"Bengt Hoven","stamp":now,"skills":[{"name":"Blacksmithing","rank":101,"cap":150}],"bags":[{"id":2838,"count":4,"name":"Heavy Stone"}],"bank":[{"id":2838,"count":8}],"bankStamp":now-20000,"market":{"status":"Match","side":"Horde","region":"EU","rules":"PvP"}}
+        f.store(self.path,market,now,{2838:("Heavy Stone",150,150,100,10,5)},now)
+        plan=h.profession_plan(self.path,d,x,market,now)
+        self.assertEqual((plan["target"],plan["crafts"]),(112,22))
+        m=plan["materials"][0]
+        self.assertEqual((m["needed"],m["missing"],m["afterBank"],m["price"],m["name"]),(22,18,10,150,"Heavy Stone"))
+        self.assertIsNone(h.profession_plan(self.path,d,dict(x,bags=None),market,now)["materials"][0]["missing"])
+        self.assertIsNone(h.profession_plan(self.path,d,x,market,now+7201)["materials"][0]["price"])
+        self.assertIsNone(h.profession_plan(self.path,d,x,"other",now)["materials"][0]["price"])
+        capped=dict(x,skills=[{"name":"Blacksmithing","rank":150,"cap":150}])
+        self.assertEqual(h.profession_plan(self.path,d,capped,market,now)["training"]["max"],225)
+        limited=dict(x,skills=[{"name":"Blacksmithing","rank":101,"cap":105}])
+        self.assertEqual(h.profession_plan(self.path,d,limited,market,now)["target"],105)
+
+    def test_helper_checksum_and_atomic_replacement(self):
+        import io,zipfile
+        from unittest.mock import patch
+        data=io.BytesIO()
+        with zipfile.ZipFile(data,"w") as z:
+            for k in h.HELPER_FILES:z.writestr("ForeverDB_Helper/Data/"+k,"fake")
+            z.writestr("ForeverDB_Helper/NOTICE.txt","notice")
+            z.writestr("ForeverDB_Helper/LICENSE.txt","license")
+        raw=data.getvalue()
+        manifest={"addon":{"version":"1","url":"downloads/ForeverDB.zip?v=ab","bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}}
+        def get(url,limit):return json.dumps(manifest).encode() if url==h.MANIFEST else raw
+        with sqlite3.connect(self.path) as db:
+            db.execute("INSERT INTO guides VALUES('warrior:arms','Warrior Arms','{}')")
+            db.execute("INSERT INTO guides VALUES('profession:old','Old','{}')")
+        with patch.object(h,"parse_helper",return_value=[{"id":"profession:new","name":"New"}]):
+            self.assertEqual(h.refresh_helper(self.path,get),"1")
+        self.assertEqual({r["id"] for r in h.catalog(self.path,"")["rows"]},{"warrior:arms","profession:new"})
+        manifest["addon"]["sha256"]="0"*64
+        with self.assertRaises(ValueError):h.refresh_helper(self.path,get)
+        self.assertEqual(len(h.catalog(self.path,"")["rows"]),2)
+        with self.assertRaises(ValueError):h.embedded_table('ns.foo = [=[return os.execute("bad")]=]','ns.foo')
