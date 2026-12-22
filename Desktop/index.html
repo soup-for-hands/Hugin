@@ -69,6 +69,8 @@ header{margin-bottom:10px;gap:12px;flex-wrap:wrap}
 aside button[data-page=settings] span{display:none}aside button[data-page=settings] svg{display:block;width:18px;height:18px}
 #guideContent li{margin:6px 0}#guideContent select{max-width:100%}
 @media(max-width:900px){aside{padding:7px;flex-wrap:wrap;overflow:visible}aside span{display:inline}aside svg{display:none}aside button{padding:5px 8px}aside strong{font-size:14px}aside strong img{width:24px;height:24px}main{margin:0;padding:0 12px 22px}.hubgrid{grid-template-columns:1fr}#guideList{max-height:160px;overflow:auto}header input{flex:1;min-width:160px}.stats{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}}
+.characterTop{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}.characterTop h2,.characterTop p{margin:0}.characterTop select{max-width:100%;width:min(250px,100%);min-width:0}.characterGrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(210px,1fr);gap:16px;align-items:start}.characterGrid .box{min-width:0}#gear{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}#gear .equip{display:flex;align-items:center;gap:9px;min-width:0;width:100%;border:0;border-bottom:1px solid var(--edge);background:none;padding:5px 4px;line-height:1.25;text-align:left;border-radius:0}#gear .equip.item{cursor:pointer}#gear .equip:hover.item{background:#292319}#gear .equip .itemicon{width:32px;height:32px;border-radius:3px}#gear .equip .emptyIcon{background:#151410;border-color:#393227;color:#605747}#gear .equip>span:last-child{min-width:0;overflow-wrap:anywhere}#gear .equip small{display:block;color:var(--dim);font-size:11px}#attributes .attribute{display:flex;gap:12px;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--edge);font-variant-numeric:tabular-nums}#attributes .attribute:last-child{border:0}#attributes h3{margin:12px 0 0;color:var(--accent);font-size:13px;font-weight:600}#attributes h3:first-child{margin-top:0}
+@media(max-width:850px){.characterGrid{grid-template-columns:1fr}}@media(max-width:540px){#gear{gap:2px 6px}#gear .equip{font-size:12px;padding:4px 2px;gap:6px}#gear .equip .itemicon{width:26px;height:26px}#gear .equip small{font-size:10px}.characterGrid,.characterTop{gap:10px}.characterGrid .box,.characterTop{padding:12px}}
 </style></head>
 <body><aside><strong><img alt="" width="34" height="34" style="vertical-align:middle;margin-right:12px" src="data:image/png;base64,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">HUGIN</strong><button data-page="overview" title="Overview" aria-label="Overview"><svg viewBox="0 0 24 24"><path d="M3 11 12 3 21 11V21H15V14H9V21H3Z"/></svg><span>Overview</span></button>
 <button data-page="characterView" title="Characters" aria-label="Characters"><svg viewBox="0 0 24 24"><path d="M12 3a4 4 0 1 1 0 8 4 4 0 1 1 0-8 M4 21q0-7 8-7t8 7Z"/></svg><span>Characters</span></button>
@@ -95,7 +97,11 @@ aside button[data-page=settings] span{display:none}aside button[data-page=settin
 <h2 id="hero">Connect your character</h2><div id="zone" class="muted">In WoW, type /fg sync auto outside combat.</div>
 <div id="character" hidden><div class="stats"><div><small>Wallet</small><div class="metric" id="gold"></div></div><div><small>Experience</small><div class="metric" id="xp"></div><progress id="xpBar"></progress></div><div><small>Equipment</small><div class="metric" id="equipped"></div></div></div></div></section>
 <div class="homegrid"><section class="box"><h2>Professions</h2><div id="skills"></div></section><section class="box"><h2>Market watch</h2><div id="watch"></div><button id="watchAll">Open market →</button></section></div></article>
-<article id="characterView" hidden><section class="box"><h2>Account inventory</h2><p id="accountSummary" class="muted"></p><input id="accountQuery" placeholder="Find items across characters"><div id="accountResults"></div></section><section class="box"><h2>Equipped</h2><p id="gearOwner" class="muted">Current character</p><div id="gear">Waiting for sync</div></section><section class="box" style="margin-top:18px"><h2>Inventory</h2><input placeholder="Find an item in your bags" id="filterBag"><div id="bags">Waiting for sync</div></section></article>
+<article id="characterView" hidden>
+<section class="box characterTop"><div><h2 id="characterName">Character sheet</h2><p id="gearOwner" class="muted">Waiting for character sync</p></div><select id="characterSelect" aria-label="Select character"><option value="">Active character</option></select></section>
+<div class="characterGrid"><section class="box"><h2>Equipment</h2><div id="gear">Waiting for sync</div></section><section class="box"><h2>Attributes</h2><div id="attributes">Waiting for sync</div><small class="muted" id="statNote"></small></section></div>
+<section class="box" style="margin-top:16px"><h2>Inventory</h2><input placeholder="Find an item in selected character's bags" id="filterBag"><div id="bags">Waiting for sync</div></section>
+<section class="box" style="margin-top:16px"><h2>Account inventory</h2><p id="accountSummary" class="muted"></p><input id="accountQuery" placeholder="Find items across characters"><div id="accountResults"></div></section></article>
 <article id="prof" hidden style="display:none"><section class="box"><h2>Profession progress</h2><p class="muted">Skill and current training cap from your last sync</p><div id="ranks"></div></section></article>
 <article id="markets" hidden aria-label="Market overview">
 <input id="search" placeholder="Search items by name or ID" maxlength="100" autocomplete="off">
@@ -263,7 +269,34 @@ el('search').oninput=()=>{clearTimeout(timer);serial++;timer=setTimeout(load,200
 let snapshot,signature
 const slots=['','Head','Neck','Shoulders','Shirt','Chest','Waist','Legs','Feet','Wrists','Hands','Ring 1','Ring 2','Trinket 1','Trinket 2','Back','Main hand','Off hand','Ranged','Tabard']
 let selectedAccount=null
+function characterKey(x){return x?.guid||[x?.realm||'',x?.name||'',x?.class||''].join('|')}
+let accountCharacters=[]
+function characterSheet(){
+ const x=selectedAccount||snapshot,gear=el('gear'),attr=el('attributes')
+ gear.replaceChildren();attr.replaceChildren()
+ set('characterName',x?x.name:'Character sheet')
+ set('gearOwner',x?['Level '+x.level,[x.race,x.class].filter(Boolean).join(' '),x.realm,x.zone,'Last synced '+new Date(x.stamp*1000).toLocaleString()].filter(Boolean).join(' · '):'Waiting for character sync')
+ if(Array.isArray(x?.gear)){
+  const bySlot=new Map(x.gear.map(a=>[a.slot,a])),quality=['#9d9d9d','#dfd8c6','#1eff00','#599cff','#b76bfb','#ffad54','#e5cc80']
+  for(const slot of [1,2,3,15,5,9,10,6,7,8,11,12,13,14,16,17,18,4,19]){
+   const a=bySlot.get(slot),r=node(a?'button':'div',''),name=node('span',a?a.name:'Empty slot')
+   r.className='equip'+(a?' item':'');if(a){r.type='button';r.onclick=()=>inspect(a);const i=icon(a);if(quality[a.quality]){i.style.borderColor=quality[a.quality];name.style.color=quality[a.quality]}r.append(i)}else{const i=node('span','–');i.className='itemicon emptyIcon';r.append(i);name.className='muted'}
+   name.prepend(node('small',slots[slot]+(a?.itemLevel?' · iLvl '+a.itemLevel:'')));r.append(name);gear.append(r)
+  }
+ }else gear.textContent=x?'Equipment unavailable in this snapshot.':'Waiting for sync'
+ const rows=Array.isArray(x?.stats)?x.stats:[],values=new Map(rows.filter(r=>Number.isFinite(r.value)).map(r=>[r.key,r.value]))
+ const powerLabels={MANA:'Mana',RAGE:'Rage',ENERGY:'Energy',FOCUS:'Focus'}
+ for(const [group,keys] of [['General',[['health','Max health'],['power',powerLabels[x?.powerType]||'Max power'],['armor','Armor']]],['Primary attributes',[['strength','Strength'],['agility','Agility'],['stamina','Stamina'],['intellect','Intellect'],['spirit','Spirit']]],['Combat',[['attackPower','Attack power'],['crit','Melee crit','%'],['dodge','Dodge','%'],['parry','Parry','%'],['block','Block','%']]]]){
+  const available=keys.filter(([key])=>values.has(key));if(!available.length)continue
+  attr.append(node('h3',group))
+  for(const [key,label,suffix] of available){const r=node('div','');r.className='attribute';r.append(node('span',label),node('span',values.get(key).toLocaleString(undefined,{maximumFractionDigits:2})+(suffix||'')));attr.append(r)}
+ }
+ if(!attr.children.length)attr.textContent=x?'No attributes captured. Update the addon and sync outside combat.':'Waiting for sync'
+ set('statNote',values.size?'Values at last snapshot; temporary buffs may be included. Unavailable stats are omitted.':'')
+}
 function inventory(id){
+ if(id==='gear'){characterSheet();return}
+
  const box=el(id),rows=(selectedAccount||snapshot)?.[id],q=id==='bags'?el('filterBag').value.toLowerCase():''
  box.replaceChildren()
  for(const a of rows||[]){
@@ -342,6 +375,7 @@ async function sync(){
   set('scope',match?'EU PvP Horde · excludes reserved gold. Budget expires after five minutes.':'Check market scope · wallet link requires matching EU PvP Horde data.')
   const key=JSON.stringify(x);if(key===signature)return
   const changed=JSON.stringify([snapshot?.name,snapshot?.skills,snapshot?.bags])!==JSON.stringify([x?.name,x?.skills,x?.bags]);signature=key;snapshot=x
+  if(selectedAccount&&x&&characterKey(selectedAccount)===characterKey(x))selectedAccount=x
   if(changed&&activeGuide.startsWith('profession:')&&!el('guides').hidden)displayGuide(activeGuide)
   el('character').hidden=el('copy').hidden=!x
   set('hero',x?x.name+' · Level '+x.level+' '+x.class:'Character sync')
@@ -459,14 +493,20 @@ async function displayGuide(id){
  }catch{if(request===guideRequest)box.textContent='Guide unavailable'}
 }
 let accountRequest=0
-function chooseCharacter(x){selectedAccount=x;set('gearOwner',x?x.name+' · '+new Date(x.stamp*1000).toLocaleString():'Current character');inventory('gear');inventory('bags')}
+function chooseCharacter(x){selectedAccount=x;el('characterSelect').value=x?characterKey(x):'';characterSheet();inventory('bags')}
+el('characterSelect').onchange=e=>chooseCharacter(accountCharacters.find(x=>characterKey(x)===e.target.value)||null)
 async function account(){
  const box=el('accountResults'),q=el('accountQuery').value.trim().toLowerCase(),request=++accountRequest
  try{const xs=await api('account');if(request!==accountRequest)return;box.replaceChildren()
+ accountCharacters=xs
+ const select=el('characterSelect'),chosen=selectedAccount&&characterKey(selectedAccount)
+ select.replaceChildren(new Option('Active character',''),...xs.map(x=>new Option(x.name+(x.realm?' · '+x.realm:''),characterKey(x))))
+ if(chosen){const updated=xs.find(x=>characterKey(x)===chosen);if(updated&&updated.stamp>=selectedAccount.stamp)selectedAccount=updated;select.value=chosen;characterSheet();inventory('bags')}
+
  const gold=xs.reduce((n,x)=>n+x.money,0),values=xs.flatMap(x=>[x.bagAskValue,x.bankAskValue]).filter(v=>v!=null)
  const priced=xs.reduce((n,x)=>n+(x.bagPricedUnits||0)+(x.bankPricedUnits||0),0),units=xs.reduce((n,x)=>n+(x.bagUnits||0)+(x.bankUnits||0),0)
  set('accountSummary',xs.length+' characters · '+fmt(gold)+' recorded gold'+(values.length?' · '+fmt(values.reduce((n,x)=>n+x,0))+' asking value ('+priced+' / '+units+' recorded units priced)':' · no matching fresh valuation'))
- if(!q){box.append(button('Use active character',()=>chooseCharacter(null)));for(const x of xs){const div=node('div','');div.className='hubrow';const info=node('div',x.name+' · Level '+x.level+' '+x.class);info.append(node('small',fmt(x.money)+' · '+new Date(x.stamp*1000).toLocaleString()),node('small','Bags: '+(x.bagUnits??'unknown')+' units · Bank: '+(x.bankStamp?new Date(x.bankStamp*1000).toLocaleDateString():'not read')));div.append(info,button('View character',()=>chooseCharacter(x)));box.append(div)}return}
+ if(!q){for(const x of xs){const div=node('div','');div.className='hubrow';const info=node('div',x.name+' · Level '+x.level+' '+x.class);info.append(node('small',fmt(x.money)+' · '+new Date(x.stamp*1000).toLocaleString()),node('small','Bags: '+(x.bagUnits??'unknown')+' units · Bank: '+(x.bankStamp?new Date(x.bankStamp*1000).toLocaleDateString():'not read')));div.append(info,button('View character',()=>{chooseCharacter(x);el('characterName').scrollIntoView({block:'center'})}));box.append(div)}return}
  let matching=0;const matches=new Map()
  for(const x of xs)for(const a of [...(x.bags||[]).map(a=>({...a,location:'Bags'})),...(x.bank||[]).map(a=>({...a,location:'Bank'}))]){if(!(a.name+' '+a.id).toLowerCase().includes(q))continue;matching+=a.count;if(!matches.has(a.id))matches.set(a.id,{item:a,rows:[],count:0});const entry=matches.get(a.id);entry.count+=a.count;entry.rows.push([x,a])}
  if(!matches.size)box.append(node('p','No matching recorded items'));else{box.append(node('p',matching+' matching units across recorded bags and bank'));for(const group of matches.values()){const panel=collapsible(box,group.item.name+' × '+group.count);panel.open=matches.size<5;for(const [x,a] of group.rows)row(panel,x.name+' · '+a.location+' × '+a.count+' · '+(a.location==='Bank'&&x.bankStamp?new Date(x.bankStamp*1000).toLocaleDateString():new Date(x.stamp*1000).toLocaleDateString()),[button('Market',()=>inspect(a))])}}

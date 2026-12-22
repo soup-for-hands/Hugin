@@ -1,4 +1,5 @@
 # Utvecklingshistorik
+- [0025 – 2026-12-22 – Karaktärsblad och attribut](0025-2026-12-22/HANDOVER.md)
 - [0024 – 2026-12-22 – Kontoarkiv och inventariesökning](0024-2026-12-22/HANDOVER.md)
 - [0023 – 2026-12-22 – Notiser och Settings](0023-2026-12-22/HANDOVER.md)
 - [0022 – 2026-12-22 – Professions och dungeonreferenser](0022-2026-12-22/HANDOVER.md)

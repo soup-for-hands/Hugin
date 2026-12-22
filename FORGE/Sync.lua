@@ -116,13 +116,63 @@ local function talents()
  end
  return out
 end
+-- Enskilda API-anrop kan vara begränsade. Utelämna då värdet, aldrig hela synken.
+local function optional(fn,...)
+ if type(fn)~="function" then return end
+ local ok,v=pcall(fn,...)
+ if ok and not (issecretvalue and issecretvalue(v)) then return v end
+end
+local function numeric(v)
+ if issecretvalue and issecretvalue(v) then return end
+ if type(v)=="number" and v==v and math.abs(v)<1e10 then return v end
+end
 local function gear()
  local out={}
  for i=1,19 do
   local id=safe(GetInventoryItemID("player",i))
-  if id then out[#out+1]=item(id,1,i) end
+  if id then
+   local row=item(id,1,i)
+   local quality=numeric(optional(GetInventoryItemQuality,"player",i))
+   local link=optional(GetInventoryItemLink,"player",i)
+   local ilvl=link and numeric(optional(C_Item and C_Item.GetDetailedItemLevelInfo or GetDetailedItemLevelInfo,link))
+   if quality and quality>=0 and quality<=8 and quality%1==0 then row=row:sub(1,-2)..',"quality":'..number(quality)..'}' end
+   if ilvl and ilvl>0 and ilvl%1==0 then row=row:sub(1,-2)..',"itemLevel":'..number(ilvl)..'}' end
+   out[#out+1]=row
+  end
  end
  return out
+end
+local function stats()
+ local out={}
+ local function add(key,read)
+  local v=numeric(optional(read))
+  if v then out[#out+1]='{"key":'..str(key)..',"value":'..tostring(math.floor(v*100+0.5)/100)..'}' end
+ end
+ local function effective(fn,...)
+  local base,total=fn(...)
+  if issecretvalue and issecretvalue(total) then return end
+  if total~=nil then return total end
+  return base
+ end
+ for i,key in ipairs({"strength","agility","stamina","intellect","spirit"}) do
+  add(key,function() return effective(UnitStat,"player",i) end)
+ end
+ add("health",function()return UnitHealthMax("player")end)
+ add("power",function()return UnitPowerMax("player")end)
+ add("armor",function()return effective(UnitArmor,"player")end)
+ add("attackPower",function()
+  local base,pos,neg=UnitAttackPower("player")
+  return safe(base)+safe(pos)+safe(neg)
+ end)
+ add("crit",GetCritChance)
+ add("dodge",GetDodgeChance)
+ add("parry",GetParryChance)
+ add("block",GetBlockChance)
+ return out
+end
+local function powerType()
+ local _,token=UnitPowerType("player")
+ return safe(token)
 end
 local function skills()
  local out,known={},{}
@@ -157,9 +207,9 @@ local function capture()
  return table.concat({
   '{"market":',F.marketJSON(),',"name":',str(assert(UnitName("player"))),',"level":',number(UnitLevel("player")),
   ',"guid":',str(UnitGUID and UnitGUID("player")),',"realm":',str(GetRealmName and GetRealmName()),
-  ',"class":',str(UnitClass("player")),',"zone":',str(GetZoneText()),
+  ',"class":',str(UnitClass("player")),',"race":',str(optional(UnitRace,"player")),',"powerType":',str(optional(powerType)),',"zone":',str(GetZoneText()),
   ',"xp":',number(UnitXP("player")),',"maxXP":',number(UnitXPMax("player")),
-  ',"money":',number(GetMoney()),',"gear":',section(gear),
+  ',"money":',number(GetMoney()),',"gear":',section(gear),',"stats":',section(stats),
   ',"bags":',section(bags),',"bank":',section(bank),',"skills":',section(skills),
   ',"talents":',section(talents),',"trades":',section(trades),',"receipts":',section(receipts),',"ledger":',ledger(),'}'})
 end
@@ -202,7 +252,8 @@ local function send(force,flush)
  local ok=pcall(emit,force,flush or GetTime()<fastUntil or F.db.autoBridge and GetTime()-lastPad>=20)
  if not ok then say("Snapshot failed. Check the game APIs or retry outside combat.") end
 end
-bus:SetScript("OnEvent",function(_,event)
+bus:SetScript("OnEvent",function(_,event,unit)
+ if (event=="UNIT_STATS" or event=="UNIT_MAXHEALTH" or event=="UNIT_MAXPOWER") and unit~="player" then return end
  if event=="BANKFRAME_OPENED" then bankOpen=true elseif event=="BANKFRAME_CLOSED" then bankOpen=false end
  if enabled and not pending and not InCombatLockdown() then
   pending=true
@@ -212,7 +263,7 @@ bus:SetScript("OnEvent",function(_,event)
   end)
  end
 end)
-for _,evt in ipairs({"PLAYER_MONEY","BAG_UPDATE_DELAYED","PLAYER_EQUIPMENT_CHANGED","PLAYER_XP_UPDATE","PLAYER_LEVEL_UP","ZONE_CHANGED","ZONE_CHANGED_NEW_AREA","SKILL_LINES_CHANGED","PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD","BANKFRAME_OPENED","BANKFRAME_CLOSED","PLAYERBANKSLOTS_CHANGED","PLAYERBANKBAGSLOTS_CHANGED","MAIL_INBOX_UPDATE","TRAIT_CONFIG_UPDATED"}) do
+for _,evt in ipairs({"PLAYER_MONEY","BAG_UPDATE_DELAYED","PLAYER_EQUIPMENT_CHANGED","PLAYER_XP_UPDATE","PLAYER_LEVEL_UP","ZONE_CHANGED","ZONE_CHANGED_NEW_AREA","SKILL_LINES_CHANGED","PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD","BANKFRAME_OPENED","BANKFRAME_CLOSED","PLAYERBANKSLOTS_CHANGED","PLAYERBANKBAGSLOTS_CHANGED","MAIL_INBOX_UPDATE","TRAIT_CONFIG_UPDATED","UNIT_STATS","UNIT_MAXHEALTH","UNIT_MAXPOWER"}) do
  F.safe(bus.RegisterEvent,bus,evt)
 end
 function F.sync(mode)

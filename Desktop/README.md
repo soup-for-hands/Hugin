@@ -1,4 +1,4 @@
-# Hugin Desktop 0.26.7
+# Hugin Desktop 0.26.8
 
 Nya Windows-skalet använder Edge i appläge och en ikon vid klockan. Den första installationen behöver hela Windows-paketet. Valfria föremålsikoner skickar föremåls-ID och ikonnamn till Wowhead och Zamimg. Senaste karaktär sparas lokalt mellan starter.
 
@@ -63,3 +63,7 @@ Windows-notiser är av som standard och aktiveras i Settings → Notifications. 
 När addonet har uppdaterats och synkats (`/reload`, `/hg sync push`) får bokförda transaktioner och kvitton stabila lokala ID:n. Desktop arkiverar dem i SQLite per karaktär och saved-data-epoch, bevarar äldre poster och hanterar uttryckliga undo-händelser. Identiska, separata auktioner räknas separat. Äldre legacy-rader som fortfarande finns i addonets logg kan migreras vid första synk; rader som redan försvunnit kan inte återställas. Exporten omfattar de senaste 100 per typ och högst 500 undo-ID:n per snapshot. Arkivet är inte en garanti om komplett handelshistorik medan Hugin varit avstängt. Konflikt eller ändrad epoch exkluderar osäkra poster från summering för att undvika dubbelräkning.
 
 Säljkvittots netto, matchad bokförd vinst (vägd anskaffningskostnad, kan innehålla manuella poster) och observerade fakturaköp/checkout visas separat. Dagliga resultat avser avläsnings-/bokföringsdag, inte nödvändigtvis när auktionen såldes. Inga simulerade vinster. Sök i kontots väskor och senast lästa bank med totalsumma per item-ID. Delvis prissatt inventarievärde anges med antalet prissatta enheter från matchande färska utropspriser, inte realiserbart värde. Ny `/hg`/`/hugin` öppnar Overview; gamla `/fg`/`/forge` fungerar som förut. Versionsfält läser TOC-metadata.
+
+## Karaktärsblad (0.26.8)
+
+Characters visar den aktiva eller valda tidigare synkade karaktären med namn exakt som klienten returnerade, ras, klass, level, realm och avläsningstid. Utrustningen visas per utrustningsplats, med kvalitetsfärg och faktiskt item level när API:n ger detta. Attributes visar avlästa värden (inklusive eventuella tillfälliga buffs vid snapshot). Saknade eller begränsade värden utelämnas; inga fabricerade stats eller 3D-modeller. Förhandsvisningen är testad vid smal och bred fönsterstorlek. Uppdatera addonet, /reload och /hg sync push för nya fält. Forever-klientens faktiska API-stöd och fullständiga namn behöver verifieras i speltest.

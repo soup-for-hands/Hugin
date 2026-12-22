@@ -45,10 +45,18 @@ class Reader:
                 return
             if any(type(x.get(k)) is not int or x[k] < 0 for k in ("money", "level")) or not x["level"]:
                 return
-            for field in ("skills", "bags", "gear", "bank", "talents", "trades", "receipts"):
+            for field in ("skills", "bags", "gear", "bank", "talents", "trades", "receipts", "stats"):
                 if x.get(field) is not None and (not isinstance(x[field], list) or
                         not all(isinstance(row, dict) for row in x[field])):
                     return
+            if x.get("stats") is not None:
+                rows=x["stats"]
+                keys={"strength","agility","stamina","intellect","spirit","health","power","armor",
+                      "attackPower","crit","dodge","parry","block"}
+                if len(rows)>len(keys) or any(not isinstance(row.get("key"),str) or row["key"] not in keys or
+                        type(row.get("value")) not in (int,float) or
+                        not -1e10<row["value"]<1e10 for row in rows):
+                    x["stats"]=None
             x.update(stamp=stamp, seq=seq)
             json.dumps(x, allow_nan=False)
             self.packet = x

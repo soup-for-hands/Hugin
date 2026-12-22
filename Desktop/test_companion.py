@@ -27,6 +27,18 @@ class CompanionTests(unittest.TestCase):
             p.write_bytes(b"FORGE2 1700000000 1 2/2 00\n")
             self.assertIsNone(r.poll(p))
 
+    def test_optional_attribute_payload(self):
+        r=Reader()
+        def feed(stats,seq):
+            raw=json.dumps(dict(name="Bengt Hoven",money=3,level=27,stats=stats)).encode()
+            r.line(f"FORGE2 1700000000 {seq} 1/1 {raw.hex()}".encode())
+        feed([{"key":"dodge","value":0},{"key":"strength","value":120}],1)
+        self.assertEqual(r.packet["stats"][0]["value"],0)
+        feed([{"key":["wrong"],"value":5}],2)
+        self.assertIsNone(r.packet["stats"])
+        feed([{"key":"strength","value":"unknown"}],3)
+        self.assertIsNone(r.packet["stats"])
+
     def test_private_release(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

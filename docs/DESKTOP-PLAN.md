@@ -9,7 +9,8 @@ Beslut 2026-12-22. Desktop är ett lokalt program för kontoöversikt, offline-A
 - [x] Talangträd, målbyggen och rotationskort för 27 specs, källhänvisning.
 - [x] Separata karaktärssnapshots med GUID och realm när addon levererar dem.
 - [x] Bank och aktiva talent-ranks exporteras när klient-API tillåter; bevaras lokalt. Mocktest godkänt, live ej verifierat.
-- [ ] Fullständigt namn från Forever, stats, talents, kända spells, Legacy, inventoryvarianter och flera WoW-installationer. Bankdata ska märkas med senaste faktiska bankbesök.
+- [x] Opt-in stats och utrustningsmetadata: ras, power type, primärattribut, max health/power, armor, attack power, crit/dodge/parry/block där API tillåter. Värden härrör från aktuell snapshot, inte guideberäkning. Visar hela UnitName-värdet utan att förkorta. Mocktest godkänt.
+- [ ] Verifiera fullständigt namn och stats i Forever-klienten, talangnamn, kända spells, Legacy, inventoryvarianter och flera WoW-installationer. Bankdata märks redan med senaste faktiska bankbesök.
 - [x] Professions och dungeon-/raidreferenser från fria Helper-zip, 12 professions och 49 instanser. Automatisk aktuellt-skill-materialplan, väskor och senast avläst bank; färsk lokal prisindikation.
 - [ ] Fler guider (quest routes, farming, macros, BiS). Dungeonmekanik och queststatus saknas i den importerade referensen. In-game tracker kvar.
 - [ ] Bevisad tvåvägssynk. Först export/import av guidekod, sedan validerat addon-datautbyte med /reload om nödvändigt. Ingen automatisk spelinput.
@@ -22,6 +23,7 @@ Beslut 2026-12-22. Desktop är ett lokalt program för kontoöversikt, offline-A
 - [x] Enkel statuspanel, marknadsförändringar för sparade föremål, daglig lokal backup och manuell backup.
 - [x] Samlad Settings med kategorier, kugghjul och kompakt responsiv topprad. Headless UI-test vid 480/640/800/1366 px, visuellt inspekterade fixtures.
 - [ ] Native desktop-skal eller förbättrat Edge-appskal, verkligt Windows-fönsterprov, sessionshistorik, flera DPI och profilspecifika layoutval. Användarens referens: Blitz topprad, kompakt Hugin-skiss, verklig WoW character sheet, inte duplicera in-game-flikar.
+- [x] Karaktärsblad med alt-väljare, utrustningsplatser, kvalitetsfärg, item level och grupperade faktiska attribut. Fälten valfria och förra snapshot används inte som aktuell stat.
 - [ ] Äkta karaktärsmodell med utrustning och rotation, kontrollera licens och datakälla först. Ingen påhittad utrustning.
 - [x] Lokal återställningsfunktion vid nästa omstart, bekräftelse och säkerhetskopia före återställning. Windows-speltest kvar.
 - [x] Valfri Windows-autostart via Settings (Windows-test kvar).
@@ -42,7 +44,8 @@ Beslut 2026-12-22. Desktop är ett lokalt program för kontoöversikt, offline-A
 - [ ] Crafting/farming, watchlist och portfölj per konto. Ingen automatiserad handel.
 
 ## Etapp 4 – addon, overlay, AI
-- [ ] In-game ska alltid öppna Overview via /hg (bevara gamla kommandon), spelarporträtt, heltäckande rashemstad-banner vid kvällstid, minimera flikdjup och dubbla knappar. Professions följer valda guider från aktuell skill, materialtracker, dungeonquests och aktiviteter i valfri tracker. Settings med Compact/Standard/Expanded och tydlig preview. Milestones/journal som små funktioner, Recap i Overview.
+- [x] /hg och /hugin öppnar alltid Overview; gamla kommandon bevaras.
+- [ ] In-game overhaul: spelarporträtt, heltäckande rashemstad-banner vid kvällstid, minimera flikdjup och dubbla knappar. Professions följer valda guider från aktuell skill, materialtracker, dungeonquests och aktiviteter i valfri tracker. Settings med Compact/Standard/Expanded och tydlig preview. Milestones/journal som små funktioner, Recap i Overview.
 - [ ] Overlay: valfri keybind, endast Hustomten och relevanta svar, ingen spelinjektion, låg resursanvändning. Utvärdera vad native addon redan löser.
 - [ ] AI sist. Desktop-konfiguration med GitHub-konto, AI-anslutning och notiser. GPT-koppling och kostnad utreds separat.
 
