@@ -2,6 +2,7 @@
 Runs a private loopback dashboard + background collector. No game input or remote sharing.
 """
 import argparse
+import bridge as hub
 import base64
 import gzip
 import hashlib
@@ -36,7 +37,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 STRICT = urllib.request.build_opener(NoRedirect())
 def http_json(url, *, headers=None, data=None, limit=MAX_RESPONSE):
     req = urllib.request.Request(url, data=data, headers={
-        "User-Agent": "FORGE-Desktop/0.26.1 (private WoW market research)",
+        "User-Agent": "FORGE-Desktop/0.26.2 (private WoW market research)",
         "Accept": "application/json", **(headers or {})})
     with STRICT.open(req, timeout=60) as res:
         body = res.read(limit + 1)
@@ -342,6 +343,7 @@ def init(path):
     with connect(path) as db:
         db.executescript(SCHEMA)
         prune(db,int(time.time()))
+    hub.init(path)
 
 def prune(db,now):
     cutoff=now-TTL
@@ -442,7 +444,7 @@ def refresh_knowledge(path):
         previous=db.execute("SELECT v FROM meta WHERE k='community_digest'").fetchone()
         if previous and previous[0]==expected:return db.execute("SELECT count(*) FROM knowledge").fetchone()[0]
     # Public download; no secrets or character data. GitHub redirects to release CDN.
-    req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.26.1"})
+    req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.26.2"})
     tmp=path.parent/("community-"+secrets.token_hex(8)+".gz")
     try:
         with urllib.request.urlopen(req,timeout=90) as r,tmp.open("xb") as f:
@@ -594,11 +596,22 @@ def serve(path,collector,open_browser=True,state=None):
         def log_message(self,*a):pass
         def do_POST(self):
             host=f"127.0.0.1:{self.server.server_port}"
-            if (self.path not in (prefix+"update",prefix+"icons",prefix+"browse",prefix+"connect") or self.headers.get("Host")!=host
+            if (self.path not in (prefix+"update",prefix+"icons",prefix+"browse",prefix+"connect",prefix+"pin",prefix+"backup") or self.headers.get("Host")!=host
                     or self.headers.get("Origin")!="http://"+host
-                    or self.headers.get("X-Forge-Panel")!="1" or not hasattr(state,"request_update")):
+                    or self.headers.get("X-Forge-Panel")!="1" or (self.path not in (prefix+"pin",prefix+"backup") and not hasattr(state,"request_update"))):
                 self.send_error(403)
                 return
+            if self.path in (prefix+"pin",prefix+"backup"):
+                try:
+                    if self.path==prefix+"pin":
+                        size=int(self.headers.get("Content-Length","0"))
+                        if not 0<size<=4096:raise ValueError()
+                        hub.pin(path,json.loads(self.rfile.read(size)))
+                    else:
+                        hub.backup(path,folder)
+                except (ValueError,OSError,TypeError,KeyError,sqlite3.Error):
+                    self.send_error(400);return
+                self.send_response(204);self.end_headers();return
             if self.path in (prefix+"connect",prefix+"browse"):
                 if not state.get("setup"):
                     self.send_error(409);return
@@ -639,6 +652,21 @@ def serve(path,collector,open_browser=True,state=None):
                     body=classic_icon(folder/"icons",u.path[len(prefix+"icon/"):]);ctype="image/jpeg"
                 except (OSError,ValueError,TypeError,KeyError):
                     self.send_error(404);return
+            elif u.path in (prefix+"catalog",prefix+"guide",prefix+"search",prefix+"pins",prefix+"detail",prefix+"account",prefix+"market-news") and self.headers.get("X-Forge-Panel")=="1":
+                p=urllib.parse.parse_qs(u.query)
+                q=p.get("q",[""])[0][:100]
+                id=p.get("id",[""])[0][:200]
+                if u.path==prefix+"catalog":x=hub.catalog(path,q)
+                elif u.path==prefix+"guide":x=hub.guide(path,id)
+                elif u.path==prefix+"search":x=hub.search(path,q,collector.market)
+                elif u.path==prefix+"pins":x=hub.pins(path)
+                elif u.path==prefix+"account":x=hub.account(folder,path,collector.market)
+                elif u.path==prefix+"market-news":x=hub.market_news(path,collector.market)
+                else:
+                    with connect(path) as db:
+                        r=db.execute("SELECT detail FROM knowledge WHERE kind=? AND id=?",(p.get("kind",[""])[0],id)).fetchone()
+                        x=json.loads(r[0]) if r else None
+                body=json.dumps(x,ensure_ascii=False).encode();ctype="application/json"
             elif u.path==prefix+"state" and self.headers.get("X-Forge-Panel")=="1":
                 body=json.dumps(state or {"log":"Launch Hugin.exe to enable sync"}).encode()
                 ctype="application/json"
@@ -706,11 +734,25 @@ def main(state=None,argv=None):
                 except Exception as e:print("Community refresh failed:",type(e).__name__,flush=True)
                 time.sleep(12*3600)
         threading.Thread(target=update_loop,daemon=True).start()
+    if a.auto_community:
+        def guides_loop():
+            while True:
+                try:
+                    version=hub.refresh(a.database)
+                    if state is not None:state["guideStatus"]="Guide data "+version
+                except Exception as e:
+                    if state is not None:state["guideStatus"]="Guide refresh failed · cached data retained"
+                    print("Guide refresh failed:",type(e).__name__,flush=True)
+                time.sleep(6*3600)
+        threading.Thread(target=guides_loop,daemon=True).start()
     def maintenance():
         while True:
             try:
                 with connect(a.database) as db:prune(db,int(time.time()))
-            except sqlite3.Error:pass
+                if a.auto_community:
+                    folder=a.database.parent
+                    if not any((folder/"backups").glob(time.strftime("%Y%m%d")+"-*")):hub.backup(a.database,folder)
+            except (sqlite3.Error,OSError):pass
             time.sleep(3600)
     threading.Thread(target=maintenance,daemon=True).start()
     serve(a.database,Collector(a.database,fetch,a.provider=="umbral" and (a.region,a.rules,a.side)==("eu","pvp","horde")),not a.no_browser,state)

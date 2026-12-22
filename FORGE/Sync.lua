@@ -88,6 +88,7 @@ end
 local function capture()
  return table.concat({
   '{"market":',F.marketJSON(),',"name":',str(assert(UnitName("player"))),',"level":',number(UnitLevel("player")),
+  ',"guid":',str(UnitGUID and UnitGUID("player")),',"realm":',str(GetRealmName and GetRealmName()),
   ',"class":',str(UnitClass("player")),',"zone":',str(GetZoneText()),
   ',"xp":',number(UnitXP("player")),',"maxXP":',number(UnitXPMax("player")),
   ',"money":',number(GetMoney()),',"gear":',section(gear),

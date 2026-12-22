@@ -1,0 +1,43 @@
+# Hugin Desktop – genomförandeplan
+
+Beslut 2026-12-22. Desktop är ett lokalt program för kontoöversikt, offline-AH, guider och databas. Addonet ger spelarnära rekommendationer och trackers. Overlayen är för Hustomten när AI tillkommer. Ingen egen server, inga obligatoriska abonnemang. Kodsignering och SmartScreen skjuts upp. Alla datafiler hämtas från tillåtna källor med källhänvisning.
+
+## Etapp 1 – databas och kontosynk
+- [x] Primär lokal SQLite, befintliga prisdata och communityimport.
+- [x] Automatisk communityimport vid start och var tolfte timme.
+- [x] ForeverDB:s fria manifest, SHA-256, strikt tabelläsning utan Lua-körning, validera och byt guideindex i en transaktion. Behåll fungerande data vid fel.
+- [x] Talangträd, målbyggen och rotationskort för 27 specs, källhänvisning.
+- [x] Separata karaktärssnapshots med GUID och realm när addon levererar dem.
+- [ ] Bank, fullständigt namn från Forever, stats, talents, kända spells, Legacy, inventoryvarianter och flera WoW-installationer. Bankdata ska märkas med senaste faktiska bankbesök.
+- [ ] Fler guider (professions, quest routes, farming, dungeons, macros, BiS). Helper-zip har professionsguider; separat licens-/datakontroll för resten.
+- [ ] Bevisad tvåvägssynk. Först export/import av guidekod, sedan validerat addon-datautbyte med /reload om nödvändigt. Ingen automatisk spelinput.
+
+## Etapp 2 – skrivbordsgränssnitt
+- [x] Horisontell meny med Overview, Characters, Markets, Guides, Database, Settings. Obsidian/charcoal/antique gold/ivory, diskret korp och mindre fönster.
+- [x] Ctrl+K söker guider, kunskapsindex, marknadsnoteringar, karaktärer och väskinnehåll. Sökning i lämplig lokal källa.
+- [x] Klass- och specbläddring, målbyggen per level, rotationsprioritet, sparade favoriter.
+- [x] Kontoregister med guld, väskor och delvis prissatt väskinnehav. Bank uttryckligen ej synkad.
+- [x] Enkel statuspanel, marknadsförändringar för sparade föremål, daglig lokal backup och manuell backup.
+- [ ] Native desktop-skal eller förbättrat Edge-appskal, verkligt kompakt fönsterprov, sessionshistorik, screenshot-verifiering på flera DPI. Battle.net-inspirerad samlad inställningsdialog, valfri autostart, profilspecifika layoutval. Användarens referens: Blitz topprad, kompakt Hugin-skiss, verklig WoW character sheet, inte duplicera in-game-flikar.
+- [ ] Äkta karaktärsmodell med utrustning och rotation, kontrollera licens och datakälla först. Ingen påhittad utrustning.
+- [ ] Läskunnig återställningsfunktion med bekräftelse, backup före återställning.
+
+## Etapp 3 – Markets
+- [x] Befintlig Umbral dagshistorik återhämtas vid start; tidigare dagar lagras som externa referenser. Ingen hittepådata för saknade dagar.
+- [x] Enkel bevakning och jämförelse mellan två slutförda dagar i senaste veckan.
+- [ ] Timhistorik för bevakade föremål (Umbral dokumenterar 7d), återhämta hela marknadens daghistoria upp till 90d där tillgängligt. Missade händelser efter avstängning. Verifiera faktiskt API-svar och villkor.
+- [ ] Prisgränser, notifieringshistorik, Windows-notiser, läst/oläst, dubblettskydd och källans uppdateringstid. Umbral publicerar timvis, respektera frekvens.
+- [ ] Synka addonets befintliga kvitton och matchade inköp, redovisa realiserat netto, FIFO eller bekräftad lotsmatchning, förluster och osålda lager. Inga uppskattningar som verklig vinst.
+- [ ] Prisavvikelse/risk baserad på historik, spread, depth, uppskattad omsättning, budget och ledigt kapital, AH-cut och osäkra deposits. Kräver faktiskt känt innehav för säljråd och färska priser för köpråd.
+- [ ] Crafting/farming, watchlist och portfölj per konto. Ingen automatiserad handel.
+
+## Etapp 4 – addon, overlay, AI
+- [ ] In-game ska alltid öppna Overview via /hg (bevara gamla kommandon), spelarporträtt, heltäckande rashemstad-banner vid kvällstid, minimera flikdjup och dubbla knappar. Professions följer valda guider från aktuell skill, materialtracker, dungeonquests och aktiviteter i valfri tracker. Settings med Compact/Standard/Expanded och tydlig preview. Milestones/journal som små funktioner, Recap i Overview.
+- [ ] Overlay: valfri keybind, endast Hustomten och relevanta svar, ingen spelinjektion, låg resursanvändning. Utvärdera vad native addon redan löser.
+- [ ] AI sist. Desktop-konfiguration med GitHub-konto, AI-anslutning och notiser. GPT-koppling och kostnad utreds separat.
+
+## Datakällor
+ForeverDB: https://foreverdb.net/about och https://foreverdb.net/downloads/addon-manifest.json. 22 december 2026 hämtades fria addonpaketet 0.92.6, 66 av 66 SHA-256 matchade. Datafilerna Spells/Talents/Rotations innehåller 410 målbyggen, 467 talanger och 253 rotationskort. Nio PvP-builds för Warrior har rank över Iron Wills max; 401 målbyggen klarar kontrollerna. Poängordningen är genererad av Hugin och ska anges så. Sju nivåövergångar ändrar redan inköpta ranks. Inga automatiska talangköp. Data from ForeverDB.net (https://foreverdb.net), GPL-3.0 med attribution enligt paketets NOTICE.txt; bibehåll övriga licenser. Ingen kopia av upstream-data i Git. Community: https://github.com/foreverfraddons/forever-db. Umbral: https://umbralmarket.com/api/forever/v1/ (gratis; attribution, ej återpublicera prisfeed). WoW-Professions och Wowhead används som referenslänkar tills rättigheter för återpublicering har verifierats.
+
+## Releasegrind
+Automatiserade Python- och Lua-tester, loopback-HTTP, fönstertest på flera bredder, bygg och kontroll av uppdateringspaket. Bevara sparade inställningar, WTF och gamla uppdaterares kompatibilitet. Speltest för klient-API, live sync, Windows, overlay och prestanda är separat och ska redovisas.

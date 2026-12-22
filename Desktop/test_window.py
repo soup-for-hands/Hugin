@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-chrome=shutil.which("google-chrome")
+chrome=shutil.which("google-chrome") or shutil.which("chromium")
 if not chrome:
     raise SystemExit("Google Chrome required for window tests")
 fixture="""<script>
@@ -24,7 +24,7 @@ setTimeout(async()=>{
  setup({setup:false})
  check(document.getElementById('setup').hidden,'setup closed')
  check(document.querySelector('#hero').textContent.includes('Bengt Hoven'),'sync')
- for(const name of ['prof','settings','characterView']){
+ for(const name of ['guides','database','settings','characterView']){
   document.querySelector('[data-page='+name+']').click()
   check(!document.getElementById(name).hidden,name)
   check(document.documentElement.scrollWidth<=innerWidth,name+' width')
@@ -44,8 +44,8 @@ with tempfile.TemporaryDirectory() as d:
     page=Path(d)/'panel.html'
     html=Path(__file__).with_name('index.html').read_text('utf-8')
     page.write_text(html.replace('</head>',fixture+'</head>').replace('</body>',checks+'</body>'),encoding='utf-8')
-    for width in (800,1366):
-        result=subprocess.run([chrome,'--headless','--disable-gpu','--disable-dev-shm-usage',
+    for width in (640,800,1366):
+        result=subprocess.run([chrome,'--headless','--no-sandbox','--disable-gpu','--disable-dev-shm-usage',
                 '--user-data-dir='+d+'/profile','--window-size='+str(width)+',800',
                 '--virtual-time-budget=900','--dump-dom',page.as_uri()],capture_output=True,timeout=35)
         if b'<title>Hugin UI passed</title>' not in result.stdout:

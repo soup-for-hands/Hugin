@@ -1,4 +1,5 @@
 # Utvecklingshistorik
+- [0019 – 2026-12-22 – Desktopplan och lokal guidekatalog](0019-2026-12-22/HANDOVER.md)
 - [0018 – 2026-12-22 – Anslut WoW i Overview](0018-2026-12-22/HANDOVER.md)
 - [0017 – 2026-12-22 – Desktop 0.26.0](0017-2026-12-22/HANDOVER.md)
 - [0016 – 2026-12-22 – Hugins menyikon och färger](0016-2026-12-22/HANDOVER.md)

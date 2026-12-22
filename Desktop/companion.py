@@ -14,7 +14,7 @@ import bridge
 import forge_desktop
 import update_addons as updater
 
-VERSION = "0.26.1"
+VERSION = "0.26.2"
 REPO = "repos/soup-for-hands/Hugin"
 MODULES = ("companion.py", "bridge.py", "forge_desktop.py", "update_addons.py", "index.html")
 
@@ -311,4 +311,4 @@ def run(root):
         found=discover(candidates(root))
         state.update(paths=[str(a.parent.parent) for a in found],scanned=True)
     threading.Thread(target=locate,daemon=True).start()
-    forge_desktop.main(state, ["--provider", "umbral", "--database", str(local / "market.sqlite3")])
+    forge_desktop.main(state, ["--provider", "umbral", "--auto-community", "--database", str(local / "market.sqlite3")])

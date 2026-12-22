@@ -1,5 +1,3 @@
-## Hugin 0.26.1 – enklare första start
+## Hugin 0.26.2 – Desktop, lokal guidekatalog och kontoöversikt
 
-Hugin öppnar Overview direkt. En sparad giltig spelmapp används automatiskt. Vid första start söker Hugin efter WoW lokalt. Bekräfta rätt mapp med Connect, klistra in sökvägen eller använd Browse.
-
-Fast i gamla mappväljaren? Avbryt och packa upp hela Windows-paketet i en ny mapp. Om 0.26.0 redan fungerar väljer du Check for updates i Settings och startar om Hugin via Exit Hugin i meddelandefältet. Startprogrammet är fortfarande osignerat.
+Första etapperna av Desktop-planen. Topprad, global sökning, lokal katalog med 27 klass-specialiseringar, guideuppdatering från fria ForeverDB-filer, karaktärssnapshots, favoriter, enkel historisk marknadsbevakning och lokal backup. Ingen betald API-nyckel krävs. Första databasnedladdningen kan ta tid. Bank, tvåvägssynk, fullständiga guider, avancerade marknadsnotiser, modell och AI återstår. Använd befintlig Update-knapp och starta om Desktop. Kodsignering är parkerad.
