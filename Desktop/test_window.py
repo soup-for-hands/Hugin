@@ -8,7 +8,7 @@ chrome=shutil.which("google-chrome") or shutil.which("chromium")
 if not chrome:
     raise SystemExit("Google Chrome required for window tests")
 fixture="""<script>
-window.fetch=async route=>({ok:true,json:async()=>route.startsWith('catalog?')?{rows:[{id:'profession:blacksmithing',name:'Blacksmithing'}],meta:{guide_helper_version:'test'}}:route.startsWith('guide?')?{
+window.fetch=async route=>({ok:true,json:async()=>route==='notifications'?{unread:1,native:false,enabled:false,rows:[{key:'test:1',kind:'update',title:'Hugin update available',body:'Restart Hugin',stamp:Date.now()/1000,read:0}]}:route==='market-news'?[]:route.startsWith('catalog?')?{rows:[{id:'profession:blacksmithing',name:'Blacksmithing'}],meta:{guide_helper_version:'test'}}:route.startsWith('guide?')?{
  id:'profession:blacksmithing',name:'Blacksmithing',kind:'profession',routes:{h:[{a:100,b:112,n:'Heavy Sharpening Stone'}]},plan:{character:'Bengt Hoven',stamp:Date.now()/1000,skill:{rank:101,cap:150},faction:'h',step:{n:'Heavy Sharpening Stone'},target:112,crafts:22,materials:[{id:2838,name:'Heavy Stone',needed:22,bags:4,missing:18,price:150,available:100}]}
 }:route==='state'?{
  desktop:'0.26.1', action:'Check for updates',character:{name:'Bengt Hoven',class:'Warrior',
@@ -31,6 +31,13 @@ setTimeout(async()=>{
   check(!document.getElementById(name).hidden,name)
   check(document.documentElement.scrollWidth<=innerWidth,name+' width')
  }
+ settingsPage('notifications')
+ check(!document.getElementById('settings-notifications').hidden,'notification settings')
+ check(document.getElementById('settings-general').hidden,'settings pane isolation')
+ document.getElementById('bell').click();await new Promise(resolve=>setTimeout(resolve,30))
+ check(document.getElementById('notifications').textContent.includes('Hugin update available'),'notification center')
+ check(document.getElementById('unreadCount').textContent==='1','unread count')
+ document.getElementById('bell').click()
  await displayGuide('profession:blacksmithing');go('guides')
  check(document.getElementById('guideContent').textContent.includes('18 missing from bags'),'profession materials')
  check(document.documentElement.scrollWidth<=innerWidth,'profession width')
@@ -50,7 +57,7 @@ with tempfile.TemporaryDirectory() as d:
     page=Path(d)/'panel.html'
     html=Path(__file__).with_name('index.html').read_text('utf-8')
     page.write_text(html.replace('</head>',fixture+'</head>').replace('</body>',checks+'</body>'),encoding='utf-8')
-    for width in (640,800,1366):
+    for width in (480,640,800,1366):
         result=subprocess.run([chrome,'--headless','--no-sandbox','--disable-gpu','--disable-dev-shm-usage',
                 '--user-data-dir='+d+'/profile','--window-size='+str(width)+',800',
                 '--virtual-time-budget=900','--dump-dom',page.as_uri()],capture_output=True,timeout=35)

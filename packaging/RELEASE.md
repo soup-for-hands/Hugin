@@ -1,3 +1,3 @@
-## Hugin 0.26.5 – Guide Library
+## Hugin 0.26.6 – Notification Center & Settings
 
-Guides får tolv professionsguider och 49 dungeon-/raidreferenser vid sidan av klassbyggen och rotationer. Aktuell skill bestämmer nästa steg, uppskattade material, väskor, senaste bankavläsning, tränare och matchande marknadspriser. Inga nya huvudflikar eller manuella materialreservationer. Offlinekatalogen uppdateras från det fria verifierade addonpaketet. Ingen server, inget abonnemang. Speltest för synk och Windowsgränssnitt återstår.
+Klocka med olästa prisgränser och Hugin-releaser, sparad lokal historik, markera läst. Ny sammanhållen Settings med sex logiska kategorier, kompakt navigation och kugghjul. Valfria Windows-traynotiser: installera det kompletta Windows-paketet en gång för ny launcher, behåll local-mappen. Auto-updates till äldre launchers ger in-app-notiser men inte Windows-notiser. Behåller guidebibliotek, marknadssynk och återställning. Windows-notisvisning och WoW-speltest återstår.

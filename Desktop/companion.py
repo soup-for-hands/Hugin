@@ -14,7 +14,7 @@ import bridge
 import forge_desktop
 import update_addons as updater
 
-VERSION = "0.26.5"
+VERSION = "0.26.6"
 REPO = "repos/soup-for-hands/Hugin"
 MODULES = ("companion.py", "bridge.py", "forge_desktop.py", "update_addons.py", "index.html")
 
@@ -254,7 +254,7 @@ def updates(root, addons, state):
         except Exception as exc:
             action = "Retry"
             message = "Install failed · " + ("File locked or access denied" if isinstance(exc, PermissionError) else type(exc).__name__)
-        state.update(update=message, action=action)
+        state.update(update=message, action=action, availableVersion=tag if action in ("Update","Install") or tag!=VERSION else None)
         state.wake.wait(15 if action != "Retry" else 60)
         with state.lock:
             manual = state.wake.is_set()

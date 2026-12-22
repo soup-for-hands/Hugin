@@ -20,7 +20,8 @@ Beslut 2026-12-22. Desktop är ett lokalt program för kontoöversikt, offline-A
 - [x] Klass- och specbläddring, målbyggen per level, rotationsprioritet, sparade favoriter.
 - [x] Kontoregister med guld, väskor och delvis prissatt väskinnehav. Bank visas med avläsningstid om ett bankbesök synkats.
 - [x] Enkel statuspanel, marknadsförändringar för sparade föremål, daglig lokal backup och manuell backup.
-- [ ] Native desktop-skal eller förbättrat Edge-appskal, verkligt kompakt fönsterprov, sessionshistorik, screenshot-verifiering på flera DPI. Battle.net-inspirerad samlad inställningsdialog, valfri autostart, profilspecifika layoutval. Användarens referens: Blitz topprad, kompakt Hugin-skiss, verklig WoW character sheet, inte duplicera in-game-flikar.
+- [x] Samlad Settings med kategorier, kugghjul och kompakt responsiv topprad. Headless UI-test vid 480/640/800/1366 px, visuellt inspekterade fixtures.
+- [ ] Native desktop-skal eller förbättrat Edge-appskal, verkligt Windows-fönsterprov, sessionshistorik, flera DPI och profilspecifika layoutval. Användarens referens: Blitz topprad, kompakt Hugin-skiss, verklig WoW character sheet, inte duplicera in-game-flikar.
 - [ ] Äkta karaktärsmodell med utrustning och rotation, kontrollera licens och datakälla först. Ingen påhittad utrustning.
 - [x] Lokal återställningsfunktion vid nästa omstart, bekräftelse och säkerhetskopia före återställning. Windows-speltest kvar.
 - [x] Valfri Windows-autostart via Settings (Windows-test kvar).
@@ -31,7 +32,8 @@ Beslut 2026-12-22. Desktop är ett lokalt program för kontoöversikt, offline-A
 - [x] Timhistorik 7d för bevakade föremål, en per insamlingscykel, samt 90d dagreferenser. Graceful fallback och mocktest.
 - [ ] Verifiera liveendpoint och exakt sammanfattning sedan sista användning.
 - [x] Prisgränser och deduplicerad lokal notifieringshistorik i Notifications.
-- [ ] Windows-notiser, läst/oläst och komplett källstatus. Umbral publicerar timvis, respektera frekvens.
+- [x] Lokalt notifieringscenter med läst/oläst, prisgränser och releaser. Windows-notissammanfattning via uppdaterad tray-launcher (Windows-speltest kvar).
+- [ ] Komplett källstatus och relevanta patchnotiser. Umbral publicerar timvis, respektera frekvens.
 - [x] Export av de senaste 100 bokförda transaktionerna och 100 säljkvittona; kvitto-matchad vinst och netto hålls isär.
 - [ ] Fullständig historik och kontobred analys, redovisa realiserat netto, FIFO eller bekräftad lotsmatchning, förluster och osålda lager. Inga uppskattningar som verklig vinst.
 - [x] Grundscore med mediannivå, variation, supply/demand-estimat, budget och AH-cut. Säljidéer kräver verifierad ägd vara och färsk snapshot.

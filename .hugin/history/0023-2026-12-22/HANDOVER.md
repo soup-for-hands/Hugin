@@ -1,0 +1,8 @@
+# 0023 – Notiser och Settings
+
+Bas 5a177f9 (0.26.5), GitHub Actions 51172076461 success. 0.26.6 förberedd.
+
+- Persistent notifieringscenter i SQLite. Prisgränser migreras till deduplicerade händelser från senaste 90 dagarna. Tillgänglig privat Hugin-release får en händelse per version. Läs en eller alla; olästa räknas upp i klockan, inga hittepåaffärer. Notifieringstråd checkar lokalt var 15:e sekund; nätverksfrekvens oförändrad. Marktidsreferenser kan backfyllas i källans täckning; ingen server. Relevanta patchnotiser och exakt förändring sedan senaste användning kvar.
+- Opt-in Windows-notissammanfattning: ny launcher skickar capability HUGIN_BALLOONS, Python köar begränsad UTF16LE-text atomärt och launcher anropar Shell_NotifyIcon. En sammanfattning, upp till sju dagars olästa händelser, inte en notis per vara. Klick öppnar Hugin. Lokal kö testad; Windows kan filtrera notiser, ingen visningsgaranti. Ny Hugin.exe kräver komplett Windows-paket en gång. Äldre launcher fortsätter ge fungerande in-app-notiser. Uppdateraren ändrar inte gamla launcher automatiskt, bevara local och WTF.
+- Settings har ny vänstermeny i breda fönster, kategorier som bryts om i smala. Kugghjul och klocka, inga onödiga huvudflikar, inga påhittade AI/overlayreglage (endast information om planerad anslutning). Alla tidigare kontroller finns kvar. 480 px DOM-test tillagt.
+- Fortsätt docs/DESKTOP-PLAN.md: kontobred hållbar transaktionshistorik, verifierat resultat, account inventory och gear/statssynk, källstatus, fler guider och tvåvägssynk. Därefter addonets riktiga överhalning, overlay/AI sist. Roterbar modell, trainer rep-rabatt, faktiska Windows/WoW-klientprov återstår. Ingen kodsignering eller server nu.

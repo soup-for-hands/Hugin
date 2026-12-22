@@ -1,4 +1,4 @@
-# Hugin Desktop 0.26.5
+# Hugin Desktop 0.26.6
 
 Nya Windows-skalet använder Edge i appläge och en ikon vid klockan. Den första installationen behöver hela Windows-paketet. Valfria föremålsikoner skickar föremåls-ID och ikonnamn till Wowhead och Zamimg. Senaste karaktär sparas lokalt mellan starter.
 
@@ -51,3 +51,9 @@ När Umbral Market körs för EU PvP Horde hämtas [AuctionHouse TK](https://auc
 Guides innehåller klassbyggen och rotationsreferenser, 12 professionsguider samt 49 dungeon-/raidreferenser. Hugin hämtar och läser den fria addonversionens data utan att köra Lua eller installera ForeverDB Helper. Paketets SHA-256 kontrolleras; gamla rader lämnas kvar om uppdateringen misslyckas. Uppdateringskontroll vid start och var sjätte timme. Data from ForeverDB.net (https://foreverdb.net), GPL-3.0 med attribution, samt Classic-data från [CMaNGOS classic-db](https://github.com/cmangos/classic-db) (GPL-3.0). Upstream LICENSE och NOTICE sparas i den lokala databasen och ingen datafil kopieras till Git.
 
 Professionens aktuella skill och faction styr nästa steg. Craftantalet är ett statistiskt estimat enligt källans modell, inte en garanti. Bankdata är från senast avlästa bankbesök. Endast matchande färska EU PvP Horde-annonser får ingå i prisestimatet; tillgänglig mängd till exakt lägsta pris är inte känd. Tränarpriser är källans baspris, inte ditt rabatterade pris. Klass-, quest- och dungeonreference kan ha luckor. Ingen automatisk handel eller materialreservation. Materialtracker inne i spelet återstår.
+
+## Notiser och inställningar (0.26.6)
+
+Klockan visar olästa prisgränshändelser och tillgängliga Hugin-releaser. Historiken och läststatus sparas lokalt i SQLite. Markera en eller alla som lästa. Prisnotiser kan backfyllas när källans timhistorik finns. Det finns ingen server som bevakar medan Hugin och datorn är avstängda. Settings är uppdelat i General, Game & updates, Notifications, Data & privacy, Market data och Connections.
+
+Windows-notiser är av som standard och aktiveras i Settings → Notifications. Det kompletta Windows-paketet 0.26.6 behövs en gång för den uppdaterade Hugin.exe-launchern; uppdatering enbart via addonet/Python-komponenterna ger fortfarande det lokala notiscentret. Launcher visar en lokal sammanfattning av nya olästa händelser upp till sju dagar gamla, inte ett meddelande per vara. Windows kan filtrera bort notiser. Kön är testad lokalt men notisvisningen i riktig Windows-session återstår. Inga AI- eller overlayanslutningar har skapats.

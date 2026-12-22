@@ -38,7 +38,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 STRICT = urllib.request.build_opener(NoRedirect())
 def http_json(url, *, headers=None, data=None, limit=MAX_RESPONSE):
     req = urllib.request.Request(url, data=data, headers={
-        "User-Agent": "FORGE-Desktop/0.26.5 (private WoW market research)",
+        "User-Agent": "FORGE-Desktop/0.26.6 (private WoW market research)",
         "Accept": "application/json", **(headers or {})})
     with STRICT.open(req, timeout=60) as res:
         body = res.read(limit + 1)
@@ -481,7 +481,7 @@ def refresh_knowledge(path):
         previous=db.execute("SELECT v FROM meta WHERE k='community_digest'").fetchone()
         if previous and previous[0]==expected:return db.execute("SELECT count(*) FROM knowledge").fetchone()[0]
     # Public download; no secrets or character data. GitHub redirects to release CDN.
-    req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.26.5"})
+    req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.26.6"})
     tmp=path.parent/("community-"+secrets.token_hex(8)+".gz")
     try:
         with urllib.request.urlopen(req,timeout=90) as r,tmp.open("xb") as f:
@@ -623,6 +623,7 @@ class Collector:
                     try:refresh_watch_history(self.path,key)
                     except (OSError,ValueError,TypeError,KeyError):pass
                     hub.eval_price_rules(self.path,key)
+                    hub.sync_notifications(self.path)
             except urllib.error.HTTPError as e:
                 self.status=f"HTTP {e.code} · retaining cached data; will retry"
                 retry=e.headers.get("Retry-After","")
@@ -665,6 +666,19 @@ def serve(path,collector,open_browser=True,state=None):
     folder=Path(path).parent
     flag=folder/"icons.enabled"
     if state is not None:state["icons"]=flag.exists()
+    native=bool(os.name=="nt" and os.getenv("HUGIN_BALLOONS")=="1")
+    if state is not None:state["nativeNotifications"]=native
+    def notification_loop():
+        while True:
+            try:
+                hub.sync_notifications(path)
+                version=(state or {}).get("availableVersion")
+                if version:
+                    hub.add_notification(path,"release:"+version,"update","Hugin "+version+" available","Open Settings for installation status and restart instructions.",int(time.time()))
+                hub.queue_windows_notice(path,folder,native and hub.windows_notices_enabled(path))
+            except (OSError,ValueError,sqlite3.Error):pass
+            time.sleep(15)
+    threading.Thread(target=notification_loop,daemon=True).start()
     token=secrets.token_urlsafe(24)
     prefix="/"+token+"/"
     html=(HERE/"index.html").read_bytes()
@@ -672,11 +686,25 @@ def serve(path,collector,open_browser=True,state=None):
         def log_message(self,*a):pass
         def do_POST(self):
             host=f"127.0.0.1:{self.server.server_port}"
-            if (self.path not in (prefix+"update",prefix+"icons",prefix+"browse",prefix+"connect",prefix+"pin",prefix+"backup",prefix+"restore",prefix+"autostart",prefix+"rule") or self.headers.get("Host")!=host
+            if (self.path not in (prefix+"update",prefix+"icons",prefix+"browse",prefix+"connect",prefix+"pin",prefix+"backup",prefix+"restore",prefix+"autostart",prefix+"rule",prefix+"notification-read",prefix+"notification-preference") or self.headers.get("Host")!=host
                     or self.headers.get("Origin")!="http://"+host
-                    or self.headers.get("X-Forge-Panel")!="1" or (self.path not in (prefix+"pin",prefix+"backup",prefix+"restore",prefix+"rule") and not hasattr(state,"request_update"))):
+                    or self.headers.get("X-Forge-Panel")!="1" or (self.path not in (prefix+"pin",prefix+"backup",prefix+"restore",prefix+"rule",prefix+"notification-read",prefix+"notification-preference") and not hasattr(state,"request_update"))):
                 self.send_error(403)
                 return
+            if self.path in (prefix+"notification-read",prefix+"notification-preference"):
+                try:
+                    if self.path==prefix+"notification-read":
+                        size=int(self.headers.get("Content-Length","0"))
+                        if not 0<size<=200:raise ValueError()
+                        hub.mark_notifications(path,self.rfile.read(size).decode("utf-8"))
+                    else:
+                        if not native:raise ValueError()
+                        choice=self.headers.get("X-Hugin-Action")
+                        if choice not in ("on","off"):raise ValueError()
+                        hub.set_windows_notices(path,choice=="on")
+                        if choice=="off":(folder/"tray-note").unlink(missing_ok=True)
+                except (OSError,ValueError,sqlite3.Error):self.send_error(400);return
+                self.send_response(204);self.end_headers();return
             if self.path==prefix+"autostart":
                 if not hasattr(state,"autostart"):self.send_error(409);return
                 try:state["autostart"]=state.autostart(self.headers.get("X-Hugin-Action")=="on")
@@ -739,7 +767,7 @@ def serve(path,collector,open_browser=True,state=None):
                     body=classic_icon(folder/"icons",u.path[len(prefix+"icon/"):]);ctype="image/jpeg"
                 except (OSError,ValueError,TypeError,KeyError):
                     self.send_error(404);return
-            elif u.path in (prefix+"catalog",prefix+"guide",prefix+"search",prefix+"pins",prefix+"detail",prefix+"account",prefix+"market-news",prefix+"backups",prefix+"rule",prefix+"alerts") and self.headers.get("X-Forge-Panel")=="1":
+            elif u.path in (prefix+"catalog",prefix+"guide",prefix+"search",prefix+"pins",prefix+"detail",prefix+"account",prefix+"market-news",prefix+"backups",prefix+"rule",prefix+"alerts",prefix+"notifications") and self.headers.get("X-Forge-Panel")=="1":
                 p=urllib.parse.parse_qs(u.query)
                 q=p.get("q",[""])[0][:100]
                 id=p.get("id",[""])[0][:200]
@@ -767,6 +795,8 @@ def serve(path,collector,open_browser=True,state=None):
                 elif u.path==prefix+"market-news":x=hub.market_news(path,collector.market)
                 elif u.path==prefix+"backups":x=hub.backup_names(folder)
                 elif u.path==prefix+"alerts":x=hub.alerts(path,collector.market)
+                elif u.path==prefix+"notifications":
+                    x=hub.notification_center(path);x.update(native=native,enabled=hub.windows_notices_enabled(path))
                 elif u.path==prefix+"rule":x=hub.get_rule(path,collector.market,id)
                 else:
                     with connect(path) as db:

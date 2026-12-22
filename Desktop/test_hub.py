@@ -122,3 +122,29 @@ class Hub(unittest.TestCase):
         with self.assertRaises(ValueError):h.refresh_helper(self.path,get)
         self.assertEqual(len(h.catalog(self.path,"")["rows"]),2)
         with self.assertRaises(ValueError):h.embedded_table('ns.foo = [=[return os.execute("bad")]=]','ns.foo')
+
+    def test_notification_center_and_windows_queue(self):
+        import time
+        now=int(time.time());market="umbral:eu:113"
+        h.add_notification(self.path,"release:1","update","Update","Restart",now)
+        h.add_notification(self.path,"release:1","update","Duplicate","Restart",now)
+        with sqlite3.connect(self.path) as db:
+            db.execute("INSERT INTO price_alerts VALUES(?,?,?,?,?,?)",(market,1,now,"below",100,90))
+        h.sync_notifications(self.path,now);h.sync_notifications(self.path,now)
+        self.assertEqual(h.notification_center(self.path)["unread"],2)
+        h.set_windows_notices(self.path,True)
+        self.assertTrue(h.windows_notices_enabled(self.path))
+        self.assertEqual(h.queue_windows_notice(self.path,self.path.parent,True,now),2)
+        note=self.path.parent/"tray-note"
+        self.assertIn("2 new Hugin notifications",note.read_bytes().decode("utf-16-le"))
+        self.assertEqual(h.queue_windows_notice(self.path,self.path.parent,True,now),0)
+        note.unlink();self.assertEqual(h.queue_windows_notice(self.path,self.path.parent,True,now),0)
+        h.mark_notifications(self.path,"release:1")
+        self.assertEqual(h.notification_center(self.path)["unread"],1)
+        h.mark_notifications(self.path,"all")
+        self.assertEqual(h.notification_center(self.path)["unread"],0)
+        h.set_windows_notices(self.path,False)
+        self.assertFalse(h.windows_notices_enabled(self.path))
+        note.write_text("pending")
+        h.queue_windows_notice(self.path,self.path.parent,False,now)
+        self.assertFalse(note.exists())

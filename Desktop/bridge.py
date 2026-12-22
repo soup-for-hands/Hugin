@@ -399,6 +399,7 @@ def init(path):
         CREATE TABLE IF NOT EXISTS watch_check(market TEXT,id INTEGER,checked INTEGER,PRIMARY KEY(market,id));
         CREATE TABLE IF NOT EXISTS price_rules(market TEXT,id INTEGER,below INTEGER,above INTEGER,created INTEGER,PRIMARY KEY(market,id));
         CREATE TABLE IF NOT EXISTS price_alerts(market TEXT,id INTEGER,stamp INTEGER,direction TEXT,target INTEGER,price INTEGER,PRIMARY KEY(market,id,stamp,direction,target));
+        CREATE TABLE IF NOT EXISTS notifications(key TEXT PRIMARY KEY,kind TEXT,title TEXT,body TEXT,stamp INTEGER,market TEXT,item INTEGER,read INTEGER NOT NULL DEFAULT 0,queued INTEGER NOT NULL DEFAULT 0);
         """)
 
 def catalog(path,q):
@@ -557,6 +558,59 @@ def eval_price_rules(path,market):
                     if met and not previous and stamp>=created:
                         db.execute("INSERT OR IGNORE INTO price_alerts VALUES(?,?,?,?,?,?)",(market,i,stamp,direction,target,price))
                     previous=met
+
+def add_notification(path,key,kind,title,body,stamp,market=None,item=None):
+    with sqlite3.connect(path,timeout=15) as db:
+        db.execute("INSERT OR IGNORE INTO notifications(key,kind,title,body,stamp,market,item) VALUES(?,?,?,?,?,?,?)",(key,kind,title,body,stamp,market,item))
+
+def sync_notifications(path,now=None):
+    now=int(time.time()) if now is None else now
+    with sqlite3.connect(path,timeout=15) as db:
+        for market,id,stamp,direction,target,price,name in db.execute("""SELECT a.market,a.id,a.stamp,a.direction,a.target,a.price,coalesce(p.name,q.name,'Item #'||a.id)
+             FROM price_alerts a LEFT JOIN pins p ON p.kind='market' AND p.id=cast(a.id AS TEXT)
+             LEFT JOIN quote q ON q.market=a.market AND q.id=a.id WHERE a.stamp>=?""",(now-90*86400,)):
+            key=f"price:{market}:{id}:{stamp}:{direction}:{target}"
+            def gold(n):return f"{n//10000}g {n//100%100}s {n%100}c"
+            db.execute("INSERT OR IGNORE INTO notifications(key,kind,title,body,stamp,market,item) VALUES(?,?,?,?,?,?,?)",(key,"market",name+" · target "+direction,f"Observed lowest ask {gold(price)}; target {gold(target)}. Not a completed trade.",stamp,market,id))
+        db.execute("DELETE FROM notifications WHERE stamp<? AND read=1",(now-90*86400,))
+
+def notification_center(path):
+    with sqlite3.connect(path,timeout=15) as db:
+        db.row_factory=sqlite3.Row
+        rows=[dict(r) for r in db.execute("SELECT key,kind,title,body,stamp,market,item,read FROM notifications ORDER BY read ASC,stamp DESC LIMIT 100")]
+        count=db.execute("SELECT count(*) FROM notifications WHERE read=0").fetchone()[0]
+    return dict(rows=rows,unread=count)
+
+def mark_notifications(path,key):
+    with sqlite3.connect(path,timeout=15) as db:
+        if key=="all":db.execute("UPDATE notifications SET read=1 WHERE read=0")
+        elif isinstance(key,str) and 0<len(key)<=200:db.execute("UPDATE notifications SET read=1 WHERE key=?",(key,))
+        else:raise ValueError("Invalid notification key")
+
+def windows_notices_enabled(path):
+    with sqlite3.connect(path) as db:
+        row=db.execute("SELECT v FROM meta WHERE k='windows_notices'").fetchone()
+        return bool(row and row[0]=="1")
+
+def set_windows_notices(path,enabled):
+    with sqlite3.connect(path) as db:db.execute("INSERT OR REPLACE INTO meta VALUES('windows_notices',?)",("1" if enabled else "0",))
+
+def queue_windows_notice(path,folder,enabled,now=None):
+    # Signalera enbart en sammanfattning till Hugins lokala Windows-launcher.
+    # 'queued' innebär skickad till kön, inte garanterat synlig Windows-notis.
+    dest=folder/"tray-note";now=int(time.time()) if now is None else now
+    if not enabled:
+        dest.unlink(missing_ok=True);return 0
+    if dest.exists():return 0
+    with sqlite3.connect(path,timeout=15) as db:
+        db.execute("BEGIN IMMEDIATE")
+        rows=db.execute("SELECT key FROM notifications WHERE queued=0 AND read=0 AND stamp>=?",(now-7*86400,)).fetchall()
+        if not rows:return 0
+        tmp=folder/"tray-note.tmp"
+        tmp.write_bytes((f"{len(rows)} new Hugin notification"+("s" if len(rows)!=1 else "")+". Open Hugin to view your alerts.").encode("utf-16-le"))
+        tmp.replace(dest)
+        db.executemany("UPDATE notifications SET queued=1 WHERE key=?",rows)
+        return len(rows)
 
 def alerts(path,market):
     with sqlite3.connect(path) as db:
