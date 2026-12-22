@@ -1,4 +1,5 @@
 # Utvecklingshistorik
+- [0013 – 2026-12-22 – Market Data och speltest 0.25.2](0013-2026-12-22/HANDOVER.md)
 - [0012 – 2026-12-21 – Hugin: enklare dagliga marknadsbeslut](0012-2026-12-21/HANDOVER.md)
 - [0011 – 2026-12-21 – Markets: rekommendationer först, färre vyer](0011-2026-12-21/HANDOVER.md)
 - [0010 – 2026-12-21 – Markets: Smart Selling utan fler flikar](0010-2026-12-21/HANDOVER.md)

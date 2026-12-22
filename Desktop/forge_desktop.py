@@ -16,7 +16,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import webbrowser
-from datetime import timezone
+from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from getpass import getpass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -36,7 +36,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 STRICT = urllib.request.build_opener(NoRedirect())
 def http_json(url, *, headers=None, data=None, limit=MAX_RESPONSE):
     req = urllib.request.Request(url, data=data, headers={
-        "User-Agent": "FORGE-Desktop/0.25.1 (private WoW market research)",
+        "User-Agent": "FORGE-Desktop/0.25.2 (private WoW market research)",
         "Accept": "application/json", **(headers or {})})
     with STRICT.open(req, timeout=60) as res:
         body = res.read(limit + 1)
@@ -173,6 +173,151 @@ class Blizzard:
         if not stamp_valid(stamp,int(time.time())): raise ValueError("Stale commodity snapshot")
         return f"blizzard:{self.region}:{self.house}",stamp,parse_commodities(data)
 
+# Supplementary sources share Blizzard snapshots. Keep their estimates separate
+# from primary quotes and personal receipts, scoped to the verified EU PvP Horde mapping.
+CONTEXT_MARKET = "umbral:eu:113"
+TK = "https://auctionhouse.tk.gg/api/m/eu-2-113"
+GOLD = "https://forever-gold.de/api/v1/prices/forever.pvp.horde.eu"
+FOREVER = "https://forever-ah.com/v1/"
+CONTEXT_FIELDS = ("ask", "median", "qty", "estimated", "sure", "hours", "added",
+                  "cancelled", "expired", "depth5", "ask2", "open7d")
+
+def context_number(value, low=0):
+    return value if type(value) in (int,float) and low<=value<=10**12 else None
+
+def parse_tk(data, now):
+    h=data["house"];raw=data["t"]
+    if (h.get("key"),h.get("region"),h.get("ruleset"),h.get("grp"),h.get("house"),h.get("faction")) != ("eu-2-113","eu",2,1,113,"horde"):
+        raise ValueError("TK market identity mismatch")
+    if type(raw) is not int or h.get("snapshot")!=raw or not stamp_valid(raw//1000,now):
+        raise ValueError("TK snapshot invalid or stale")
+    fields=data["f"]
+    required=("ask","median","listed","vol24","sure24","flowHours","added24","cancelled24","expired24","depth5","ask2","open7d")
+    if any(fields.count(k)!=1 for k in required):raise ValueError("TK schema mismatch")
+    items=data["items"]
+    if not isinstance(items,list) or not 1<=len(items)<=50000:raise ValueError("TK item limit")
+    rows={};seen=set()
+    for item in items:
+        i=integer(item.get("id")); o=item.get("o")
+        if not i or i in seen:raise ValueError("TK item ID invalid/duplicate")
+        seen.add(i)
+        # Non-commodity variants cannot safely share one item ID.
+        if item.get("nc"):continue
+        if not isinstance(o,list) or len(o)!=len(fields):raise ValueError("TK row mismatch")
+        r=dict(zip(fields,o)); values=[integer(r["ask"]),integer(r["median"]),integer(r["listed"])]
+        if not all(values):continue
+        vol,sure=context_number(r["vol24"]),context_number(r["sure24"])
+        hours=integer(r["flowHours"],0,24)
+        if hours is None or hours<1:vol=sure=None
+        if sure is not None and (vol is None or sure>vol):raise ValueError("TK invalid flow")
+        rows[i]=tuple(values+[vol,sure,hours]+[context_number(r[k]) for k in required[6:]])
+    if not rows:raise ValueError("No TK commodities")
+    return raw//1000,rows
+
+def parse_gold(data, now):
+    stamp=data.get("updated")
+    if data.get("market")!="forever.pvp.horde.eu" or data.get("cut")!=0.05 or not stamp_valid(stamp,now):
+        raise ValueError("Forever Gold identity or timestamp mismatch")
+    items=data["items"]
+    if not isinstance(items,list) or not 1<=len(items)<=50000:raise ValueError("Gold item limit")
+    rows={};seen=set()
+    for item in items:
+        i=integer(item.get("id"))
+        if not i or i in seen:raise ValueError("Gold item ID invalid/duplicate")
+        seen.add(i)
+        if item.get("mixed"):continue
+        p,m,q=integer(item.get("min")),integer(item.get("median")),integer(item.get("qty"))
+        if p and m and q:
+            rows[i]=(p,m,q,context_number(item.get("perDay")),None,None,None,None,None,None,None,None)
+    if not rows:raise ValueError("No Gold listings")
+    return stamp,rows
+
+def store_context(path,source,stamp,rows,now=None):
+    now=int(time.time()) if now is None else now
+    if source not in ("tk","gold") or not stamp_valid(stamp,now) or not rows:raise ValueError("Invalid context")
+    with connect(path) as db:
+        db.execute("BEGIN IMMEDIATE");prune(db,now)
+        last=db.execute("SELECT max(stamp) FROM external_quote WHERE market=? AND source=?",(CONTEXT_MARKET,source)).fetchone()[0]
+        if last is not None and stamp<=last:return False
+        db.execute("DELETE FROM external_quote WHERE market=? AND source=?",(CONTEXT_MARKET,source))
+        db.executemany("INSERT INTO external_quote VALUES("+",".join("?"*16)+")",
+            ((CONTEXT_MARKET,source,i,stamp,*r) for i,r in rows.items()))
+    return True
+
+def forever_stamp(value):
+    if not isinstance(value,str):raise ValueError("Missing timestamp")
+    parsed=datetime.fromisoformat(value.replace("Z","+00:00"))
+    if parsed.tzinfo is None:raise ValueError("Missing timezone")
+    return int(parsed.timestamp())
+
+def forever_house(h):
+    return h.get("region")=="eu" and h.get("house_id")==113 and h.get("ruleset_id")==2 and h.get("house_type")=="real" and integer(h.get("house_key"))
+
+def parse_forever_history(data,house_key,item,now):
+    h=data["house"]
+    if not forever_house(h) or h["house_key"]!=house_key or data["item"].get("item_id")!=item or data.get("resolution")!="day":
+        raise ValueError("Forever AH history identity mismatch")
+    if not stamp_valid(forever_stamp(h.get("last_snapshot")),now):raise ValueError("Forever AH stale house")
+    points=data["points"]
+    if not isinstance(points,list) or len(points)>62:raise ValueError("Forever AH history limit")
+    rows=[];seen=set()
+    for r in points:
+        day=forever_stamp(r["ts"])
+        if day%86400 or day in seen:raise ValueError("Forever AH date mismatch")
+        seen.add(day)
+        if not now-TTL<=day<now//86400*86400:continue
+        low,median,qty=integer(r.get("min_unit")),integer(r.get("median_unit")),integer(r.get("quantity"),0)
+        if low and median and qty is not None:rows.append((CONTEXT_MARKET,item,day,low,median,qty))
+    if not rows:raise ValueError("No completed historical days")
+    return rows
+
+def supplement(path):
+    statuses=[]
+    for source,url,parser in (("tk",TK,parse_tk),("gold",GOLD,parse_gold)):
+        try:
+            data,_=http_json(url,limit=15<<20)
+            stamp,rows=parser(data,int(time.time()))
+            store_context(path,source,stamp,rows)
+            statuses.append(source+": active")
+        except Exception as e:statuses.append(source+": cached ("+type(e).__name__+")")
+    # Rotate through a bounded shortlist of active commodities. Do not query
+    # every item or transmit character information. One request per second max.
+    try:
+        now=int(time.time())
+        with connect(path) as db:
+            targets=[r[0] for r in db.execute("""SELECT q.id FROM external_quote q
+                LEFT JOIN external_history_check h ON h.market=q.market AND h.id=q.id
+                WHERE q.market=? AND q.source='tk' AND q.stamp>=? AND q.hours>=18 AND q.estimated>0
+                AND (h.checked IS NULL OR h.checked<?)
+                ORDER BY coalesce(h.checked,0),q.estimated DESC,q.id LIMIT 3""",(CONTEXT_MARKET,now-7200,now-86400))]
+        if targets:
+            houses,_=http_json(FOREVER+"houses",limit=1<<20)
+            matches=[h for h in houses if forever_house(h)]
+            if len(matches)!=1:raise ValueError("Forever AH house ambiguous")
+            key=matches[0]["house_key"]
+            failed=0
+            for item in targets:
+                time.sleep(1.1)
+                try:
+                    data,_=http_json(FOREVER+f"houses/{key}/items/{item}/history?resolution=day",limit=1<<20)
+                    rows=parse_forever_history(data,key,item,int(time.time()))
+                    with connect(path) as db:
+                        db.executemany("INSERT OR REPLACE INTO external_history VALUES(?,?,?,?,?,?)",rows)
+                except urllib.error.HTTPError as e:
+                    # Rate-limited: end the batch instead of continuing.
+                    if e.code==429:raise
+                    failed+=1
+                except (OSError,ValueError,KeyError,TypeError):
+                    failed+=1
+                finally:
+                    # Rotate even if a particular item is unavailable. Retry next day.
+                    with connect(path) as db:
+                        db.execute("INSERT OR REPLACE INTO external_history_check VALUES(?,?,?)",(CONTEXT_MARKET,item,int(time.time())))
+            statuses.append(f"Forever AH: {len(targets)-failed}/{len(targets)} histories")
+        else:statuses.append("Forever AH: cached history")
+    except Exception as e:statuses.append("Forever AH: cached ("+type(e).__name__+")")
+    return " · ".join(statuses)
+
 SCHEMA="""
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS knowledge(kind TEXT,id INTEGER,name TEXT NOT NULL,detail TEXT NOT NULL,PRIMARY KEY(kind,id));
@@ -181,6 +326,9 @@ CREATE TABLE IF NOT EXISTS candle(market TEXT,id INTEGER,day INTEGER,open INTEGE
 CREATE INDEX IF NOT EXISTS candle_day ON candle(day);
 CREATE TABLE IF NOT EXISTS reference(market TEXT,id INTEGER,day INTEGER,minimum INTEGER,average INTEGER,qty INTEGER,PRIMARY KEY(market,id,day));
 CREATE INDEX IF NOT EXISTS reference_day ON reference(day);
+CREATE TABLE IF NOT EXISTS external_quote(market TEXT,source TEXT,id INTEGER,stamp INTEGER,ask INTEGER,median INTEGER,qty INTEGER,estimated REAL,sure REAL,hours INTEGER,added REAL,cancelled REAL,expired REAL,depth5 REAL,ask2 REAL,open7d REAL,PRIMARY KEY(market,source,id));
+CREATE TABLE IF NOT EXISTS external_history(market TEXT,id INTEGER,day INTEGER,minimum INTEGER,median INTEGER,qty INTEGER,PRIMARY KEY(market,id,day));
+CREATE TABLE IF NOT EXISTS external_history_check(market TEXT,id INTEGER,checked INTEGER,PRIMARY KEY(market,id));
 CREATE TABLE IF NOT EXISTS snapshots(market TEXT PRIMARY KEY,stamp INTEGER,digest TEXT);
 """
 def connect(path):
@@ -202,6 +350,9 @@ def prune(db,now):
     db.execute("DELETE FROM reference WHERE day<?",(cutoff,))
     db.execute("DELETE FROM quote WHERE stamp<?",(cutoff,))
     db.execute("DELETE FROM snapshots WHERE stamp<?",(cutoff,))
+    db.execute("DELETE FROM external_quote WHERE stamp<?",(cutoff,))
+    db.execute("DELETE FROM external_history WHERE day<?",(cutoff,))
+    db.execute("DELETE FROM external_history_check WHERE checked<?",(cutoff,))
 
 def store(path, market, stamp, rows, now=None):
     now=int(time.time()) if now is None else now
@@ -291,7 +442,7 @@ def refresh_knowledge(path):
         previous=db.execute("SELECT v FROM meta WHERE k='community_digest'").fetchone()
         if previous and previous[0]==expected:return db.execute("SELECT count(*) FROM knowledge").fetchone()[0]
     # Public download; no secrets or character data. GitHub redirects to release CDN.
-    req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.25.1"})
+    req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.25.2"})
     tmp=path.parent/("community-"+secrets.token_hex(8)+".gz")
     try:
         with urllib.request.urlopen(req,timeout=90) as r,tmp.open("xb") as f:
@@ -356,6 +507,12 @@ def panel(path,market,q,selected,mode="supply",budget=100000):
                  WHERE q.market=? ORDER BY q."""+order+" LIMIT 40",(actual,))] if mode!="deals" else []
         candles=[dict(r) for r in db.execute("SELECT * FROM candle WHERE market=? AND id=? ORDER BY day",(actual,selected))] if selected else []
         reference=[dict(r) for r in db.execute("SELECT * FROM reference WHERE market=? AND id=? ORDER BY day",(actual,selected))] if selected else []
+        context=[]
+        extra_history=[]
+        if actual==CONTEXT_MARKET and selected:
+            context=[dict(r) for r in db.execute("SELECT * FROM external_quote WHERE market=? AND id=? ORDER BY source",(actual,selected))]
+            for r in context:r["stale"]=not stamp_valid(r["stamp"],now)
+            extra_history=[dict(r) for r in db.execute("SELECT * FROM external_history WHERE market=? AND id=? ORDER BY day",(actual,selected))]
         knowledge=[]
         if len(q)>=3:
             knowledge=[dict(r) for r in db.execute("""SELECT kind,id,name,detail FROM knowledge
@@ -363,11 +520,12 @@ def panel(path,market,q,selected,mode="supply",budget=100000):
             (search_pattern(q),q,q))]
         kb=db.execute("SELECT v FROM meta WHERE k='community_build'").fetchone()
         return {"market":actual,"stamp":stamp[0] if stamp else 0,"count":count,"rows":results,"candles":candles,
-                "references":reference,"knowledge":knowledge,"community_build":kb[0] if kb else None,"stale":not stamp or now-stamp[0]>7200}
+                "references":reference,"external_context":context,"external_history":extra_history,"knowledge":knowledge,"community_build":kb[0] if kb else None,"stale":not stamp or now-stamp[0]>7200}
 
 class Collector:
-    def __init__(self,path,fetch):
+    def __init__(self,path,fetch,context=False):
         self.path,self.fetch=path,fetch
+        self.context=context;self.context_status=""
         self.status="Offline · stored data only" if not fetch else "Waiting for first snapshot"
         self.market=None;self.history_day=None
     def run(self):
@@ -395,6 +553,9 @@ class Collector:
                     delay=max(INTERVAL,seconds)
                 except (TypeError,ValueError,OverflowError):pass
             except Exception as e:self.status=f"{type(e).__name__} · retaining cached data; will retry"
+            if self.context:
+                try:self.context_status=supplement(self.path)
+                except Exception as e:self.context_status="Supplementary data cached ("+type(e).__name__+")"
             time.sleep(delay)
 
 def serve(path,collector,open_browser=True,state=None):
@@ -421,7 +582,7 @@ def serve(path,collector,open_browser=True,state=None):
                 raw_budget=p.get("budget",["100000"])[0]
                 budget=min(int(raw_budget),10**12) if raw_budget.isdigit() and len(raw_budget)<14 else 100000
                 x=panel(path,collector.market,q,selected,mode,budget)
-                x["status"]=collector.status
+                x["status"]=collector.status+(" · "+collector.context_status if collector.context_status else "")
                 body=json.dumps(x,ensure_ascii=False).encode();ctype="application/json"
             else:self.send_error(404);return
             self.send_response(200);self.send_header("Content-Type",ctype)
@@ -481,5 +642,5 @@ def main(state=None,argv=None):
             except sqlite3.Error:pass
             time.sleep(3600)
     threading.Thread(target=maintenance,daemon=True).start()
-    serve(a.database,Collector(a.database,fetch),not a.no_browser,state)
+    serve(a.database,Collector(a.database,fetch,a.provider=="umbral" and (a.region,a.rules,a.side)==("eu","pvp","horde")),not a.no_browser,state)
 if __name__=="__main__":main()

@@ -18,9 +18,9 @@
 <input id="search" placeholder="Search any item, NPC, quest or recipe by name or ID" maxlength="100" autocomplete="off">
 <div class="filters"><label for="viewMode">View</label><select id="viewMode"><option value="supply">Most listed</option><option value="traded">Estimated regional sales</option><option value="deals">Discount leads</option></select><label for="budget">Max gold / unit</label><input id="budget" type="number" min="0.01" max="100000" step="0.01" value="10"></div>
 <div class="grid"><section class="box"><h2>Listings</h2><p class="muted" id="caption">Showing highest listed supply, not best sellers.</p><div class="scroll"><table><thead><tr><th>Item</th><th>Lowest/unit</th><th>Reference</th><th>Listed units</th><th>Regional/day*</th><th>Gap*</th></tr></thead><tbody id="offers"></tbody></table></div></section>
-<section class="box"><h2 id="detail">Select an item</h2><small id="chartnote">Daily candles of sampled lowest asking prices. Missing days are not filled.</small><svg class="chart" id="chart" viewBox="0 0 500 245" role="img" aria-label="Daily lowest asking price candles"></svg><div id="days" class="scroll"></div><div id="refs" class="scroll"></div></section></div>
+<section class="box"><h2 id="detail">Select an item</h2><small id="chartnote">Daily candles of sampled lowest asking prices. Missing days are not filled.</small><svg class="chart" id="chart" viewBox="0 0 500 245" role="img" aria-label="Daily lowest asking price candles"></svg><div id="days" class="scroll"></div><div id="refs" class="scroll"></div><div id="marketContext" class="scroll"></div></section></div>
 <section class="box knowledge"><h2>Knowledge index</h2><small id="kb">Optional community dataset. Import it from the included launcher.</small><div id="knowledge"></div></section>
-<footer>Sources: <a href="https://umbralmarket.com/forever" target="_blank" rel="noopener noreferrer">Data by Umbral Market</a> · Blizzard Battle.net API (optional, commodity listings only) · <a href="https://github.com/foreverfraddons/forever-db" target="_blank" rel="noopener noreferrer">Community forever-db</a>. * Regional/day is a third-party estimate; gap is an asking-price discount, not a realized margin. Market archives capped at 29 days; no remote sharing. Verify auction house and price in game before trading.</footer>
+<footer>Sources: <a href="https://umbralmarket.com/forever" target="_blank" rel="noopener noreferrer">Data by Umbral Market</a> · <a href="https://auctionhouse.tk.gg/data/" target="_blank" rel="noopener noreferrer">AuctionHouse TK</a> · <a href="https://forever-gold.de/en/developers" target="_blank" rel="noopener noreferrer">forever-gold.de</a> · <a href="https://forever-ah.com/api/" target="_blank" rel="noopener noreferrer">Forever AH</a> · Blizzard Battle.net API · <a href="https://github.com/foreverfraddons/forever-db" target="_blank" rel="noopener noreferrer">Community forever-db</a>. * Regional/day is a third-party estimate; gap is an asking-price discount, not a realized margin. Market archives capped at 29 days; no remote sharing. Verify auction house and price in game before trading.</footer>
 </main><script>
 const el=id=>document.getElementById(id),set=(id,v)=>el(id).textContent=v,fmt=n=>n==null?'—':Math.floor(n/10000)+'g '+Math.floor(n/100)%100+'s '+n%100+'c'
 let selected=0,serial=0,timer,selectedName=''
@@ -58,6 +58,27 @@ async function load(){
   const refs=el('refs');refs.replaceChildren()
   if(d.references?.length){let h=document.createElement('h2');h.textContent='Earlier daily reference data';refs.append(h)
   for(const a of d.references.slice(-7).reverse()){let row=document.createElement('div');row.className='krow';let text=document.createElement('span'),val=document.createElement('small');text.textContent=new Date(a.day*1000).toISOString().slice(5,10)+' · '+fmt(a.average);val.textContent='Daily minimum '+fmt(a.minimum);row.append(text,val);refs.append(row)}}
+  const context=el('marketContext');context.replaceChildren()
+  const info=(label,value)=>{let r=document.createElement('div');r.className='krow';let a=document.createElement('span'),b=document.createElement('small');a.textContent=label;b.textContent=value;r.append(a,b);context.append(r)}
+  const units=n=>n==null?'Unknown':Math.round(n).toLocaleString()
+  if(d.external_context?.length){
+   let h=document.createElement('h2');h.textContent='EU PvP Horde · market activity';context.append(h)
+   for(const a of d.external_context){
+    const src=a.source==='tk'?'AuctionHouse TK':'Forever Gold'
+    info(src+(a.stale?' · stale':' · '+new Date(a.stamp*1000).toLocaleTimeString()),fmt(a.ask)+' / '+units(a.qty)+' listed')
+    if(!a.stale&&a.source==='tk'){
+     info('Inferred sales · last 24h',units(a.estimated)+' / '+(a.hours??0)+' hours observed')
+     info('Stronger partial-fill evidence',units(a.sure)+' units')
+     info('Removed / expired / newly listed',units(a.cancelled)+' / '+units(a.expired)+' / '+units(a.added))
+     info('Units within 5% of lowest ask',units(a.depth5))
+    }else if(!a.stale)info('Estimated units per day',units(a.estimated))
+   }
+   info('Shared Blizzard snapshots','Estimates are separate and do not prove sales.')
+  }
+  if(d.external_history?.length){
+   let h=document.createElement('h2');h.textContent='Forever AH · daily history';context.append(h)
+   for(const a of d.external_history.slice(-7).reverse())info(new Date(a.day*1000).toISOString().slice(5,10)+' · median '+fmt(a.median),'Minimum '+fmt(a.minimum))
+  }
   set('kb',d.community_build?'Community build '+d.community_build+' · reference data; some records use Classic fallbacks.':'No community index loaded. Run Import-Community.bat to download the free community dataset.')
   const box=el('knowledge');box.replaceChildren()
   for(const a of d.knowledge){let wrap=document.createElement('div');wrap.className='krow';let details=document.createElement('details'),summary=document.createElement('summary');summary.textContent=a.name+' · '+a.kind+' #'+a.id;let pre=document.createElement('pre');pre.textContent=JSON.stringify(JSON.parse(a.detail),null,2);details.append(summary,pre);wrap.append(details);box.append(wrap)}

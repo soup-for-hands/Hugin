@@ -90,4 +90,46 @@ class Tests(unittest.TestCase):
         with patch.object(f,"http_json",fake):
             k,t,rows=client.fetch()
             self.assertEqual(k,"blizzard:eu:113");self.assertEqual(rows[20][1],100)
+    def test_external_context_scoped_fresh_and_separate(self):
+        h={"key":"eu-2-113","region":"eu","ruleset":2,"grp":1,"house":113,"faction":"horde","snapshot":NOW*1000}
+        fields=["ask","median","listed","vol24","sure24","flowHours","added24","cancelled24","expired24","depth5","ask2","open7d"]
+        tk={"house":h,"t":NOW*1000,"f":fields,"items":[{"id":12,"o":[100,120,90,35,12,24,44,7,3,20,110,125]},{"id":13,"nc":1,"o":[1]*12}]}
+        gold={"market":"forever.pvp.horde.eu","cut":0.05,"updated":NOW,"items":[{"id":12,"min":100,"median":120,"qty":90,"perDay":55},{"id":13,"mixed":True,"min":1,"median":1,"qty":1}]}
+        stamp,rows=f.parse_tk(tk,NOW)
+        self.assertEqual(set(rows),{12});self.assertTrue(f.store_context(self.path,"tk",stamp,rows,NOW))
+        self.assertFalse(f.store_context(self.path,"tk",stamp,rows,NOW))
+        stamp,grows=f.parse_gold(gold,NOW);self.assertEqual(set(grows),{12})
+        f.store_context(self.path,"gold",stamp,grows,NOW)
+        f.store(self.path,f.CONTEXT_MARKET,NOW,{12:("Copper",100,200,90,8,2.4)},NOW)
+        out=f.panel(self.path,f.CONTEXT_MARKET,"Copper",12)
+        self.assertEqual(out["rows"][0]["daily"],2.4)
+        self.assertEqual([r["estimated"] for r in out["external_context"]],[55,35])
+        self.assertEqual(out["external_context"][1]["sure"],12)
+        self.assertEqual(f.panel(self.path,"umbral:eu:114","",12)["external_context"],[])
+        with patch.object(f.time,"time",return_value=NOW+7201):
+            self.assertTrue(all(r["stale"] for r in f.panel(self.path,f.CONTEXT_MARKET,"",12)["external_context"]))
+        for invalid in ({**tk,"house":{**h,"grp":2}},{**tk,"t":(NOW-8000)*1000},
+                        {**tk,"items":[{"id":12,"o":[100,120,90,10,12,24,44,7,3,20,110,125]}]}):
+            with self.assertRaises(ValueError):f.parse_tk(invalid,NOW)
+        with self.assertRaises(ValueError):f.parse_gold({**gold,"market":"forever.pvp.alliance.eu"},NOW)
+        with f.connect(self.path) as db:f.prune(db,NOW+31*86400)
+        self.assertEqual(f.panel(self.path,f.CONTEXT_MARKET,"",12)["external_context"],[])
+    def test_forever_history_completed_days_and_scope(self):
+        from datetime import datetime, timezone
+        iso=lambda t:datetime.fromtimestamp(t,timezone.utc).isoformat()
+        day=NOW//86400*86400
+        h={"region":"eu","house_id":113,"house_key":21,"ruleset_id":2,"house_type":"real","last_snapshot":iso(NOW)}
+        d={"house":h,"item":{"item_id":12},"resolution":"day","points":[{"ts":iso(x),"min_unit":100,"median_unit":150,"quantity":20} for x in (day-86400,day)]}
+        self.assertEqual(f.parse_forever_history(d,21,12,NOW),[(f.CONTEXT_MARKET,12,day-86400,100,150,20)])
+        with self.assertRaises(ValueError):f.parse_forever_history(d,21,13,NOW)
+        with self.assertRaises(ValueError):f.parse_forever_history({**d,"house":{**h,"house_type":"unified"}},21,12,NOW)
+    def test_supplement_failure_isolation(self):
+        gold={"market":"forever.pvp.horde.eu","cut":0.05,"updated":NOW,"items":[{"id":12,"min":100,"median":120,"qty":90,"perDay":55}]}
+        def fetch(url,**kwargs):
+            if url==f.GOLD:return gold,{}
+            raise OSError("fixture offline")
+        with patch.object(f,"http_json",fetch):
+            status=f.supplement(self.path)
+        self.assertIn("tk: cached",status);self.assertIn("gold: active",status)
+        self.assertEqual(f.panel(self.path,f.CONTEXT_MARKET,"",12)["external_context"][0]["estimated"],55)
 if __name__=="__main__":unittest.main(verbosity=2)

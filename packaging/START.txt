@@ -1,17 +1,17 @@
-HUGIN 0.25.1 • Speltest för Windows 10/11 x64
+HUGIN 0.25.2 • Speltest för Windows 10/11 x64
 
 1. Packa upp hela Windows-zippen i en egen skrivbar mapp utanför WoW.
 2. Stäng WoW. Kör GitHub-Login.bat en gång för uppdateringar från det privata repot.
    Logga in med ett konto som har läsrättighet. Du kan hoppa över detta för lokalt speltest.
 3. Starta Hugin.exe. Klistra in sökvägen till _forever_ och tryck Enter.
    Exempel C:\Games\World of Warcraft\_forever_
-   Vänta på FORGE 0.25.1 i webbläsaren innan du startar spelet.
+   Vänta på Hugin 0.25.2 i webbläsaren innan du startar spelet.
 4. Kör /fg check och sedan /fg sync auto utanför strid. Testa att flytta ett föremål
    eller ändra utrustningen. /fg sync push skickar en ny ögonblicksbild.
    /fg sync off stoppar synken. Stäng konsolen med Ctrl+C när du är klar.
 
 Hugin läser Logs/General.log. Tidpunkten visar senaste speldata, inte om du är inloggad.
-Umbral Market hämtar offentliga priser för EU PvP Horde. Inga karaktärsdata skickas dit.
+Desktop hämtar offentliga priser och marknadsaktivitet för EU PvP Horde från Umbral Market, AuctionHouse TK, Forever Gold och Forever AH. Inga karaktärsdata skickas dit.
 Äldre FORGE säkerhetskopieras i Interface/FORGE-backups. WTF lämnas i fred.
 Ta bort local/game.txt om du vill välja en annan spelmapp vid nästa start.
 GitHub kontrolleras vid start och varje timme. Ny appkod används vid nästa start.

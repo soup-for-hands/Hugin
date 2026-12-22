@@ -86,3 +86,6 @@ Bildkopplingar finns i ../.hugin/history/0001-2026-12-21/references/INDEX.md. Ex
 ## Pass 0012
 - MKT-004/005/006: Overview-rekommendation, read-only AH-genvägar och dynamisk Smart Watchlist implementerade/mockverifierade. Native sökrutans visuella beteende, kalibrering och verklig AH-interaktion kvar.
 - UI-003/007: Quick Search-dubbleringar borttagna och fler synliga FORGE-namn ersatta med Hugin; tekniska namn, sparformat och kommandon bevarade. Paketmigration, desktop och visuellt speltest kvar. [Pass 0012](../.hugin/history/0012-2026-12-21/HANDOVER.md).
+
+## Pass 0013
+MKT-003/005/006: separerad extern market context och retention i Desktop. Forever AH retry, extern data till in-game, faktisk likviditet och kalibrering kvar. [Överlämning](../.hugin/history/0013-2026-12-22/HANDOVER.md).

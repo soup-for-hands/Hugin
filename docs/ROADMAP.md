@@ -8,3 +8,6 @@
 7. Intelligence som gemensam motor: character, reputation, inventory/bank, gold, professions, position, progression, historik, marknad. En källa till sanning. Quick Search och desktop/sync/updater audit. Data provenance, cache, prestanda, offline, säker uppdatering, rollback. Kontrollera licenser.
 8. Regressionstester, speltest av användaren, privat release till vänner. Dokumentera svenska release notes, blockerare och faktiska resultat. AI/Hustomten först senare.
 Ordningen är rekommendation; beroenden i kod kan motivera ändring, dokumentera varför.
+
+## Pass 0013
+Nästa: speltest 0.25.2, validera externa källor och Profit Intelligence utifrån personliga receipts och separat marknadsunderlag. [Överlämning](../.hugin/history/0013-2026-12-22/HANDOVER.md).

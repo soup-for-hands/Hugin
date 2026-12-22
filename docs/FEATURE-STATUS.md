@@ -51,3 +51,6 @@ Opportunities/My items/Portfolio, sälj- och köpbeslut på samma huvudvy, Price
 
 ## Pass 0012 – enklare marknadsbeslut, ej släppt
 Overview visar en aktuell verifierad Sell- eller Buy/Trial-idé i Wealth/Markets. Förslag länkar till Inventory/Markets; Check AH från Markets och säljrad. Smart Watchlist från kända professioner, lager och bokförda affärer inom befintlig querybudget. Visuell Hugin-branding breddad. Gul/röd status tills Forever-speltest. [Pass 0012](../.hugin/history/0012-2026-12-21/HANDOVER.md).
+
+## Pass 0013
+Market Data, 0.25.2: TK-/Forever Gold-insamling verifierad live för EU PvP Horde, Forever AH delprov lyckat men helcykel HTTPError. Inga externa estimat i Lua eller trade-ranking ännu. [Överlämning](../.hugin/history/0013-2026-12-22/HANDOVER.md).

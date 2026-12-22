@@ -25,3 +25,6 @@ Användaren godkände konsolideringspasset. AI valde tre primära Markets-destin
 
 ## Pass 0012 – mindre handpåläggning
 Användaren bad om Overview-råd, direkta AH-genvägar, specifik Smart Watchlist och UI-städning. AI valde att prioritera en verifierad säljbatch före riskrankad köpidé snarare än att jämföra försäljningsproceeds med potentiell vinst. Befintliga kort och sökningar används; auto watch är icke-persistent discovery (30s cache, 40 kandidater och max 10 nya per 50-key batch, manuella watches före). Visuell branding men ingen teknisk migration. Vikter är AI-valda, ej livekalibrerade.
+
+## Pass 0013
+Användaren godkände Market Data före Profit Intelligence och begärde speltestrelease. AI-val: EU PvP Horde scope, separata källor, max tre historik-ID/cykel, 29 dygn och ingen extern påverkan på rekommendationsrankning innan validering. [Överlämning](../.hugin/history/0013-2026-12-22/HANDOVER.md).

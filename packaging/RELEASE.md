@@ -1,7 +1,10 @@
-## Rasspecifika bakgrunder
+## Hugin 0.25.2 – speltest
 
-Orc får Orgrimmar på natten och Undead får Brill. Båda behåller proportionerna på alla sidor och tonar mjukt ut mot kanterna.
+- Markets: enklare Opportunities/My items/Portfolio, automatiska säljförslag, AH-genvägar och Smart Watchlist.
+- Overview: aktuellt verifierat köp- eller säljråd. Hugin-namn i fler gränssnitt.
+- Desktop: automatisk marknadsaktivitet för EU PvP Horde från AuctionHouse TK och Forever Gold, kompletterande dagshistorik från Forever AH. Källorna hålls separata; inga automatiska köp/sälj.
+- Speltest: kontrollera AH-genvägar, UI i 1080p/1440p och att Desktop visar aktuell marknadsdata när du väljer en vara. Låt Desktop samla i bakgrunden.
 
-**Från 0.25.0** – starta om Hugin.exe för att söka direkt. Vänta tills WoW är stängt för installationen. Starta om Hugin när raden visar `restart Hugin for 0.25.1`. Kontrollera med `/fg check` i spelet.
+**Från 0.25.1:** starta om Hugin.exe, stäng WoW vid installation och vänta på uppdateringen. Starta om Hugin när raden visar `restart Hugin for 0.25.2`. Kontrollera `/fg check` i spelet.
 
-**Nyinstallation** – packa upp hela Hugin-0.25.1-Windows-x64.zip och följ START.txt. Uppdateringszippen används automatiskt. Windows-programmet är osignerat.
+**Nyinstallation:** packa upp hela Hugin-0.25.2-Windows-x64.zip och följ START.txt. Uppdateringszippen används automatiskt. Windows-programmet är osignerat.

@@ -1,4 +1,4 @@
-# Hugin Desktop 0.25.1
+# Hugin Desktop 0.25.2
 
 Windows-paketet startas med Hugin.exe. Se [startguiden](../packaging/START.txt). Den integrerade loggläsaren läser FORGE2-poster från General.log en gång i sekunden. Klick på en vara söker efter dess ID i det lokala arkivet. Kopplingen till plånboken kräver EU PvP Horde och en högst fem minuter gammal ögonblicksbild. Den äldre Go-appens separata beräkningar ingår inte i den gemensamma marknadsvyn.
 
@@ -12,7 +12,7 @@ Den här valfria Windows-appen visar marknadsdata lokalt i webbläsaren. Install
 
 | Fil | Vad den gör |
 | --- | --- |
-| Start-Market.bat | Hämtar priser från Umbral Market för EU PvP Horde varje timme och upp till 29 dagars referenspriser dagligen. WoW och Bridge kan vara stängda. |
+| Start-Market.bat | Hämtar priser från Umbral Market för EU PvP Horde varje timme och upp till 29 dagars referenspriser dagligen. WoW och Bridge kan vara stängda. EU PvP Horde får även automatiskt extern marknadsaktivitet. |
 | Start-Market-With-Data.bat | Kontrollerar även communitydatabasen var tolfte timme. Första hämtningen är cirka 25,6 MB. Appen verifierar kontrollsumman, sparar ett urval i SQLite och hoppar över oförändrade versioner. |
 | Import-Community.bat | Uppdaterar databasen direkt och öppnar arkivet. Stäng konsolen efter importen om du vill starta marknadsinsamlaren. |
 | Open-Archive.bat | Visar sparade uppgifter utan nätverksanrop. |
@@ -39,3 +39,7 @@ Den integrerade loggläsaren sköter karaktärssynken. Desktop importerar ännu 
 - Data by Umbral Market — [marknad](https://umbralmarket.com/forever) och [dokumentation](https://umbralmarket.com/forever/developers.txt).
 - [Blizzards API-villkor](https://www.blizzard.com/en-us/legal/a2989b50-5f16-43b1-abec-2ae17cc09dd6/blizzard-developer-api-terms-of-use) och [inofficiell API-referens](https://blizzard.pinta.land/forever/auctions/). Autentiserad liveanslutning återstår att testa.
 - [forever-db och licenser](https://github.com/foreverfraddons/forever-db#forever-db). Den externa databasen installeras separat och omfattas av respektive källas licens.
+
+## Extern marknadsaktivitet (0.25.2)
+
+När Umbral Market körs för EU PvP Horde hämtas [AuctionHouse TK](https://auctionhouse.tk.gg/data/) och [Forever Gold](https://forever-gold.de/en/developers) separat varje timme. [Forever AH](https://forever-ah.com/api/) kompletterar dagshistorik för upp till tre aktiva commodity-varor per insamlingscykel, med minst 1,1 sekunder mellan anrop. Välj en vara i den befintliga listan för att se källor, uppskattad försäljning, datatäckning, pris och lagernivå. Data äldre än två timmar markeras som stale; 29 dagars lokal retention. API-fel lämnar tidigare data intakt. Källornas estimat summeras aldrig, eftersom alla utgår från Blizzard-snapshots. Ingen extern data används som verifierad försäljning eller inköpssignal. Inga personliga data skickas till tjänsterna. Övriga auktionshus använder oförändrat prisflöde tills de har verifierats.

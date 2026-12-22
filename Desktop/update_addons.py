@@ -114,7 +114,7 @@ def community_update(addons):
     if not 0<asset["size"]<=20<<20:raise ValueError("Unexpected addon ZIP size")
     with tempfile.TemporaryDirectory() as d:
         path=Path(d)/"forever.zip"
-        req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.25.1"})
+        req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.25.2"})
         with urllib.request.urlopen(req,timeout=90) as r:
             if not r.geturl().startswith("https://"):raise ValueError("Unencrypted download")
             data=r.read(asset["size"]+1)
