@@ -51,6 +51,30 @@ class Hub(unittest.TestCase):
         self.assertEqual(len(h.pins(path)),1)
         self.assertTrue(list(path.parent.glob("before-restore-*")))
         with self.assertRaises(ValueError):h.request_restore(path.parent,"../bad")
+    def test_hourly_rule(self):
+        import time
+        now=int(time.time())
+        market="umbral:eu:113"
+        h.set_rule(self.path,{"id":12,"market":market,"below":100,"above":200})
+        with sqlite3.connect(self.path) as db:
+            db.execute("UPDATE price_rules SET created=?",(now-7200,))
+            db.executemany("INSERT INTO watch_hour VALUES(?,?,?,?,?,?)",[(market,12,now-7200,150,150,5),(market,12,now-3600,90,90,5),(market,12,now,80,80,5)])
+        h.eval_price_rules(self.path,market);h.eval_price_rules(self.path,market)
+        self.assertEqual(len(h.alerts(self.path,market)),1)
+        self.assertEqual(h.alerts(self.path,market)[0]["price"],90)
+        data={"region":"eu","house":113,"item":12,"res":"1h","bkey":"","fields":["ts","minp","mkt","med","qty"],"points":[[now,80,90,100,5]]}
+        self.assertEqual(f.parse_watch_history(data,"eu",113,market,12,now),[(market,12,now,80,90,5)])
+        with self.assertRaises(ValueError):f.parse_watch_history(data,"eu",113,market,13,now)
+    def test_holdings_require_owned_fresh_and_correct_scope(self):
+        import time
+        now=int(time.time())
+        key=f.CONTEXT_MARKET; day=now//86400*86400
+        f.store_reference(self.path,key,[(key,1,day-i*86400,100,100,10) for i in range(1,6)])
+        f.store(self.path,key,now,{1:("Ore",150,150,10,3,5)},now)
+        char={"stamp":now,"market":{"status":"Match","region":"EU","rules":"PvP","side":"Horde","fee":5},"bags":[{"id":1,"count":2}]}
+        self.assertEqual(f.holding_ideas(self.path,key,char,now)[0]["net"],285)
+        self.assertEqual(f.holding_ideas(self.path,key,dict(char,bags=[]),now),[])
+        self.assertEqual(f.holding_ideas(self.path,key,dict(char,stamp=now-301),now),[])
     def test_manifest_corruption_keeps_old(self):
         with sqlite3.connect(self.path) as db:
             db.execute("INSERT INTO guides VALUES('old','Old','{}')")

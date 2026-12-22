@@ -27,6 +27,7 @@ HERE = Path(__file__).resolve().parent
 RELEASE = "https://api.github.com/repos/foreverfraddons/forever-db/releases/tags/latest"
 UMBRAL = "https://umbralmarket.com/api/forever/v1/"
 TTL = 29 * 86400
+REFERENCE_TTL = 90 * 86400
 INTERVAL = 3600
 MAX_RESPONSE = 80 << 20
 
@@ -37,7 +38,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 STRICT = urllib.request.build_opener(NoRedirect())
 def http_json(url, *, headers=None, data=None, limit=MAX_RESPONSE):
     req = urllib.request.Request(url, data=data, headers={
-        "User-Agent": "FORGE-Desktop/0.26.3 (private WoW market research)",
+        "User-Agent": "FORGE-Desktop/0.26.4 (private WoW market research)",
         "Accept": "application/json", **(headers or {})})
     with STRICT.open(req, timeout=60) as res:
         body = res.read(limit + 1)
@@ -116,11 +117,47 @@ def parse_umbral_history(data,region,house,market,now):
     for id,points in data["items"].items():
         if not str(id).isdigit() or len(points)!=len(days):continue
         for day,row in zip(days,points):
-            if not now-TTL<=day<now//86400*86400 or not isinstance(row,list) or len(row)!=len(fields):continue
+            if not now-REFERENCE_TTL<=day<now//86400*86400 or not isinstance(row,list) or len(row)!=len(fields):continue
             rec=dict(zip(fields,row));low=integer(rec["minp"]);mkt=rec["mkt"];qty=rec["qty"]
             if low and type(mkt) in (float,int) and 1<=mkt<=10**12 and type(qty) in (float,int) and 0<=qty<=10**12:
                 selected.append((market,int(id),day,low,round(mkt),round(qty)))
     return selected
+
+def parse_watch_history(data,region,house,market,item,now):
+    if (data.get("region"),data.get("house"),data.get("item"),data.get("res"))!=(region,house,item,"1h") or data.get("bkey","")!="":
+        raise ValueError("Watch history identity mismatch")
+    fields=data["fields"]
+    if any(fields.count(k)!=1 for k in ("ts","minp","mkt","qty")):raise ValueError("Watch schema")
+    points=data["points"]
+    if len(points)>170:raise ValueError("Watch history limit")
+    rows=[]
+    for p in points:
+        if not isinstance(p,list) or len(p)!=len(fields):continue
+        r=dict(zip(fields,p));t=r["ts"]
+        if type(t) is not int or not now-8*86400<=t<=now+120:continue
+        low=integer(r["minp"]);med=integer(r["mkt"])
+        qty=r["qty"]
+        if low and med and type(qty) in (int,float) and 0<=qty<=10**12:
+            rows.append((market,item,t,low,med,round(qty)))
+    return rows
+
+def refresh_watch_history(path,market):
+    # Ett bevakat föremål per insamlingscykel, dagshistorik för hela huset separat.
+    now=int(time.time())
+    with connect(path) as db:
+        db.execute("DELETE FROM watch_hour WHERE stamp<?",(now-8*86400,))
+        db.execute("DELETE FROM price_alerts WHERE stamp<?",(now-REFERENCE_TTL,))
+        row=db.execute("""SELECT cast(p.id AS INTEGER) id FROM pins p
+            LEFT JOIN watch_check c ON c.market=? AND c.id=cast(p.id AS INTEGER)
+            WHERE p.kind='market' AND p.id NOT GLOB '*[^0-9]*' AND length(p.id)<12 AND coalesce(c.checked,0)<?
+            ORDER BY coalesce(c.checked,0),p.id LIMIT 1""",(market,now-6*3600)).fetchone()
+        if not row:return
+        item=row["id"]
+        db.execute("INSERT OR REPLACE INTO watch_check VALUES(?,?,?)",(market,item,now))
+    _,region,h=market.split(":");house=int(h)
+    data,_=http_json(UMBRAL+f"history/{item}?"+urllib.parse.urlencode({"region":region,"house":house,"period":"7d"}),limit=2<<20)
+    rows=parse_watch_history(data,region,house,market,item,now)
+    with connect(path) as db:db.executemany("INSERT OR REPLACE INTO watch_hour VALUES(?,?,?,?,?,?)",rows)
 
 def store_reference(path,market,rows):
     with connect(path) as db:
@@ -349,7 +386,7 @@ def prune(db,now):
     cutoff=now-TTL
     # Delete whole daily buckets when even their *first* price may be stale.
     db.execute("DELETE FROM candle WHERE day<?",(cutoff,))
-    db.execute("DELETE FROM reference WHERE day<?",(cutoff,))
+    db.execute("DELETE FROM reference WHERE day<?",(now-REFERENCE_TTL,))
     db.execute("DELETE FROM quote WHERE stamp<?",(cutoff,))
     db.execute("DELETE FROM snapshots WHERE stamp<?",(cutoff,))
     db.execute("DELETE FROM external_quote WHERE stamp<?",(cutoff,))
@@ -444,7 +481,7 @@ def refresh_knowledge(path):
         previous=db.execute("SELECT v FROM meta WHERE k='community_digest'").fetchone()
         if previous and previous[0]==expected:return db.execute("SELECT count(*) FROM knowledge").fetchone()[0]
     # Public download; no secrets or character data. GitHub redirects to release CDN.
-    req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.26.3"})
+    req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.26.4"})
     tmp=path.parent/("community-"+secrets.token_hex(8)+".gz")
     try:
         with urllib.request.urlopen(req,timeout=90) as r,tmp.open("xb") as f:
@@ -464,7 +501,7 @@ def refresh_knowledge(path):
 def search_pattern(s):
     return "%"+s.replace("\\","\\\\").replace("%","\\%").replace("_","\\_")+"%"
 
-def panel(path,market,q,selected,mode="supply",budget=100000):
+def panel(path,market,q,selected,mode="supply",budget=100000,fee=5):
     now=int(time.time())
     with connect(path) as db:
         # Prune before any display, including after sleep/resume.
@@ -499,8 +536,20 @@ def panel(path,market,q,selected,mode="supply",budget=100000):
                 if anchor<=0 or anchor*85//100<=r["low"]:continue
                 result=dict(r);result["typical"]=typical
                 result["gap"]=round((1-r["low"]/anchor)*100,1)
-                result["days"]=len(obs);results.append(result)
-            results.sort(key=lambda r:(-(r["gap"]*min(r["daily"],50)**.5),r["id"]))
+                result["days"]=len(obs)
+                net=anchor*(100-fee)//100-r["low"]
+                if net<=0:continue
+                result["scenario_gain"]=net;result["fee"]=fee
+                result["cover_days"]=round(r["qty"]/r["daily"],1)
+                result["spread_pct"]=round((max(obs)-min(obs))/typical*100,1)
+                flags=[]
+                if result["cover_days"]>14:flags.append("High listed supply versus estimated demand")
+                if result["spread_pct"]>50:flags.append("Wide daily price range")
+                if r["reference"]>typical*1.5:flags.append("Current reference unusually high")
+                if r["low"]<typical*.4:flags.append("Unusually low ask · verify listing")
+                result["risk_flags"]=flags
+                results.append(result)
+            results.sort(key=lambda r:(len(r["risk_flags"]),-(r["scenario_gain"]/r["low"]*min(r["daily"],50)**.5),r["id"]))
             results=results[:40]
         else:
             order="daily DESC,q.id" if mode=="traded" else "qty DESC,q.id"
@@ -509,6 +558,7 @@ def panel(path,market,q,selected,mode="supply",budget=100000):
                  WHERE q.market=? ORDER BY q."""+order+" LIMIT 40",(actual,))] if mode!="deals" else []
         candles=[dict(r) for r in db.execute("SELECT * FROM candle WHERE market=? AND id=? ORDER BY day",(actual,selected))] if selected else []
         reference=[dict(r) for r in db.execute("SELECT * FROM reference WHERE market=? AND id=? ORDER BY day",(actual,selected))] if selected else []
+        hourly=[dict(r) for r in db.execute("SELECT stamp,low,median,qty FROM watch_hour WHERE market=? AND id=? ORDER BY stamp",(actual,selected))] if selected else []
         context=[]
         extra_history=[]
         if actual==CONTEXT_MARKET and selected:
@@ -522,7 +572,29 @@ def panel(path,market,q,selected,mode="supply",budget=100000):
             (search_pattern(q),q,q))]
         kb=db.execute("SELECT v FROM meta WHERE k='community_build'").fetchone()
         return {"market":actual,"stamp":stamp[0] if stamp else 0,"count":count,"rows":results,"candles":candles,
-                "references":reference,"external_context":context,"external_history":extra_history,"knowledge":knowledge,"community_build":kb[0] if kb else None,"stale":not stamp or now-stamp[0]>7200}
+                "references":reference,"hourly":hourly,"external_context":context,"external_history":extra_history,"knowledge":knowledge,"community_build":kb[0] if kb else None,"stale":not stamp or now-stamp[0]>7200}
+
+def holding_ideas(path,market,character,now):
+    if not character or not isinstance(character.get("bags"),list):return []
+    m=character.get("market") or {}
+    if (m.get("status"),m.get("region"),m.get("rules"),m.get("side"),market)!=("Match","EU","PvP","Horde",CONTEXT_MARKET):return []
+    stamp=character.get("stamp",0)
+    if type(stamp) not in (int,float) or not 0<=now-stamp<=300:return []
+    fee=m.get("fee")
+    if type(fee) is not int or not 0<=fee<=30:return []
+    ideas=[]
+    with connect(path) as db:
+        for a in character["bags"]:
+            id=integer(a.get("id"));n=integer(a.get("count"))
+            if not id or not n:continue
+            q=db.execute("SELECT name,stamp,low,daily FROM quote WHERE market=? AND id=?",(market,id)).fetchone()
+            if not q or not stamp_valid(q["stamp"],now):continue
+            values=[r[0] for r in db.execute("SELECT average FROM reference WHERE market=? AND id=? AND day>=? AND day<?",(market,id,now//86400*86400-7*86400,now//86400*86400))]
+            if len(values)<4:continue
+            median=statistics.median(values)
+            if median<=0 or q["low"]<median*1.2:continue
+            ideas.append(dict(id=id,name=q["name"],count=n,low=q["low"],change=round((q["low"]/median-1)*100,1),net=n*q["low"]*(100-fee)//100,daily=q["daily"]))
+    return sorted(ideas,key=lambda a:-a["net"])[:12]
 
 class Collector:
     def __init__(self,path,fetch,context=False):
@@ -547,6 +619,10 @@ class Collector:
                         if refs:store_reference(self.path,key,refs);self.history_day=day
                     except Exception:
                         self.status="Current quotes collected · history unavailable"
+                if key.startswith("umbral:"):
+                    try:refresh_watch_history(self.path,key)
+                    except (OSError,ValueError,TypeError,KeyError):pass
+                    hub.eval_price_rules(self.path,key)
             except urllib.error.HTTPError as e:
                 self.status=f"HTTP {e.code} · retaining cached data; will retry"
                 retry=e.headers.get("Retry-After","")
@@ -596,9 +672,9 @@ def serve(path,collector,open_browser=True,state=None):
         def log_message(self,*a):pass
         def do_POST(self):
             host=f"127.0.0.1:{self.server.server_port}"
-            if (self.path not in (prefix+"update",prefix+"icons",prefix+"browse",prefix+"connect",prefix+"pin",prefix+"backup",prefix+"restore",prefix+"autostart") or self.headers.get("Host")!=host
+            if (self.path not in (prefix+"update",prefix+"icons",prefix+"browse",prefix+"connect",prefix+"pin",prefix+"backup",prefix+"restore",prefix+"autostart",prefix+"rule") or self.headers.get("Host")!=host
                     or self.headers.get("Origin")!="http://"+host
-                    or self.headers.get("X-Forge-Panel")!="1" or (self.path not in (prefix+"pin",prefix+"backup",prefix+"restore") and not hasattr(state,"request_update"))):
+                    or self.headers.get("X-Forge-Panel")!="1" or (self.path not in (prefix+"pin",prefix+"backup",prefix+"restore",prefix+"rule") and not hasattr(state,"request_update"))):
                 self.send_error(403)
                 return
             if self.path==prefix+"autostart":
@@ -606,12 +682,14 @@ def serve(path,collector,open_browser=True,state=None):
                 try:state["autostart"]=state.autostart(self.headers.get("X-Hugin-Action")=="on")
                 except OSError:self.send_error(500);return
                 self.send_response(204);self.end_headers();return
-            if self.path in (prefix+"pin",prefix+"backup",prefix+"restore"):
+            if self.path in (prefix+"pin",prefix+"backup",prefix+"restore",prefix+"rule"):
                 try:
-                    if self.path==prefix+"pin":
+                    if self.path in (prefix+"pin",prefix+"rule"):
                         size=int(self.headers.get("Content-Length","0"))
                         if not 0<size<=4096:raise ValueError()
-                        hub.pin(path,json.loads(self.rfile.read(size)))
+                        data=json.loads(self.rfile.read(size))
+                        if self.path==prefix+"pin":hub.pin(path,data)
+                        else:hub.set_rule(path,data)
                     elif self.path==prefix+"restore":
                         size=int(self.headers.get("Content-Length","0"))
                         if not 0<size<=64:raise ValueError()
@@ -661,7 +739,7 @@ def serve(path,collector,open_browser=True,state=None):
                     body=classic_icon(folder/"icons",u.path[len(prefix+"icon/"):]);ctype="image/jpeg"
                 except (OSError,ValueError,TypeError,KeyError):
                     self.send_error(404);return
-            elif u.path in (prefix+"catalog",prefix+"guide",prefix+"search",prefix+"pins",prefix+"detail",prefix+"account",prefix+"market-news",prefix+"backups") and self.headers.get("X-Forge-Panel")=="1":
+            elif u.path in (prefix+"catalog",prefix+"guide",prefix+"search",prefix+"pins",prefix+"detail",prefix+"account",prefix+"market-news",prefix+"backups",prefix+"rule",prefix+"alerts") and self.headers.get("X-Forge-Panel")=="1":
                 p=urllib.parse.parse_qs(u.query)
                 q=p.get("q",[""])[0][:100]
                 id=p.get("id",[""])[0][:200]
@@ -672,6 +750,8 @@ def serve(path,collector,open_browser=True,state=None):
                 elif u.path==prefix+"account":x=hub.account(folder,path,collector.market)
                 elif u.path==prefix+"market-news":x=hub.market_news(path,collector.market)
                 elif u.path==prefix+"backups":x=hub.backup_names(folder)
+                elif u.path==prefix+"alerts":x=hub.alerts(path,collector.market)
+                elif u.path==prefix+"rule":x=hub.get_rule(path,collector.market,id)
                 else:
                     with connect(path) as db:
                         r=db.execute("SELECT detail FROM knowledge WHERE kind=? AND id=?",(p.get("kind",[""])[0],id)).fetchone()
@@ -689,7 +769,10 @@ def serve(path,collector,open_browser=True,state=None):
                 if mode not in ("supply","traded","deals"):mode="supply"
                 raw_budget=p.get("budget",["100000"])[0]
                 budget=min(int(raw_budget),10**12) if raw_budget.isdigit() and len(raw_budget)<14 else 100000
-                x=panel(path,collector.market,q,selected,mode,budget)
+                raw_fee=p.get("fee",["5"])[0]
+                fee=min(30,int(raw_fee)) if raw_fee.isdigit() and len(raw_fee)<3 else 5
+                x=panel(path,collector.market,q,selected,mode,budget,fee)
+                x["holdings"]=holding_ideas(path,x["market"],(state or {}).get("character"),int(time.time()))
                 x["status"]=collector.status+(" · "+collector.context_status if collector.context_status else "")
                 body=json.dumps(x,ensure_ascii=False).encode();ctype="application/json"
             else:self.send_error(404);return

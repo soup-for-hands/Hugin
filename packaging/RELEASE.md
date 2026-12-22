@@ -1,3 +1,3 @@
-## Hugin 0.26.3 – kontodata, kvitton och återställning
+## Hugin 0.26.4 – Market Watch
 
-Innehåller 0.26.2:s guidekatalog och globala sökning. Ny begränsad bank-, talent- och AH-kvittosynk, val av sparad karaktär, separat bekräftad försäljningssumma och kvittomatchad vinst, återställning av lokal backup vid omstart samt valfri Windows-autostart. Bankdata kräver nytt besök i banken med aktiv synk. Klient-API och Windows-funktioner behöver speltest. Hämtas via Update och omstart. Ingen AI, server eller betald API-nyckel.
+Bevakade föremål får lokal prisgräns och prisnotiser i Notifications, med 7 dagars timhistorik när källan erbjuder den och upp till 90 dagars dagreferenser. Riskindikatorer och scenarioresultat efter AH-fee i Discount leads, även säljidéer för färskt synkade väskor på matchande marknad. Uppskattningar hålls åtskilda från verkliga kvitton. Ingen server eller prenumeration. Livehistoriken och Windows kräver fortsatt speltest. Innehåller tidigare guide-, bank-, talent- och kvittosynk samt återställning.

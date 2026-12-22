@@ -269,6 +269,10 @@ def init(path):
     with sqlite3.connect(path) as db:
         db.executescript("""CREATE TABLE IF NOT EXISTS guides(id TEXT PRIMARY KEY,name TEXT,detail TEXT);
         CREATE TABLE IF NOT EXISTS pins(kind TEXT,id TEXT,name TEXT,PRIMARY KEY(kind,id));
+        CREATE TABLE IF NOT EXISTS watch_hour(market TEXT,id INTEGER,stamp INTEGER,low INTEGER,median INTEGER,qty INTEGER,PRIMARY KEY(market,id,stamp));
+        CREATE TABLE IF NOT EXISTS watch_check(market TEXT,id INTEGER,checked INTEGER,PRIMARY KEY(market,id));
+        CREATE TABLE IF NOT EXISTS price_rules(market TEXT,id INTEGER,below INTEGER,above INTEGER,created INTEGER,PRIMARY KEY(market,id));
+        CREATE TABLE IF NOT EXISTS price_alerts(market TEXT,id INTEGER,stamp INTEGER,direction TEXT,target INTEGER,price INTEGER,PRIMARY KEY(market,id,stamp,direction,target));
         """)
 
 def catalog(path,q):
@@ -393,3 +397,45 @@ def restore_pending(folder):
         raise
     pending.unlink()
     return name
+
+def set_rule(path,d):
+    item=d["id"]; market=d["market"]; low=d.get("below"); high=d.get("above")
+    if type(item) is not int or item<=0 or not re.fullmatch(r"umbral:(eu|us):\d+",market):raise ValueError("Invalid market rule")
+    for v in (low,high):
+        if v is not None and (type(v) is not int or not 1<=v<=10**12):raise ValueError("Invalid target")
+    if low and high and low>=high:raise ValueError("Buy target must be below sell target")
+    with sqlite3.connect(path) as db:
+        if low is None and high is None:db.execute("DELETE FROM price_rules WHERE market=? AND id=?",(market,item))
+        else:db.execute("INSERT OR REPLACE INTO price_rules VALUES(?,?,?,?,?)",(market,item,low,high,int(time.time())))
+
+def get_rule(path,market,item):
+    with sqlite3.connect(path) as db:
+        r=db.execute("SELECT below,above FROM price_rules WHERE market=? AND id=?",(market,item)).fetchone()
+        return dict(below=r[0],above=r[1]) if r else None
+
+def eval_price_rules(path,market):
+    """Prisgränser avser lägsta listade styckpris, aldrig bekräftade avslut."""
+    with sqlite3.connect(path,timeout=15) as db:
+        for i,below,above,created in db.execute("SELECT id,below,above,created FROM price_rules WHERE market=?",(market,)):
+            points=db.execute("SELECT stamp,low FROM watch_hour WHERE market=? AND id=? AND stamp>=? ORDER BY stamp",(market,i,created-3600)).fetchall()
+            last=db.execute("SELECT stamp,low FROM quote WHERE market=? AND id=?",(market,i)).fetchone()
+            if last and last[0]>=created and (not points or last[0]>points[-1][0]):
+                points.append(last)
+                q=db.execute("SELECT reference,qty FROM quote WHERE market=? AND id=?",(market,i)).fetchone()
+                db.execute("INSERT OR IGNORE INTO watch_hour VALUES(?,?,?,?,?,?)",(market,i,last[0],last[1],q[0] or last[1],q[1]))
+            for direction,target in (("below",below),("above",above)):
+                if target is None:continue
+                previous=False
+                for stamp,price in points:
+                    met=price<=target if direction=="below" else price>=target
+                    if met and not previous and stamp>=created:
+                        db.execute("INSERT OR IGNORE INTO price_alerts VALUES(?,?,?,?,?,?)",(market,i,stamp,direction,target,price))
+                    previous=met
+
+def alerts(path,market):
+    with sqlite3.connect(path) as db:
+        db.row_factory=sqlite3.Row
+        return [dict(r) for r in db.execute("""SELECT a.*,coalesce(p.name,q.name,'Item #'||a.id) name FROM price_alerts a
+            LEFT JOIN pins p ON p.kind='market' AND p.id=cast(a.id AS TEXT)
+            LEFT JOIN quote q ON q.market=a.market AND q.id=a.id
+            WHERE a.market=? ORDER BY a.stamp DESC LIMIT 50""",(market,))]

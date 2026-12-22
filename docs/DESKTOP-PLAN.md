@@ -27,11 +27,14 @@ Beslut 2026-12-22. Desktop är ett lokalt program för kontoöversikt, offline-A
 ## Etapp 3 – Markets
 - [x] Befintlig Umbral dagshistorik återhämtas vid start; tidigare dagar lagras som externa referenser. Ingen hittepådata för saknade dagar.
 - [x] Enkel bevakning och jämförelse mellan två slutförda dagar i senaste veckan.
-- [ ] Timhistorik för bevakade föremål (Umbral dokumenterar 7d), återhämta hela marknadens daghistoria upp till 90d där tillgängligt. Missade händelser efter avstängning. Verifiera faktiskt API-svar och villkor.
-- [ ] Prisgränser, notifieringshistorik, Windows-notiser, läst/oläst, dubblettskydd och källans uppdateringstid. Umbral publicerar timvis, respektera frekvens.
+- [x] Timhistorik 7d för bevakade föremål, en per insamlingscykel, samt 90d dagreferenser. Graceful fallback och mocktest.
+- [ ] Verifiera liveendpoint och exakt sammanfattning sedan sista användning.
+- [x] Prisgränser och deduplicerad lokal notifieringshistorik i Notifications.
+- [ ] Windows-notiser, läst/oläst och komplett källstatus. Umbral publicerar timvis, respektera frekvens.
 - [x] Export av de senaste 100 bokförda transaktionerna och 100 säljkvittona; kvitto-matchad vinst och netto hålls isär.
 - [ ] Fullständig historik och kontobred analys, redovisa realiserat netto, FIFO eller bekräftad lotsmatchning, förluster och osålda lager. Inga uppskattningar som verklig vinst.
-- [ ] Prisavvikelse/risk baserad på historik, spread, depth, uppskattad omsättning, budget och ledigt kapital, AH-cut och osäkra deposits. Kräver faktiskt känt innehav för säljråd och färska priser för köpråd.
+- [x] Grundscore med mediannivå, variation, supply/demand-estimat, budget och AH-cut. Säljidéer kräver verifierad ägd vara och färsk snapshot.
+- [ ] Fördjupad depth- och depositmodell, fullständig kontobred portfölj.
 - [ ] Crafting/farming, watchlist och portfölj per konto. Ingen automatiserad handel.
 
 ## Etapp 4 – addon, overlay, AI
