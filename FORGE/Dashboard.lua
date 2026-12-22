@@ -72,18 +72,43 @@ end
 function F.arrange(rows,hidden,density)
  density=density or F.overviewDensity()
  local shift=density=="Compact" and -1 or density=="Expanded" and 1 or 0
- local pages={{}};local page,col,y=1,1,0
+ -- Behåll ordningen inom varje kolumn. Välj den jämnaste fördelningen som ryms.
+ local pages={}
+ local function arrangePage(items)
+  local best,delta
+  local function visit(i,left,right,mask)
+   if left>364 or right>364 then return end
+   if i>#items then
+    local diff=math.abs(left-right)
+    if not delta or diff<delta then best,delta=mask,diff end
+    return
+   end
+   local h=items[i].h+6
+   if left<=right then visit(i+1,left+h,right,mask) end
+   if i>1 then visit(i+1,left,right+h,mask+2^(i-1)) end
+   if left>right then visit(i+1,left+h,right,mask) end
+  end
+  visit(1,0,0,0)
+  if not best then return false end
+  local y={0,0}
+  for i,v in ipairs(items) do
+   local col=1+math.floor(best/2^(i-1))%2
+   v.x=(col-1)*426;v.y=y[col];y[col]=y[col]+v.h+6
+  end
+  return true
+ end
+ local items={}
  for _,r in ipairs(rows) do
   if r.on and not (hidden and r.id=="Journal") then
    local size=math.max(1,math.min(3,r.size+shift))
-   local h=heights[size]
-   if y+h>358 then
-    col=col+1;y=0
-    if col>2 then col=1;page=page+1;pages[page]={} end
+   items[#items+1]={r=r,size=size,h=heights[size]}
+   if not arrangePage(items) then
+    local overflow=table.remove(items)
+    pages[#pages+1]=items;items={overflow};arrangePage(items)
    end
-   table.insert(pages[page],{r=r,size=size,x=(col-1)*426,y=y,h=h});y=y+h+6
   end
  end
+ pages[#pages+1]=items
  return pages
 end
 function F.readiness()
@@ -201,6 +226,11 @@ function F.workspaceContext(page)
  if F.tradePages[page] or page=="Sale" or page=="Worth" or page=="Exit" then return "Markets" end
 end
 
+function F.hasRail(page)
+ if page=="Professions" or page=="Quests" then return nil end
+ return F.workspaceContext(page)
+end
+
 function F.createDashboard(root,ui)
  local theme=F.uiTheme()
  local gold,light,muted=theme.gold,theme.paper,theme.muted
@@ -314,9 +344,9 @@ function F.createDashboard(root,ui)
   surface(0,0,842,h,"root",.96)
   if scene then
    -- De översta 155 raderna i 512 × 256 innehåller motivet.
-   local sceneHeight=h-14
+   local sceneHeight=h
    local w=512*sceneHeight/155
-   local backdrop=art(842-w,7,w,sceneHeight,folder..scene..".tga")
+   local backdrop=art(842-w,0,w,sceneHeight,folder..scene..".tga")
    if backdrop.SetTexCoord then backdrop:SetTexCoord(0,1,0,155/256) end
   end
   local sz=82
@@ -325,11 +355,11 @@ function F.createDashboard(root,ui)
   local spec,profiles,known=F.upSpec()
   local cls=known and profiles[spec][1].." " or ""
   local x=sz+40
-  local width=scene and 240 or 680
+  local width=scene and 208 or 680
   line(x,9,width,37,name,light,23)
-  line(x,47,width,38,"Level "..UnitLevel("player").."   ·   "..UnitRace("player").." "..cls..UnitClass("player"),light,14)
+  line(x,47,scene and 336 or width,38,"Level "..UnitLevel("player").."   ·   "..UnitRace("player").." "..cls..UnitClass("player"),light,14)
   local guild=F.safe(GetGuildInfo,"player")
-  line(x,86,width,25,GetZoneText()..(guild and "   ·   "..guild or ""),muted,13)
+  line(x,86,scene and 336 or width,25,GetZoneText()..(guild and "   ·   "..guild or ""),muted,13)
   if h>130 then
    if db.options.humor then
     local msg=F.remark()
@@ -350,6 +380,7 @@ function F.createDashboard(root,ui)
  local function module(pos,db,ranks,snap,visible)
   local x,y,h=pos.x,167+pos.y,pos.h
   local id,sz=pos.r.id,pos.size
+  if id=="Pinned" and not F.byCode[db.pin12] and not visible.Session then id="Session" end
   local big=sz==3
   local d=F.byCode[db.pin12]
   local dest=({Wealth="Recap",Session="Recap"})[id] or id
@@ -414,13 +445,13 @@ function F.createDashboard(root,ui)
    for _,skill in ipairs(F.specs) do
     local name=skill[2];local a=ranks[name]
     if a and i<(big and 6 or sz==2 and 4 or 2) then
-     local bx=x+15+i%2*199;local by=y+30+math.floor(i/2)*40
+     local bx=x+15+i%2*199;local by=y+26+math.floor(i/2)*40
      local b=btn(bx-7,by,198,24,name.."   "..a[1].." / "..(a[2] or "?"),function() ui.skill(name) end,false,true)
      b.t:SetJustifyH("LEFT");ui.font(b.t,13)
      if a[2] and a[2]>0 then
-      surface(bx,by+26,178,3,"line")
+      surface(bx,by+24,178,3,"line")
       local w=math.floor(178*math.min(1,a[1]/a[2])+.5)
-      if w>0 then surface(bx,by+26,w,3,"gold") end
+      if w>0 then surface(bx,by+24,w,3,"gold") end
      end
      i=i+1
     end
@@ -510,12 +541,18 @@ function F.createDashboard(root,ui)
    line(x+15,145,185,23,"PROFESSIONS",gold,14)
    local queued=0;for _,n in pairs(F.tradeDB().queue) do queued=queued+n end
    local p=db.plan
-   line(x+15,181,185,47,p and p.label or "No materials reserved",light,14)
-   line(x+15,232,185,25,queued.." crafts queued",muted,14)
-   btn(x+12,270,191,35,"Professions",function() ui.go("Professions") end,page=="Professions")
-   btn(x+12,314,191,35,"Supplies",function() ui.go("Supplies") end,page=="Supplies")
-   btn(x+12,358,191,35,"Queue",function() ui.go("Queue") end,page=="Queue")
-   btn(x+12,402,191,35,"Craft profit",function() ui.go("Profit") end,page=="Profit")
+   local y=181
+   if p and p.label then line(x+15,y,185,47,p.label,light,14);y=y+51 end
+   if queued>0 then line(x+15,y,185,25,queued.." crafts queued",muted,14);y=y+38 end
+   local function link(target,title)
+    if target==page then return end
+    btn(x+12,y,191,35,title,function() ui.go(target) end,false,true)
+    y=y+44
+   end
+   link("Professions","Professions")
+   link("Supplies","Supplies")
+   link("Queue","Queue")
+   link("Profit","Craft profit")
    return
   end
   if context=="Markets" then
@@ -574,7 +611,7 @@ function F.createDashboard(root,ui)
   counters={}
   local db=F.db
   local d,rows=F.dashboard()
-  if page~="Overview" then editing=false;drag=nil;if F.workspaceContext(page) then rail(page,code) end;return end
+  if page~="Overview" then editing=false;drag=nil;if F.hasRail(page) then rail(page,code) end;return end
   if editing then layout(d,rows);return end
   local pages=F.arrange(rows,db.options.hideJournal)
   sheet=math.min(sheet,#pages)
@@ -588,7 +625,7 @@ function F.createDashboard(root,ui)
   end
   for _,pos in ipairs(pages[sheet]) do module(pos,db,ranks,snap,visible) end
   if #pages[sheet]==0 then line(20,215,800,48,"Choose Edit layout in Settings to show a module.",muted,16) end
-  line(6,530,360,25,d.profile.."    /    "..GetZoneText(),muted,13)
+  btn(6,529,182,26,"Session recap",function() ui.go("Recap") end,false,true)
   if not visible.Advice then
    btn(403,529,206,26,"Intelligence  >",function() ui.go("Advice") end,false,true)
   end

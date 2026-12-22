@@ -24,14 +24,14 @@ assert(total==2600 and buy==500 and F.margin(total,F.quote(2868),5,5)==440)
 print("PASS: 299 skill ranks, material totals, profit, missing prices, faction and class filters")
 local cmd=SlashCmdList.FORGE
 cmd("");cmd("bs");assert(find("Craft 1 x Rough Bronze Leggings"))
-click(">");click("Reserve materials");assert(F.db.plan.hold[2841]==25)
+assert(not find(">"));click("Edit batch");click(">");click("Reserve materials");assert(F.db.plan.hold[2841]==25)
 click("Open guide");click("Check sale price");assert(find("Estimated profit if sold    4s 40c    (+16.9%)"))
 click("Edit batch");click("Browse recipes");click("Next");click("Prev")
 cmd("sfk");click("Baron Silverlaine");click("Silverlaine's Family Seal");click("Dismiss");assert(not find("Silverlaine's Family Seal"))
 click("Show dismissed");click("Silverlaine's Family Seal");click("Restore");assert(find("Silverlaine's Family Seal"))
 cmd("note");enter("Save for mount");click("[  ]   Save for mount")
 assert(F.db.notes[1].done)
-cmd("settings");click("+");click("< Back");cmd("recap")
+cmd("settings");dragSetting("scale",7);assert(F.db.options.scale==105);assert(not find("< Back"));cmd("recap")
 event("BAG_UPDATE_DELAYED");cmd("reset")
 for _,n in ipairs({"Overview","Training","Professions","Blacksmithing","Supplies","Markets","Dungeons","Journal","Recap"}) do
  if n=="Blacksmithing" then cmd("bs") else click(n) end
@@ -58,7 +58,7 @@ assert(#list==21 and list[1].net==88 and list[2].net==-315 and list[3].net==nil)
 C_TradeSkillUI={GetProfessionInfoBySkillLineID=function(id) if id==164 then return {skillLevel=96} end end,GetRecipeInfo=function(id) return {learned=id==2672} end}
 assert(not find("Compare crafts"))
 C_TradeSkillUI={GetProfessionInfoBySkillLineID=function() return {skillLevel=94} end}
-cmd("bs");click("+1");click("Check sale price")
+cmd("bs");click("Edit batch");click("+1");click("Check sale price")
 click("< Back")
 assert(find("Craft 2 x Rough Bronze Leggings"))
 cmd("sfk")
@@ -74,7 +74,7 @@ function LibStub(n)
  if n=="LibDataBroker-1.1" then return {NewDataObject=function(_,k,o) return o end} end
  return {Register=function(_,k,o) launcher=o end}
 end
-F.launch();launcher.OnClick(nil,"RightButton");assert(find("About"))
+F.launch();launcher.OnClick(nil,"RightButton");assert(launcher.icon==F.raven and find("Help"));click("Help");assert(find("About"))
 print("PASS: history preserves batch, dressing room, linking, launcher registration")
 function IsShiftKeyDown() return false end
 C_TradeSkillUI=nil

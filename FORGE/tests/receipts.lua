@@ -33,7 +33,7 @@ for _,r in ipairs(db.receipts) do
 end
 assert(not find("Read receipts"));cmd("settings");click("Market settings")
 table.remove(inbox,1);event("MAIL_INBOX_UPDATE");add("seller",name,205,2,200,10)
-click("Auto mail: Off");assert(#db.receipts==4);event("MAIL_INBOX_UPDATE");assert(#db.receipts==4)
+click("Read auction invoices");assert(#db.receipts==4);event("MAIL_INBOX_UPDATE");assert(#db.receipts==4)
 event("MAIL_CLOSED");add("seller",name,205,2,200,10)
 event("MAIL_INBOX_UPDATE");assert(#db.receipts==4)
 function F.myBooks() return {186} end

@@ -92,3 +92,7 @@ MKT-003/005/006: separerad extern market context och retention i Desktop. Foreve
 
 ## Pass 0014 · 0.25.3
 DESK-001/002 · Testa ny Update med öppet spel och /reload. Identisk cache kan återanvändas. Avvikande cache stoppas.
+
+## 0.25.4 – [pass 0015](../.hugin/history/0015-2026-12-22/HANDOVER.md)
+
+UI-001/003 kräver kontroll av bannerkanter, typsnitt och hover i Forever. UI-005 kräver dragtest. PROF-002/003 har förenklad navigering men manuell reservation kvar. TRN-002/003 och PROF-005 kvarstår.

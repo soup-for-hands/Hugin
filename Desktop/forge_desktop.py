@@ -36,7 +36,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 STRICT = urllib.request.build_opener(NoRedirect())
 def http_json(url, *, headers=None, data=None, limit=MAX_RESPONSE):
     req = urllib.request.Request(url, data=data, headers={
-        "User-Agent": "FORGE-Desktop/0.25.3 (private WoW market research)",
+        "User-Agent": "FORGE-Desktop/0.25.4 (private WoW market research)",
         "Accept": "application/json", **(headers or {})})
     with STRICT.open(req, timeout=60) as res:
         body = res.read(limit + 1)
@@ -442,7 +442,7 @@ def refresh_knowledge(path):
         previous=db.execute("SELECT v FROM meta WHERE k='community_digest'").fetchone()
         if previous and previous[0]==expected:return db.execute("SELECT count(*) FROM knowledge").fetchone()[0]
     # Public download; no secrets or character data. GitHub redirects to release CDN.
-    req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.25.3"})
+    req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.25.4"})
     tmp=path.parent/("community-"+secrets.token_hex(8)+".gz")
     try:
         with urllib.request.urlopen(req,timeout=90) as r,tmp.open("xb") as f:
@@ -598,7 +598,7 @@ def serve(path,collector,open_browser=True,state=None):
             else:self.send_error(404);return
             self.send_response(200);self.send_header("Content-Type",ctype)
             self.send_header("Content-Length",str(len(body)));self.send_header("Cache-Control","no-store")
-            self.send_header("Content-Security-Policy","default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+            self.send_header("Content-Security-Policy","default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
             self.send_header("Referrer-Policy","no-referrer");self.send_header("X-Content-Type-Options","nosniff")
             self.end_headers();self.wfile.write(body)
     server=ThreadingHTTPServer(("127.0.0.1",0),Handler)

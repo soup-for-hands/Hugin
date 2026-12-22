@@ -77,7 +77,7 @@ prices[2865]=100;assert(#F.tradeBoard(F.tradeContext(),164,1,"Profit","net",0)==
 assert(#F.tradeBoard(F.tradeContext(),164,1,"Profit","net",10)==0)
 prices[2865]=1000
 cmd("gold");click("Filters");click("-10%");click("-20%");click("-30%");click("Listed");click("Show crafts");assert(find("Filters"))
-cmd("prof");click("Profit board");click("+1");assert(next(F.tradeDB().queue))
+cmd("prof");click("Tools");click("Profit board");click("+1");assert(next(F.tradeDB().queue))
 click("Queue");click("Clear queue");click("Confirm clear")
 bags[2770]=10;F.queueCraft(leg,2)
 NUM_BAG_SLOTS=0

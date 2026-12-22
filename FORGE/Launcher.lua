@@ -1,5 +1,6 @@
 local _,F=...
-local icon="Interface\\Icons\\Trade_BlackSmithing"
+F.raven="Interface\\AddOns\\FORGE\\Art\\Hugin.tga"
+local icon=F.raven
 local function open(_,key)
  SlashCmdList.FORGE(key=="RightButton" and "settings" or "")
 end

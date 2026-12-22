@@ -1,7 +1,7 @@
-## Hugin 0.25.3 – speltest
+## Hugin 0.25.4 – speltest
 
-Packa upp hela Hugin-0.25.3-Windows-x64.zip i en ny mapp och kör Hugin.exe för att få den nya knappen. Behåll gamla mappen tills du verifierat installationen. Privat GitHub-åtkomst krävs för framtida hämtningar via GitHub-Login.bat.
+Settings har fått sex avsnitt och reglage. Öppna ett yrke direkt från Professions för aktuell guide. Recipes, Plan skill och kön finns under Tools. Dungeon quests visar uppdragen direkt. Overview har ny fördelning av korten och korpen syns i fönstret och på minikartan.
 
-Med WoW öppet väljer du Update eller Install i webbläsaren. När installationen bekräftats, skriv /reload och sedan /fg check. Starta om WoW om klienten fortfarande visar den gamla versionen. Detta behöver speltestas i Forever.
+Från Desktop 0.25.3 väljer du Check for updates och Update. När installationen bekräftats, skriv /reload följt av /fg check. Starta om WoW om nya texturer saknas. Starta om Desktop för ny webbsida. För den nya programikonen, packa upp hela Windows-paketet i en ny mapp och kör Hugin.exe. Programmet är osignerat.
 
-Check for updates söker direkt. När WoW är stängt installeras uppdateringar automatiskt. Vid låsta filer, stäng spelet och välj Retry. Starta om Hugin för ny Desktop-kod. Windows-programmet är osignerat.
+Kontrollera särskilt banner, reglage och långa namn i Forever. Sparade profiler och det interna mappnamnet FORGE behålls.

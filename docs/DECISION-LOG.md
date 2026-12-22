@@ -31,3 +31,7 @@ Användaren godkände Market Data före Profit Intelligence och begärde speltes
 
 ## Pass 0014 · 0.25.3
 Max vill kunna uppdatera medan spelet körs. Manuell installation då, automatisk när spelet är stängt.
+
+## 0.25.4 – [pass 0015](../.hugin/history/0015-2026-12-22/HANDOVER.md)
+
+Behåll sex huvudmål och låt sällan använda verktyg ligga bakom Tools eller historikikoner. En inställningskategori åt gången. Återanvänd originalkorpen i liten storlek.

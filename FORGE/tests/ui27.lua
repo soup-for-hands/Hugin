@@ -10,7 +10,7 @@ local function same(c,d)
 end
 cmd("settings")
 local root=assert(FORGE_MainPanel)
-local body=assert(find("Theme: Classic")).parent
+local body=assert(find("Classic")).parent
 local d,rows=F.dashboard()
 local function signature()
  local parts={}
@@ -20,13 +20,13 @@ end
 local saved=signature()
 local theme,name=F.uiTheme();assert(name=="Classic" and same(root.bg,theme.root))
 assert(visible("H U G I N") and visible("H U G I N").fontSize==21)
-click("Theme: Classic");theme,name=F.uiTheme()
+click("Classic");theme,name=F.uiTheme()
 assert(name=="Slate" and F.db.options.theme=="Slate" and same(root.bg,theme.root) and same(body.bg,theme.body))
 assert(same(visible("H U G I N").color,theme.gold))
-click("Theme: Slate");theme,name=F.uiTheme();assert(name=="Classic" and F.db.options.theme=="Classic" and same(root.bg,theme.root))
+click("Slate");theme,name=F.uiTheme();assert(name=="Classic" and F.db.options.theme=="Classic" and same(root.bg,theme.root))
 assert(not find("Theme: Undercity"))
 F.db.options.theme="invalid";F.db.options.density="invalid"
-cmd("settings");assert(find("Theme: Classic") and find("Overview density: Standard"))
+cmd("settings");assert(find("Classic") and find("Standard"))
 local function checkDensity(expected)
  local pages=F.arrange(rows,false)
  local seen={}
@@ -44,8 +44,8 @@ local function checkDensity(expected)
  return pages
 end
 checkDensity("Standard")
-click("Overview density: Standard");assert(F.overviewDensity()=="Expanded");checkDensity("Expanded")
-click("Overview density: Expanded");assert(F.overviewDensity()=="Compact");checkDensity("Compact")
+click("Standard");assert(F.overviewDensity()=="Expanded");checkDensity("Expanded")
+click("Expanded");assert(F.overviewDensity()=="Compact");checkDensity("Compact")
 click("Edit layout");assert(find("Density: Compact") and visible("Live layout preview"))
 local function preview()
  local pages=F.arrange(rows,false)
@@ -68,13 +68,19 @@ local function scene()
   if w:visible() and type(w.texturePath)=="string" and w.texturePath:find("Orc.tga",1,true) then return w end
  end
 end
+assert(F.raven and F.raven:find("Hugin.tga",1,true))
+local branded=false
+for _,w in ipairs(widgets) do
+ if w:visible() and w.texturePath==F.raven and w.drawWidth==34 then branded=true end
+end
+assert(branded and not find("< Back"))
 local art=assert(scene())
-assert(art.drawHeight==141 and math.abs(art.drawWidth/art.drawHeight-512/155)<.001)
-assert(art.anchor[4]>360 and art.uv[4]==155/256)
+assert(art.drawHeight==155 and math.abs(art.drawWidth/art.drawHeight-512/155)<.001)
+assert(art.anchor[4]==330 and art.uv[4]==155/256)
 local name=assert(visible(UnitName("player")))
 assert(name.anchor[4]+name.drawWidth<=art.anchor[4])
 cmd("markets");assert(not scene())
-cmd("settings");click("Theme: Classic");local slate=F.uiTheme()
+cmd("settings");click("Classic");local slate=F.uiTheme()
 cmd("markets");assert(same(root.bg,slate.root) and same(body.bg,slate.body))
 cmd("home");assert(scene() and signature()==saved and F.dashboard()==d)
 function UnitRace() return "Undead","Scourge",5 end

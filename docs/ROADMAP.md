@@ -14,3 +14,7 @@ Nästa: speltest 0.25.2, validera externa källor och Profit Intelligence utifr�
 
 ## Pass 0014 · 0.25.3
 Verifiera 0.25.3 med /fg check efter /reload före nästa marknadspass.
+
+## 0.25.4 – [pass 0015](../.hugin/history/0015-2026-12-22/HANDOVER.md)
+
+Prioritera kontroll mot bilderna i 0015 och fortsätt med yrkesguidens materialbehov, PROF-005 och TRN-002/003.

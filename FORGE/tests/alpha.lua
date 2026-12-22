@@ -18,8 +18,8 @@ assert(quests==3)
 s("dungeons");click("Shadowfang Keep");click("Arugal Must Die")
 assert(F.status(F.byCode.SFK.quests[4])=="Check pickup");log[1014]=true;event("BAG_UPDATE_DELAYED");assert(F.status(F.byCode.SFK.quests[4])=="In log")
 click("Seal of Sylvanas");click("Quest source");click("Dungeon quests")
-complete[1014]=true;click("Filters");click("Hide completed");assert(not find("Arugal Must Die"))
-click("Show completed");click("Done");click("Loot");assert(not find("Seal of Sylvanas"))
+complete[1014]=true;event("QUEST_LOG_UPDATE");click("Hide completed");assert(not find("Arugal Must Die"))
+click("Show completed");click("Loot");assert(not find("Seal of Sylvanas"))
 complete[1014]=nil;log[1014]=nil;event("BAG_UPDATE_DELAYED")
 assert(not find("Seal of Sylvanas"));click("Quests");click("Arugal Must Die");click("Seal of Sylvanas");click("Quest source");assert(find("Arugal Must Die"))
 print("PASS: class, race, faction, completion, dungeon drilldown and linked reward")
@@ -46,7 +46,7 @@ local values={[2841]=100,[2840]=41,[3576]=39}
 Auctionator.API.v1={GetAuctionPriceByItemID=function(_,id) return values[id] end}
 local rows,total,buy,net=F.estimate(ore,4)
 assert(ore[6]==2 and total==320 and buy==41 and net==440 and F.fit(ore)==3)
-s("prof");click("Recipes");click("Next");click("Prev");click("In stock");click("Learned");click("All")
+s("prof");click("Tools");click("Recipes");click("Next");click("Prev");click("In stock");click("Learned");click("All")
 search("> smelt bronze")
 assert(find("Bags: 3"));click("Bags: 3");click("Replace reservation")
 assert(F.db.plan.n==3 and F.db.plan.spell==2659)
@@ -74,8 +74,8 @@ print("Timing: ten mock search opens and selections, ms",math.floor(1000*(os.clo
 C_TradeSkillUI={GetRecipeInfo=function(id) return {learned=id==2659} end}
 local market=F.myCrafts(186,true,5)
 assert(market[1].r[1]==2659 and market[1].net==205)
-s("prof");click("Recipes");assert(not find("Compare prices"));click("< Back")
-s("help");s("settings");click("About");click("Slash commands")
+s("prof");click("Tools");click("Recipes");assert(not find("Compare prices"));click("< Back")
+s("help");s("settings");if not find("About") then click("Help") end;click("About");click("Slash commands")
 local cash,xp=GetMoney(),UnitXP()
 function GetMoney() return cash end
 function UnitXP() return xp end
@@ -85,7 +85,7 @@ assert(F.snapshot().xp==nil)
 print("PASS: quote comparison, settings pages, pre-logout last reading and negative XP guard")
 for _,d in ipairs(F.instances) do
  search("# "..d[1])
- if #d.loot>0 then assert(find("Loot"),d[1]);click("Loot");click("Quests") else assert(not find("Loot")) end;click("List")
+ if #d.loot>0 then assert(find("Loot"),d[1]);click("Loot");click("Quests") else assert(not find("Loot")) end;click("Dungeons")
 end
 local seen={}
 for _,q in ipairs(F.quests) do
@@ -108,16 +108,16 @@ end
 local oldRace=UnitRace
 function UnitRace() return "Undead","Scourge",5 end
 assert(F.homeArt()=="Undead");s("home")
-checkScene("Undead",141)
+checkScene("Undead",155)
 function UnitRace() return "Tauren","Tauren",6 end
 assert(not F.homeArt());s("home")
 UnitRace=oldRace;assert(F.homeArt()=="Orc")
-s("home");checkScene("Orc",141);s("markets")
+s("home");checkScene("Orc",155);s("markets")
 for _,w in ipairs(widgets) do
  assert(not (w:visible() and w.texturePath and tostring(w.texturePath):find("Orc.tga",1,true)))
  assert(not (w:visible() and w.texturePath and tostring(w.texturePath):find("PortraitTrim.tga",1,true)))
 end
-s("settings");click("Font: IBM Plex Sans");click("Font: WoW")
+s("settings");click("Appearance");click("IBM Plex Sans");click("WoW")
 s("home");click("Markets");assert(find("My items") and not find("Edit batch"))
 click("My items");click("Prices & watch");enter("Bronze Bar");click("Bronze Bar");click("Watch item")
 click("< Back");assert(not find("Watchlist"));click("Bronze Bar");click("Unwatch");click("< Back")

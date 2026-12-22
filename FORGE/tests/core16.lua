@@ -33,7 +33,7 @@ prices[11]=nil;assert(#F.skillRoute(999,1,5,"cash").steps==0)
 F.byProf[999]=nil
 F.learned=function(r) return r[1]==2668 or r[1]==2659 end
 F.ranks=function() return {Blacksmithing={94,150},Mining={110,150},Alchemy={90,150}} end
-cmd("prof");click("Plan skill");click("Full route");click("Reserve route")
+cmd("prof");click("Tools");click("Plan skill");click("Full route");click("Reserve route")
 assert(db.plan.route==164 and db.plan.hold[2841]>0)
 click("Open guide");click("< Back");click("Release batch")
 cmd("prof");click("Alchemy");click("Not learned   /   Preview")

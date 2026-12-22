@@ -21,16 +21,16 @@ end
 cmd("settings")
 local body=assert(find("Appearance")).parent
 assert(body.drawWidth==842 and body.drawHeight==558 and body.drawScale==1)
-for _,s in ipairs({"General","Quick Search","Intelligence","Markets","Desktop","Help"}) do assert(visibleText(s),s) end
+for _,s in ipairs({"General","Notifications","Market settings","Desktop","Help"}) do assert(visibleText(s),s) end
 noCharacterArt();noDungeonRail()
 local old=F.db.options.humor
-click("Personal remarks    /    "..(old and "On" or "Off"));assert(F.db.options.humor~=old)
-click("Market settings");assert(find("Auto scan: Off") or find("Auto scan: On"));noDungeonRail()
+click("Notifications");click("Personal remarks");assert(F.db.options.humor~=old)
+click("Market settings");assert(find("Auto scan") and not find("Card density"));noDungeonRail()
 cmd("prof");noCharacterArt();noDungeonRail()
-assert(visibleText("PROFESSIONS") and find("Supplies"))
+assert(not visibleText("PROFESSIONS") and not find("Plan skill") and not find("Recipes"));click("Tools");assert(find("Supplies"))
 click("Supplies");assert(find("Open guide") and visibleText("PROFESSIONS"))
 cmd("sfk");noCharacterArt();assert(visibleText("Readiness") and find("Pin here"))
-cmd("settings");click("Commands");noCharacterArt();noDungeonRail()
+cmd("settings");click("Help");click("Commands");noCharacterArt();noDungeonRail()
 assert(body.drawWidth==611 and body.drawScale==1.30 and body.parent.drawWidth==842)
 cmd("markets");assert(body.drawScale==1 and body.parent.drawWidth==611)
 assert(visibleText("MARKETS") and find("My items"));noCharacterArt();noDungeonRail()
@@ -43,7 +43,7 @@ assert(body.wheel and body.scripts.OnMouseWheel)
 body.scripts.OnMouseWheel(body,-1);assert(find("Engineering") and not find("Blacksmithing"))
 body.scripts.OnMouseWheel(body,1);assert(find("Blacksmithing") and not find("Engineering"))
 cmd("settings");assert(not body.wheel and not body.scripts.OnMouseWheel)
-click("Edit layout");assert(visibleText("Live layout preview"))
+click("Appearance");click("Edit layout");assert(visibleText("Live layout preview"))
 local current=F.dashboard()
 local function previewCard(name)
  for _,w in ipairs(widgets) do

@@ -29,7 +29,7 @@ ready[1014]=true;event("QUEST_LOG_UPDATE")
 assert(F.qstate(1014)=="Turn in")
 cmd("advice");click("Turn in  ·  Arugal Must Die");cmd("run sfk")
 click("Log");assert(find("Turn in") or find("* Turn in"))
-click("Pickup");assert(not find("Arugal Must Die"));click("All");click("Run planner")
+click("Log   ·   Show all");cmd("run sfk");click("Pickup");assert(not find("Arugal Must Die"));click("Pickup   ·   Show all");cmd("run sfk")
 local run=F.runInfo(d)
 assert(run.c.ready==1 and run.c.active==2 and #run.items>0)
 for _,v in ipairs(run.items) do assert(v.src.level<=26 and v.src.code=="SFK") end

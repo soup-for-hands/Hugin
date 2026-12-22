@@ -124,8 +124,8 @@ local function slot(x,y,w,h,click)
  b:EnableMouse(click~=nil)
  b.t:SetFontObject(GameFontHighlight);applyFont(b.t,14)
  b:SetScript("OnClick",click)
- b:SetScript("OnEnter",function(self) self:SetBackdropBorderColor(unpack(gold)) end)
- b:SetScript("OnLeave",function(self) self:SetBackdropBorderColor(unpack(border)); GameTooltip:Hide() end)
+ b:SetScript("OnEnter",nil)
+ b:SetScript("OnLeave",function() GameTooltip:Hide() end)
  b:SetBackdropColor(0,0,0,0)
  b:SetBackdropBorderColor(0,0,0,0)
  if not click then
@@ -145,10 +145,12 @@ local function action(x,y,w,s,fn,on)
  b.t:SetText(s)
  b.t:SetTextColor(unpack(on and gold or paper))
  style(b,on and active or ink)
+ b:SetBackdropBorderColor(0,0,0,0)
+ b:SetScript("OnEnter",function(self) self.t:SetTextColor(unpack(gold)) end)
+ b:SetScript("OnLeave",function(self) self.t:SetTextColor(unpack(on and gold or paper));GameTooltip:Hide() end)
  if not on then
-  b:SetBackdropColor(ink[1],ink[2],ink[3],.37)
+  b:SetBackdropColor(ink[1],ink[2],ink[3],.13)
   b:SetBackdropBorderColor(0,0,0,0)
-  b:SetScript("OnLeave",function(self) self:SetBackdropBorderColor(0,0,0,0);GameTooltip:Hide() end)
  end
  return b
 end
@@ -174,13 +176,12 @@ end
 local function tooltip(b,id)
  local normal=b:GetScript("OnClick")
  -- Text rows remain distinct from filled commands; highlight only on hover.
- if b.t.SetWordWrap then b.t:SetWordWrap(true) end
+ if b.t.SetWordWrap then b.t:SetWordWrap(false) end
  b:SetBackdropColor(0,0,0,0)
  b:SetBackdropBorderColor(0,0,0,0)
  b:SetScript("OnLeave",function(self) self:SetBackdropBorderColor(0,0,0,0);GameTooltip:Hide() end)
  b:SetScript("OnClick",function(self) if not modified(id) then normal(self) end end)
  b:SetScript("OnEnter",function(self)
-  self:SetBackdropBorderColor(unpack(gold))
   GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
   GameTooltip:SetHyperlink("item:"..id)
  end)
@@ -255,7 +256,10 @@ draw.Training=function()
  local states=mine==trainingClass and F.spellStates(mine,level,rows[start][1],math.max(level,rows[math.min(#rows,start+6)][1])) or {}
  label(8,7,276,trainingClass:sub(1,1)..trainingClass:sub(2):lower().."    /    Class training",gold)
  action(286,7,133,"Priorities",function() go("Study") end,true)
- action(425,7,160,mine==trainingClass and "My level" or "My class",function() training(F.personalTraining()) end)
+ local _,recommended=F.personalTraining()
+ if mine~=trainingClass or focusSpell~=recommended then
+  rowAction(425,7,160,30,mine==trainingClass and "My level" or "My class",function() training(F.personalTraining()) end)
+ end
  tiny(8,45,58,"LEVEL",gray);tiny(74,45,260,"ABILITY",gray)
  tiny(350,45,110,"STATUS",gray);tiny(464,45,134,"BASE COST",gray)
  for i=start,math.min(#rows,start+6) do
@@ -271,7 +275,13 @@ draw.Training=function()
  end
  tiny(8,330,585,"Prices may vary. Check prerequisites and faction restrictions with your trainer.")
  if start>1 then action(8,355,90,"Prev",function() focusSpell=rows[start-7];refresh() end) end
- tiny(113,359,365,"Quick Search: try Mage 20 or Shield Wall")
+ if #rows>7 then
+  F.safe(body.EnableMouseWheel,body,true)
+  body:SetScript("OnMouseWheel",function(_,delta)
+   local r=rows[start+(delta>0 and -7 or 7)]
+   if r then focusSpell=r;refresh() end
+  end)
+ end
  if rows[start+7] then action(495,355,90,"Next",function() focusSpell=rows[start+7];refresh() end) end
 end
 draw.Overview=function() end
@@ -325,28 +335,36 @@ draw.Smithing=function()
  local rank=F.skill()
  local live=F.stage(rank)==pick
  label(0,0,375,live and ("Blacksmithing "..rank.."    /    Next target "..r[2]) or ("Guide preview    /    Skill "..r[1].." to "..r[2]),gold)
+ if root.batchTools then
  action(376,0,52,"<",function() setStage(pick-1);refresh() end)
  action(433,0,93,"My skill",function() current();refresh() end)
  action(531,0,52,">",function() setStage(pick+1);refresh() end)
+ else rowAction(448,6,137,30,"Edit batch",function() root.batchTools=true;refresh() end) end
  heading(41,icon(r[4]).."Craft "..qty.." x "..r[5],paper)
  label(0,76,595,r[7],gray,37)
  local function adjust(n) qty=math.max(1,math.min(999,qty+n));refresh() end
  local fit=999
  for id,n in pairs(r[6]) do fit=math.min(fit,math.floor((F.count(id) or 0)/n)) end
+ if root.batchTools then
  if fit>0 then
   action(0,119,283,"Use bags    /    "..math.min(fit,qty).." of "..qty.." crafts",function() adjust(math.min(fit,qty)-qty) end)
  else tiny(0,123,296,"Adjust estimate   /   Skill gains vary") end
  for i,n in ipairs({-10,-1,1,10}) do
   action(300+(i-1)*71,119,65,(n>0 and "+" or "")..n,function() adjust(n) end)
  end
+ else
+  tiny(7,122,578,"Ready to craft    "..math.min(fit,qty).." / "..qty,fit>=qty and green or gold)
+ end
  local h=F.reserve(r,qty).hold
  shopping(h,155,false)
  local _,cost=F.rows(h)
  local net=F.margin(cost,F.quote(r[4]),qty,db.options.fee)
  tiny(0,317,595,net and ("Selling the batch    /    Estimated "..(net<0 and "loss" or "profit").." of "..F.money(math.abs(net))) or "Sale estimate unavailable. Check auction prices.",net and (net<0 and red or green) or gray)
+ if root.batchTools then
  action(0,351,192,db.plan and "Replace reservation" or "Reserve materials",function() db.plan=F.reserve(r,qty);go("Supplies") end,true)
  action(200,351,195,"Check sale price",function() go("Sale") end)
  action(403,351,180,"Browse recipes",function() go("Recipes") end)
+ else rowAction(7,353,245,30,"Check sale price",function() go("Sale") end) end
 end
 draw.Supplies=function()
  local p=db.plan
@@ -420,7 +438,7 @@ draw.Sale=function()
  label(0,229,585,margin and "Includes materials you own. Assumes everything sells at the listed price. Lost deposits are extra." or "Run an Auctionator scan, then refresh. Missing prices are never counted as zero.",gray,48)
  action(0,280,283,"Price history",function() openPrice(r[4],r[5]) end)
  action(293,280,291,"Recipe catalogue",function() openBook(164) end)
- action(8,321,276,"Edit batch",function() go("Smithing") end)
+ action(8,321,276,"Edit batch",function() go("Smithing");root.batchTools=true;refresh() end)
  action(293,321,291,"Refresh",refresh)
 
  label(0,365,589,"Auctionator   /   Listing prices only. Scan age unknown.",gray)
@@ -431,7 +449,7 @@ local function scrollList(count,limit,top,height,footer)
  local lastOffset=math.max(1,count-limit+1)
  offset=math.max(1,math.min(lastOffset,offset))
  if count==0 then return offset end
- if footer then tiny(7,footer,150,offset.."–"..math.min(count,offset+limit-1).." / "..count,gray) end
+ if footer and count>limit then tiny(7,footer,150,offset.."–"..math.min(count,offset+limit-1).." / "..count,gray) end
  if count<=limit then return offset end
  if not scrollBar then
   scrollBar=CreateFrame("Slider",nil,body,"BackdropTemplate")
@@ -496,7 +514,7 @@ guide=function(s,stage)
  local name=s[2]
  if name=="Blacksmithing" then current();go("Smithing");return end
  local p=F.ranks()[name]
- profession=name;step=stage or F.step(name,p and p[1] or 1)
+ root.followGuide=not stage;profession=name;step=stage or F.step(name,p and p[1] or 1)
  go("Guide")
 end
 
@@ -577,37 +595,47 @@ draw.Forecast=function()
 end
 draw.Professions=function()
  local ranks=F.ranks()
- label(7,6,259,"Your professions",gold,30).t:SetFontObject(GameFontNormalLarge)
  local _,bags=F.crateInventory()
- if bags.total>0 then tiny(266,10,135,bags.total.." in bags",green) end
- action(408,6,178,"Waylaid crates",function() go("Crates") end,bags.total>0)
- tiny(0,40,590,"Open your profession in WoW, then use Plan skill to compare learned recipes.")
+ local tools=root.profTools
+ label(7,8,207,"Your professions",gold,30)
+ if bags.total>0 then
+  tiny(218,12,105,bags.total.." in bags",green)
+  rowAction(325,8,151,30,"Waylaid crates",function() go("Crates") end)
+ end
+ rowAction(484,8,109,30,tools and "Done" or "Tools",function() root.profTools=not tools;refresh() end)
  local available={}
  for _,s in ipairs(F.specs) do if ranks[s[2]] then available[#available+1]=s end end
  if offset>#available then offset=1 end
+ tiny(9,48,210,"Profession",gray)
+ tiny(221,48,104,"Skill",gray)
+ if not tools then tiny(327,48,263,"Next step",gray) end
  for i=0,5 do
-  local s=available[offset+i]
-  if s then
-   local p=ranks[s[2]]
-   local y=69+i*41
-   local row=s
-   local b=action(10,y,214,pic(s[3])..s[2],function() guide(row) end)
-   b.t:SetJustifyH("LEFT")
-   label(235,y,104,p[1].." / "..(p[2] or "?"),gold)
-   local list=F.guides[s[2]]
-   local r=F.route[F.stage(p[1])]
-   local title=s[1]==164 and (r and r[5] or "End of starter guide") or list and (p[1]>=300 and "Complete" or list[F.step(s[2],p[1])][2]) or "Skill only"
-   if #(F.byProf[s[1]] or {})>0 then
-    action(331,y,122,"Recipes",function() openBook(row[1]) end)
-    if row[1]==182 or row[1]==356 or row[1]==393 then tiny(461,y,132,title,gray,nil,38) else action(461,y,132,"Plan skill",function() planFor(row[1]) end,true) end
-   else tiny(334,y,261,title,paper,nil,34) end
+  local row=available[offset+i]
+  if row then
+   local id,name=row[1],row[2]
+   local p=ranks[name]
+   local y=74+i*43
+   local open=function() guide(row) end
+   rowAction(9,y,212,39,pic(row[3])..name,open)
+   tiny(221,y,104,p[1].." / "..(p[2] or "?"),gold,open,39)
+   local list=F.guides[name]
+   local r=id==164 and F.route[F.stage(p[1])]
+   local step=list and list[F.step(name,p[1])]
+   local title=id==164 and (r and r[5] or "End of starter guide") or step and (p[1]>=300 and "Complete" or step[2]) or "View guide"
+   if tools and #(F.byProf[id] or {})>0 then
+    rowAction(327,y,120,39,"Recipes",function() openBook(id) end)
+    if id~=182 and id~=356 and id~=393 then rowAction(450,y,143,39,"Plan skill",function() planFor(id) end) end
+   else rowAction(327,y,266,39,title,open) end
   end
  end
- if #available==0 then label(0,90,580,"No skills reported. Open the in-game profession window and try again.",gray,48) end
- pager(#available,6,324)
- action(0,367,184,"Refresh skills",function() F.scanKnown();planCache=nil;refresh() end)
- action(200,367,188,"Profit board",function() go("Profit") end,true)
- action(399,367,186,"Craft queue",function() go("Queue") end)
+ if #available==0 then label(7,96,580,"Open your profession in WoW to read your skills.",gray,48) end
+ pager(#available,6,335)
+ if tools then
+  for i,t in ipairs({{"Supplies","Supplies"},{"Profit board","Profit"},{"Craft queue","Queue"},{"Waylaid crates","Crates"}}) do
+   local dst=t[2]
+   if dst~="Crates" or bags.total==0 then rowAction(9+(i-1)*147,374,146,30,t[1],function() go(dst) end) end
+  end
+ end
 end
 draw.Guide=function()
  local p=F.ranks()[profession]
@@ -621,15 +649,16 @@ draw.Guide=function()
   return
  end
  local live=F.step(profession,p and p[1] or 1)
+ if root.followGuide and p then step=live end
  local r=list[step]
  local finish=list[step+1] and list[step+1][1] or 300
  label(0,58,576,(p and p[1]>=300 and "Route complete" or p and step==live and "Current step" or "Preview").."    /    Skill "..r[1].." to "..finish,gold)
  heading(94,r[2],paper)
  label(0,135,570,r[3],paper,60)
  label(0,233,568,list[step+1] and ("Next at "..finish.."    /    "..list[step+1][2]) or "Final stage of this route",gray,42)
- if step>1 then action(0,308,148,"Previous",function() step=step-1;refresh() end) end
- if p then action(162,308,148,"My skill",function() step=live;refresh() end,true) end
- if list[step+1] then action(324,308,148,"Next step",function() step=step+1;refresh() end) end
+ if step>1 then action(0,308,148,"Previous",function() root.followGuide=false;step=step-1;refresh() end) end
+ if p and (step~=live or not root.followGuide) then action(162,308,148,"My skill",function() root.followGuide=true;step=live;refresh() end,true) end
+ if list[step+1] then action(324,308,148,"Next step",function() root.followGuide=false;step=step+1;refresh() end) end
  if r.recipe then
   local known=F.learned(r.recipe)
   action(7,199,284,known and "Learned   /   View materials" or known==false and "Not learned   /   Preview" or "Check recipe   /   Preview",function() openRecipe(r.recipe,1) end)
@@ -780,10 +809,10 @@ draw.Inventory=function()
    offset=1;refresh()
   end)
  end
- column(9,sell and 180 or 266,sell and "Item" or "Item / watched","name")
- column(sell and 190 or 277,57,sell and "Free" or "Bags","n")
- column(sell and 247 or 334,sell and 90 or 126,sell and "List est." or "AH each","price")
- if sell then column(339,144,"Next action","priority");column(485,108,"Net est.","net")
+ column(9,sell and 211 or 266,sell and "Item" or "Item / watched","name")
+ column(sell and 221 or 277,54,sell and "Free" or "Bags","n")
+ column(sell and 275 or 334,sell and 85 or 126,sell and "List est." or "AH each","price")
+ if sell then column(360,125,"Next action","priority");column(485,108,"Net est.","net")
  else column(460,133,"Stack value","stack") end
  if #list==0 then
   local msg=econ.query~="" and "No matches in this list." or "No matching materials or watched items."
@@ -799,11 +828,11 @@ draw.Inventory=function()
     if n==nil then n=F.count(it.id) end
     if not it.quoted then v=F.quote(it.id) end
    end
-   local b=rowAction(9,y,sell and 180 or 266,38,icon(it.id)..it.name,function() openPrice(it.id,it.name) end)
+   local b=rowAction(9,y,sell and 211 or 266,38,icon(it.id)..it.name,function() openPrice(it.id,it.name) end)
    b.t:SetJustifyH("LEFT");tooltip(b,it.id)
    if not sell and (db.watch or {})[it.id] then b.t:SetTextColor(unpack(gold)) end
-   tiny(sell and 190 or 277,y+3,57,sell and (n..(it.reserved>0 and "/"..it.owned or "")) or n or "?",paper)
-   tiny(sell and 247 or 334,y+3,sell and 90 or 126,F.money(v)..(sell and v and not it.exact and " *" or ""),paper)
+   tiny(sell and 221 or 277,y+8,54,sell and (n..(it.reserved>0 and "/"..it.owned or "")) or n or "?",paper)
+   tiny(sell and 275 or 334,y+8,sell and 85 or 126,F.money(v)..(sell and v and not it.exact and " *" or ""),paper)
    if sell then
     local actionText=it.decision..(it.listQty and (" "..it.listQty) or "").." · "..it.reason
     local check
@@ -819,9 +848,9 @@ draw.Inventory=function()
       marketItems=nil;refresh()
      end
     end
-    tiny(339,y,144,actionText,it.decision=="Sell" and green or it.decision=="Vendor" and gold or gray,check,38)
+    tiny(360,y,125,actionText,it.decision=="Sell" and green or it.decision=="Vendor" and gold or gray,check,38)
     tiny(485,y,108,F.money(it.net)..(it.basisDelta and ("\n+"..F.money(it.basisDelta).." vs cost") or ""),it.net and green or gray,nil,38)
-   else tiny(460,y+3,133,F.money(v and n and n>0 and n*v or nil),paper) end
+   else tiny(460,y+8,133,F.money(v and n and n>0 and n*v or nil),paper) end
   end
  end
  if sell then
@@ -1020,12 +1049,12 @@ local marketUI={input=input,read=function() return editor:GetText() end,clear=fu
  gray=gray,gold=gold,paper=paper,green=green,red=red,offset=function() return offset end,first=function() offset=1 end,pager=pager}
 F.tradeUI(marketUI);F.terminalUI(marketUI);F.deskUI(marketUI);F.focusUI(marketUI);F.crateUI(marketUI)
 local questMode,objectivePage="All",1
-local questFilterOpen=false
+
 local doorChoice,doorNotice={},nil
 local prepOpen,prepNote,showRoute
 openDungeon=function(code,tab)
  doorNotice=nil;prepOpen=false;prepNote=nil
- if not tab or tab=="Quests" then questMode="All";questFilterOpen=false end
+ if not tab or tab=="Quests" then questMode="All" end
  dungeon=code;go(tab or "Quests");offset=1;refresh()
 end
 local handInNotice
@@ -1033,10 +1062,10 @@ openQuest=function(q) handInNotice=nil;objectivePage=1;selectedQuest=q;dungeon=q
 openGear=function(r) selectedGear=r;dungeon=r[10];go("Gear") end
 local function tabs()
  local d=F.byCode[dungeon]
- label(0,0,290,d[2],gold,34)
- action(290,0,92,"List",function() go("Dungeons") end)
- action(388,0,100,"Quests",function() openDungeon(dungeon) end,page=="Quests")
- if #d.loot>0 then action(495,0,91,"Loot",function() openDungeon(dungeon,"Loot") end,page=="Loot") end
+ label(7,6,314,d[2],gold,30)
+ if page=="Quests" then rowAction(325,6,149,30,"Run planner",function() openDungeon(dungeon,"Run") end) end
+ if page~="Quests" then rowAction(325,6,125,30,"Quests",function() openDungeon(dungeon) end) end
+ if #d.loot>0 and page~="Loot" then rowAction(479,6,111,30,"Loot",function() openDungeon(dungeon,"Loot") end) end
 end
 local function openStep(v)
  if v.id==v.q[2] then openQuest(v.q)
@@ -1202,18 +1231,20 @@ draw.Dungeons=function()
    b.t:SetJustifyH("LEFT")
    label(357,y+3,83,d[3].." - "..d[4],distance(d)==0 and gold or gray)
    tiny(443,y+6,91,count.." quests",gray)
-   if #d.loot>0 then action(533,y,58,"Loot",function() openDungeon(d[1],"Loot") end) end
+   if #d.loot>0 then tiny(533,y+6,58,"Loot",gold,function() openDungeon(d[1],"Loot") end) end
   end
  end
 end
 
 local function questRows(list,global)
- scrollList(#list,5,77,280,365)
+ local top=global and 77 or (questMode~="All" or hideDone) and 77 or 45
+ if not global then for _,v in ipairs(list) do if v.rank==7 then top=77;break end end end
+ scrollList(#list,5,top,280,365)
  for i=0,4 do
   local v=list[offset+i]
   if v then
    local q=v.q
-   local y=77+i*56
+   local y=top+i*56
    rowAction(7,y,411,32,q[3],function() openQuest(q) end,v.focus)
    label(420,y+2,172,(v.focus and "* " or "")..v.state,v.rank==1 and green or v.rank==7 and gray or gold)
    tiny(7,y+32,585,(global and q[1].."  ·  " or "")..F.questHint(q,v.state),gray,nil,23)
@@ -1229,23 +1260,15 @@ draw.Tracker=function()
 end
 draw.Quests=function()
  tabs()
- local function selectMode(k)
-  questMode=k;questFilterOpen=false;offset=1;refresh()
- end
- if questFilterOpen then
-  action(7,40,161,"Chains",function() selectMode("Chains") end,questMode=="Chains")
-  action(174,40,258,hideDone and "Show completed" or "Hide completed",function()
-   hideDone=not hideDone;offset=1;refresh()
-  end,hideDone)
-  action(439,40,153,"Done",function() questFilterOpen=false;refresh() end)
- else
-  for i,m in ipairs({"All","Log","Pickup"}) do
-   local k=m
-   action(7+(i-1)*110,40,103,k,function() selectMode(k) end,questMode==k)
-  end
-  action(337,40,255,"Filters"..(questMode=="Chains" and " · Chains" or "")..(hideDone and " · Open" or ""),function() questFilterOpen=true;refresh() end,questMode=="Chains" or hideDone)
- end
  local list=F.questList(F.byCode[dungeon],questMode,hideDone)
+ if questMode~="All" then
+  rowAction(7,41,300,30,questMode.."   ·   Show all",function() questMode="All";offset=1;refresh() end)
+ end
+ local completed=hideDone
+ for _,v in ipairs(list) do if v.rank==7 then completed=true;break end end
+ if completed then
+  rowAction(393,41,197,30,hideDone and "Show completed" or "Hide completed",function() hideDone=not hideDone;offset=1;refresh() end)
+ end
  questRows(list,false)
 end
 local route
@@ -2093,101 +2116,156 @@ draw.Recap=function()
  end
  if #days>3 then pager(#days,3,359) end
 end
-draw.MarketSettings=function()
- local d,t=F.desk(),F.tradeDB()
- local function selectRow(y,title,values,current,set,format)
-  tiny(8,y+5,200,title,gold)
-  local w=math.floor(390/#values)
-  for i,v in ipairs(values) do
-   local k=v
-   action(202+(i-1)*w,y,w-4,format(k),function() set(k);refresh() end,k==current)
+do
+ local sections={"Appearance","General","Notifications","Market settings","Desktop","Help"}
+ local section=sections[1]
+ local sliders={}
+ local function clearSliders()
+  for _,s in pairs(sliders) do
+   s:SetScript("OnValueChanged",nil);s:SetScript("OnMouseUp",nil);s:Hide()
   end
  end
- local function percent(v) return v.."%" end
- selectRow(7,"Min. gain per item",{100,1000,2500,5000,10000},F.minFlip(),function(v) d.minFlip=v end,function(v) return v>=10000 and "1g" or (v/100).."s" end)
- selectRow(51,"Trading budget",{10,25,50,75,100},t.budget,function(v) t.budget=v end,percent)
- selectRow(95,"Minimum return",{0,10,20,30,50,100},t.minROI,function(v) t.minROI=v end,percent)
- action(8,150,279,d.auto and "Auto scan: On" or "Auto scan: Off",function() d.auto=not d.auto;F.scanTick();refresh() end,d.auto)
- action(300,150,288,t.autoSales==false and "Auto mail: Off" or "Auto mail: On",function()
-  t.autoSales=t.autoSales==false
-  if t.autoSales then F.inspectMail() end
-  refresh()
- end,t.autoSales~=false)
- tiny(8,194,575,"Native auto scan monitors the market while AH is open and pauses for your searches and trades. Older clients may use Auctionator.",gray,nil,58)
- tiny(8,256,575,"Auto mail reads auction invoices when you open the mailbox. It never collects your money or items.",gray,nil,56)
- action(8,342,274,"Scan details & alerts",function() go("Scanner") end)
- action(298,342,290,db.options.hideAH and "AH shortcut: Off" or "AH shortcut: On",function() db.options.hideAH=not db.options.hideAH;F.showAuctionShortcut();refresh() end,not db.options.hideAH)
-end
-draw.Settings=function()
- local o=db.options
- local function section(x,y,name)
-  local b=label(x,y,390,name,gold,32)
+ function F.clearSettings() clearSliders() end
+ local function title(y,name)
+  local b=label(221,y,586,name,gold,32)
   applyFont(b.t,18)
  end
- local function tone(x,y,w,s,fn,on)
-  local b=action(x,y,w,s,fn,on)
-  b.t:SetJustifyH("LEFT")
-  b:SetBackdropColor(0,0,0,0)
+ local function choice(y,name,value,change,color)
+  local b=rowAction(221,y,350,37,name,change)
+  local v=rowAction(572,y,236,37,value,change)
+  v.t:SetJustifyH("RIGHT");v.t:SetTextColor(unpack(color or gold))
   return b
  end
- local function tune(x,y,name,k,lo,hi,by)
-  label(x,y,178,name);label(x+229,y,74,o[k].."%",gold)
-  local function shift(d) o[k]=math.max(lo,math.min(hi,o[k]+d));refresh() end
-  action(x+181,y,42,"-",function() shift(-by) end)
-  action(x+305,y,42,"+",function() shift(by) end)
+ local function toggle(y,name,on,change)
+  choice(y,name,on and "On" or "Off",function() change();refresh() end,on and green or gray)
  end
- section(12,9,"Appearance")
- tune(12,46,"Scale","scale",75,125,5)
- tune(12,83,"Opacity","opacity",65,100,5)
- tone(12,120,179,o.native and "Font: WoW" or "Font: IBM Plex Sans",function()
-  o.native=not o.native
-  for t,size in pairs(fonts) do applyFont(t,size) end
-  refresh()
- end)
- local _,themeName=F.uiTheme()
- action(193,120,166,"Theme: "..themeName,function() F.cycleTheme();refresh() end)
- action(12,157,347,"Overview density: "..F.overviewDensity(),function() F.cycleDensity();refresh() end)
- action(12,194,174,"Edit layout",function() go("Overview");root.dashboard.edit(true) end,true)
- action(192,194,167,"Center window",function() root:ClearAllPoints();root:SetPoint("CENTER") end)
- section(12,237,"General")
- tone(12,274,350,"Overview on login    /    "..(o.login and "On" or "Off"),function() o.login=not o.login;if F.ask then F.ask:Hide() end;refresh() end,o.login)
- tone(12,311,350,"Personal remarks    /    "..(o.humor and "On" or "Off"),function() o.humor=not o.humor;refresh() end,o.humor)
- tone(12,348,350,"Journal: "..(o.hideJournal and "Off" or "On"),function()
-  o.hideJournal=not o.hideJournal
-  if o.hideJournal then
-   for i=#history,1,-1 do if history[i].page=="Journal" then table.remove(history,i) end end
-   if quick then quick:Hide() end
+ local function note(y,msg)
+  tiny(221,y,586,msg,gray,nil,41)
+ end
+ local function slider(y,key,name,values,value,format,change)
+  label(221,y,208,name,paper,34)
+  local v=label(711,y,97,format(value),gold,34)
+  v.t:SetJustifyH("RIGHT")
+  local s=sliders[key]
+  if not s then
+   s=CreateFrame("Slider",nil,body,"BackdropTemplate");sliders[key]=s
+   s:SetOrientation("HORIZONTAL")
+   s:SetSize(250,28)
+   s.track=edge(s,0,13,250,2,.37,.31,.22)
+   s.handle=fill(s,"ARTWORK",.87,.69,.40)
+   s.handle:SetSize(12,18);s:SetThumbTexture(s.handle)
+   s:SetValueStep(1)
+   if s.SetObeyStepOnDrag then s:SetObeyStepOnDrag(true) end
+   s:EnableMouse(true)
+   s.settingKey=key
   end
-  refresh()
- end,not o.hideJournal)
- section(12,397,"Quick Search")
- action(12,433,235,"Shortcut: "..F.key(),function()
-  if not InCombatLockdown() then root.capture:Show();root.capture:EnableKeyboard(true) end
- end)
- action(251,433,108,"Clear shortcut",function() F.keyNote=F.bind(nil);refresh() end)
- tiny(12,466,347,F.keyNote or "Press a new key. Esc cancels.",gray,nil,40)
- section(421,9,"Intelligence")
- tone(421,46,393,"Intelligence    /    "..F.noticeMode(),function() go("Advice") end)
- tone(421,83,393,"Gear tips    /    "..(o.noGearTips and "Off" or "On"),function() o.noGearTips=not o.noGearTips;refresh() end,not o.noGearTips)
- section(421,132,"Markets")
- action(421,169,390,"Market settings",function() go("MarketSettings") end)
- tune(421,206,"Auction fee","fee",0,30,1)
- tiny(421,240,390,"Manual fee used in sale estimates.",gray,nil,29)
- section(421,282,"Desktop")
- tone(421,319,390,"Auto sync to Bridge    /    "..(db.autoBridge and "On" or "Off"),function()
-  F.sync(db.autoBridge and "off" or "auto");refresh()
- end,db.autoBridge)
- action(421,356,192,"Test sync · 2 min",function() F.sync("test") end)
- action(619,356,192,"Stop sync",function() F.sync("off");refresh() end)
- tiny(421,389,390,"Writes to General.log even if Bridge is closed.",gray,nil,36)
- section(421,433,"Help")
- action(421,470,192,"Commands",function() go("Commands") end)
- action(619,470,192,"About",function() go("About") end)
+  s:ClearAllPoints();s:SetPoint("TOPLEFT",body,"TOPLEFT",446,-y-3)
+  s:SetMinMaxValues(1,#values)
+  local selected=1
+  for i,a in ipairs(values) do if math.abs(a-value)<math.abs(values[selected]-value) then selected=i end end
+  s:SetValue(selected)
+  s:SetScript("OnValueChanged",function(_,pos)
+   selected=math.max(1,math.min(#values,math.floor(pos+.5)))
+   v.t:SetText(format(values[selected]))
+   if key=="opacity" then
+    local c=F.uiTheme().root;root:SetBackdropColor(c[1],c[2],c[3],values[selected]/100)
+   end
+  end)
+  s:SetScript("OnMouseUp",function()
+   change(values[selected]);refresh()
+  end)
+  s:Show()
+ end
+ local function percent(v) return v.."%" end
+ local function range(lo,hi,step)
+  local a={};for n=lo,hi,step do a[#a+1]=n end;return a
+ end
+ local function settings(market)
+  local o=db.options
+  local current=market and "Market settings" or section
+  for i,name in ipairs(sections) do
+   local target=name
+   local selected=target==current
+   local b=rowAction(16,21+(i-1)*44,183,39,name,not selected and function()
+    if target=="Market settings" then go("MarketSettings")
+    else
+     section=target
+     if market then go("Settings") else refresh() end
+    end
+   end or nil,selected)
+   if selected then b:EnableMouse(false) end
+  end
+  title(21,current)
+  if current=="Appearance" then
+   local _,themeName=F.uiTheme()
+   choice(75,"Theme",themeName,function() F.cycleTheme();refresh() end)
+   choice(121,"Font",o.native and "WoW" or "IBM Plex Sans",function()
+    o.native=not o.native
+    for t,size in pairs(fonts) do applyFont(t,size) end
+    refresh()
+   end)
+   slider(178,"scale","Window scale",range(75,125,5),o.scale,percent,function(n) o.scale=n end)
+   slider(225,"opacity","Background opacity",range(65,100,5),o.opacity,percent,function(n) o.opacity=n end)
+   choice(276,"Center window",">",function() root:ClearAllPoints();root:SetPoint("CENTER") end)
+   title(344,"Overview")
+   choice(393,"Card density",F.overviewDensity(),function() F.cycleDensity();refresh() end)
+   choice(439,"Edit layout",">",function() go("Overview");root.dashboard.edit(true) end)
+   note(483,"Arrange cards and preview the layout. Changes are saved for this character.")
+  elseif current=="General" then
+   toggle(75,"Show Overview on login",o.login,function() o.login=not o.login;if F.ask then F.ask:Hide() end end)
+   toggle(122,"Show journal",not o.hideJournal,function()
+    o.hideJournal=not o.hideJournal
+    if o.hideJournal then
+     for i=#history,1,-1 do if history[i].page=="Journal" then table.remove(history,i) end end
+     if quick then quick:Hide() end
+    end
+   end)
+   title(209,"Quick Search")
+   choice(257,"Keyboard shortcut",F.key(),function()
+    if not InCombatLockdown() then root.capture:Show();root.capture:EnableKeyboard(true) end
+   end)
+   if F.key()~="Unbound" then choice(302,"Clear shortcut",">",function() F.keyNote=F.bind(nil);refresh() end) end
+   note(361,F.keyNote or "Click the shortcut and press a key combination outside combat. Esc cancels.")
+  elseif current=="Notifications" then
+   choice(75,"Advice",F.noticeMode(),function()
+    F.setNotices(({Off="Important",Important="All tips"})[F.noticeMode()] or "Off");refresh()
+   end)
+   note(115,"Important covers repairs, nearly full bags and profession caps.")
+   toggle(179,"Personal remarks",o.humor,function() o.humor=not o.humor end)
+   toggle(225,"Gear tips",not o.noGearTips,function() o.noGearTips=not o.noGearTips end)
+   choice(303,"Hugin Intelligence",">",function() go("Advice") end)
+  elseif current=="Market settings" then
+   local d,t=F.desk(),F.tradeDB()
+   slider(73,"minFlip","Minimum gain / item",{100,1000,2500,5000,10000},F.minFlip(),F.money,function(v) d.minFlip=v end)
+   slider(118,"budget","Trading budget",{10,25,50,75,100},t.budget,percent,function(v) t.budget=v end)
+   slider(163,"minROI","Minimum return",{0,10,20,30,50,100},t.minROI,percent,function(v) t.minROI=v end)
+   slider(208,"fee","Auction fee estimate",range(0,30,1),o.fee,percent,function(v) o.fee=v end)
+   toggle(274,"Auto scan",d.auto,function() d.auto=not d.auto;F.scanTick() end)
+   toggle(320,"Read auction invoices",t.autoSales~=false,function()
+    t.autoSales=t.autoSales==false;if t.autoSales then F.inspectMail() end
+   end)
+   toggle(366,"Auction house shortcut",not o.hideAH,function() o.hideAH=not o.hideAH;F.showAuctionShortcut() end)
+   note(410,"Scans pause during searches and trades. Invoices are read at the mailbox. Hugin never collects items or gold.")
+   choice(476,"Scan details & alerts",">",function() go("Scanner") end)
+  elseif current=="Desktop" then
+   toggle(75,"Automatic sync",db.autoBridge,function() F.sync(db.autoBridge and "off" or "auto") end)
+   note(118,"Saves character snapshots to Logs/General.log even when Desktop is closed.")
+   title(207,"Diagnostics")
+   choice(258,"Send a snapshot",">",function() F.sync("push") end)
+   choice(304,"Test sync","2 min",function() F.sync("test") end)
+   choice(350,"Stop sync",">",function() F.sync("off");refresh() end)
+  else
+   choice(75,"Commands",">",function() go("Commands") end)
+   choice(121,"About",">",function() go("About") end)
+  end
+ end
+ draw.Settings=function() settings(false) end
+ draw.MarketSettings=function() settings(true) end
 end
 draw.Commands=function()
  heading(4,"Slash commands")
  for i,a in ipairs({
- {"/forge or /fg","Toggle the last panel"},{"/fg home   /   /fg milestones","Overview or completed goals"},{"/fg prof   /   /fg bs   /   /fg crates","Professions, smithing or crate bundles"},
+ {"/forge or /fg","Open Overview or close"},{"/fg home   /   /fg milestones","Overview or completed goals"},{"/fg prof   /   /fg bs   /   /fg crates","Professions, smithing or crate bundles"},
  {"/fg terminal   /   /fg raids   /   /fg gph","Flips, raid materials and gold per hour"},
  {"/fg gold   /   /fg queue   /   /fg sales","Profit board, crafting queue or sales"},
  {"/fg intel   /   /fg quests","Intelligence or active dungeon quests"},{"/fg run   /   /fg run sfk","Current, pinned or named dungeon"},
@@ -2200,8 +2278,14 @@ draw.Commands=function()
  }) do tiny(0,10+24*i,243,a[1],gold);tiny(241,10+24*i,354,a[2],paper) end
 end
 draw.About=function()
- heading(5,"Hugin    /    0.25.3")
- label(0,48,580,"WoW Forever    /    "..build.."    /    "..interface)
+ if not root.emblem then
+  root.emblem=body:CreateTexture(nil,"ARTWORK")
+  root.emblem:SetTexture(F.raven);root.emblem:SetSize(72,72)
+  root.emblem:SetPoint("TOPLEFT",body,"TOPLEFT",15,-12)
+ end
+ root.emblem:Show()
+ label(94,12,485,"Hugin    /    0.25.4",gold,32).t:SetFontObject(GameFontNormalLarge)
+ label(94,48,485,"WoW Forever    /    "..build.."    /    "..interface)
  label(0,91,580,"Pack "..F.pack.revision.."    ·    "..#F.catalog.." recipes    ·    "..#F.instances.." dungeons",gold)
  label(0,132,580,"Dungeon quests and selected loot. Availability, stats and prices may change. Check restrictions in game.",gray,53)
  label(0,205,580,"WowAddons and Petit Oeil contributors    /    wowaddons.gg/data",paper)
@@ -2214,6 +2298,7 @@ refresh=function()
  local theme=applyTheme()
  index=0
  scrollUsed=false
+ if root.emblem then root.emblem:Hide() end
  for _,b in ipairs(pool) do b:Hide() end
  for name,b in pairs(nav) do
   local on=name==page or name==F.workspaceContext(page) or name=="Training" and page=="Study"
@@ -2236,8 +2321,9 @@ refresh=function()
  root.indexBase:Hide();root.indexFill:Hide()
  -- Overview is the only full character canvas. Other pages either have a
  -- relevant context rail or use the entire central work area.
- local context=F.workspaceContext(page)
- local wide=page=="Settings"
+ local context=F.hasRail(page)
+ F.clearSettings()
+ local wide=page=="Settings" or page=="MarketSettings"
  workspace:SetSize(context and 611 or 842,558)
  bodyWidth=wide and 842 or 611
  body:SetSize(bodyWidth,wide and 558 or 416)
@@ -2248,17 +2334,21 @@ refresh=function()
  F.beginView()
  root.dashboard.render(page,dungeon)
  root.key:SetText(F.key() or "")
- root.head:SetText(({Ask="Ask Hugin",Advice="Hugin Intelligence",Inventory="My items",Depth="Item intelligence",MarketSettings="Market settings",CraftFilters="Craft filters",Profit="Crafting profit",Radar="Price browser",Fill="Crate planner",Picks="Compare runs",Goals="Live goals",Study="Training priorities",Forecast="Skill route",Worth="Worth it?",Exit="Sell plan",Guide=profession,Smithing="Blacksmithing",Catalogue="Recipes",Sale="Sale estimate",Craft="Crafting plan",History="Price history",Route="Quest route",Run="Run planner",Tracker="Dungeon quests",Quests="Dungeon quests",Quest="Quest details",Loot="Dungeon loot",Gear="Compare gear"})[page] or page)
- if #history>0 then root.back:Show() else root.back:Hide() end
+ root.head:SetText(({Ask="Ask Hugin",Advice="Hugin Intelligence",Inventory="My items",Depth="Item intelligence",MarketSettings="Settings",CraftFilters="Craft filters",Profit="Crafting profit",Radar="Price browser",Fill="Crate planner",Picks="Compare runs",Goals="Live goals",Study="Training priorities",Forecast="Skill route",Worth="Worth it?",Exit="Sell plan",Guide=profession,Smithing="Blacksmithing",Catalogue="Recipes",Sale="Sale estimate",Craft="Crafting plan",History="Price history",Route="Quest route",Run="Run planner",Tracker="Dungeon quests",Quests="Dungeon quests",Quest="Quest details",Loot="Dungeon loot",Gear="Compare gear"})[page] or page)
+ local nested=#history>0 and page~="Overview" and not nav[page] and not (page=="MarketSettings" and history[#history].page=="Settings")
+ if nested then root.back:Show() else root.back:Hide() end
+ root.head:ClearAllPoints()
+ root.head:SetPoint("TOPLEFT",root,"TOPLEFT",nested and 325 or 216,-14)
  draw[page]()
  if scrollBar and not scrollUsed then scrollBar:Hide();scrollBar:SetScript("OnValueChanged",nil);scrollBar:SetScript("OnMouseWheel",nil) end
  F.view20=nil
 end
 local function view()
- return {ask22=answers22.get(),prep=prepOpen,goal=planGoal,strategy=planMode,route=route,questMode=questMode,questFilterOpen=questFilterOpen,hideDone=hideDone,objectivePage=objectivePage,econTab=econ.tab,econQuery=econ.query,econShowAll=econ.showAll,marketView=F.marketViewState(),trainingClass=trainingClass,focusSpell=focusSpell,boss=bossChoice[dungeon],dungeon=dungeon,selectedQuest=selectedQuest,selectedGear=selectedGear,book=book,recipe=recipe,batch=batch,mode=mode,priceItem=priceItem,filter=filter,linkText=linkText,chosen=chosen,profession=profession,step=step,page=page,pick=pick,qty=qty,query=query,offset=offset}
+ return {ask22=answers22.get(),prep=prepOpen,goal=planGoal,strategy=planMode,route=route,questMode=questMode,hideDone=hideDone,objectivePage=objectivePage,econTab=econ.tab,econQuery=econ.query,econShowAll=econ.showAll,marketView=F.marketViewState(),trainingClass=trainingClass,focusSpell=focusSpell,boss=bossChoice[dungeon],dungeon=dungeon,selectedQuest=selectedQuest,selectedGear=selectedGear,book=book,recipe=recipe,batch=batch,mode=mode,priceItem=priceItem,filter=filter,linkText=linkText,chosen=chosen,profession=profession,step=step,followGuide=root.followGuide,page=page,pick=pick,qty=qty,query=query,offset=offset}
 end
 local last
 go=function(name,restore)
+ if name=="Overview" and not restore then history={} end
  F.hideNotice()
  -- Explicit navigation always rechecks live quest and inventory state.
  F.dropContext()
@@ -2268,7 +2358,8 @@ go=function(name,restore)
  if name=="Journal" and db.options.hideJournal then name="Overview";restore=nil end
  if name=="Upgrades" and not restore then F.resetUpgrades() end
  if name=="Planner" then planCache=nil end
- if name=="Professions" and not restore then offset=1 end
+ if name=="Professions" and not restore then root.profTools=false;offset=1 end
+ if name=="Smithing" and not restore then root.batchTools=false end
  if F.tradePages[name] then F.invalidateTrade(true) end
  if name=="Inventory" then
   marketItems=nil;planCache=nil;saleSearchNote=nil
@@ -2277,7 +2368,7 @@ go=function(name,restore)
  if name=="Markets" and not restore then offset=1;F.resetMarketLanding() end
 
  if name~=page or last and (last.chosen~=chosen or last.profession~=profession or last.selectedQuest~=selectedQuest or last.selectedGear~=selectedGear or last.dungeon~=dungeon or last.recipe~=recipe or last.priceItem~=priceItem) then
-  if not restore and last then
+  if not restore and last and name~="Overview" then
    history[#history+1]=last
    if #history>32 then table.remove(history,1) end
   end
@@ -2288,7 +2379,7 @@ go=function(name,restore)
   if restore.page=="Ask" then answers22.set(restore.ask22) end
   route=restore.route;prepOpen=restore.prep;prepNote=nil
   questMode,objectivePage=restore.questMode,restore.objectivePage
-  questFilterOpen,hideDone=restore.questFilterOpen or false,restore.hideDone or false
+  hideDone=restore.hideDone or false
   if restore.page=="Inventory" then econ.tab,econ.query=math.min(2,restore.econTab or 1),restore.econQuery or "";econ.showAll=restore.econShowAll or false;marketItems=nil end
   F.restoreMarketView(restore.marketView)
   trainingClass,focusSpell=restore.trainingClass,restore.focusSpell
@@ -2296,7 +2387,7 @@ go=function(name,restore)
   if restore.page=="Loot" then bossChoice[dungeon]=restore.boss end
   book,recipe,batch,mode=restore.book,restore.recipe,restore.batch,restore.mode
   priceItem,filter,linkText=restore.priceItem,restore.filter,restore.linkText
-  chosen=restore.chosen;profession,step=restore.profession,restore.step;pick,qty,query,offset=restore.pick,restore.qty,restore.query,restore.offset end
+  chosen=restore.chosen;root.followGuide=restore.followGuide;profession,step=restore.profession,restore.step;pick,qty,query,offset=restore.pick,restore.qty,restore.query,restore.offset end
  root:Show();refresh()
 end
 back=function()
@@ -2318,7 +2409,9 @@ local function create()
  root:SetMovable(true);root:EnableMouse(true);root:RegisterForDrag("LeftButton")
  root:SetScript("OnDragStart",root.StartMoving);root:SetScript("OnDragStop",root.StopMovingOrSizing)
  root:SetScript("OnHide",function() root.dashboard.close();root.capture:Hide();editor:ClearFocus();GameTooltip:Hide() end)
- logo=text(root,29,12,168,"H U G I N",gold,false,33)
+ local raven=root:CreateTexture(nil,"ARTWORK")
+ raven:SetTexture(F.raven);raven:SetSize(34,34);raven:SetPoint("TOPLEFT",root,"TOPLEFT",23,-11)
+ logo=text(root,68,12,138,"H U G I N",gold,false,33)
  registerFont(logo,21)
  root.head=text(root,325,14,355,"",paper,false,30);registerFont(root.head,19)
  root.back=button(root,216,12,97,33,"< Back",back)
@@ -2334,7 +2427,7 @@ local function create()
  local groups={
   {"CHARACTER",{"Overview","INV_Misc_Rune_01"},{"Upgrades","INV_Chest_Chain_05"},{"Training","INV_Misc_Book_11"}},
   {"ACTIVITIES",{"Professions","Trade_BlackSmithing"},{"Dungeons","INV_Shield_04"},{"Markets","INV_Misc_Coin_01"}},
-  {"HISTORY",{"Recap","INV_Scroll_03"},{"Milestones","Achievement_Level_10"},{"Journal","INV_Misc_Book_09"}},
+  
   {"",{"Settings","Trade_Engineering"}}
  }
  local y=10
@@ -2361,6 +2454,17 @@ local function create()
   end
   y=y+9
  end
+ for i,entry in ipairs({{"Recap","INV_Scroll_03"},{"Journal","INV_Misc_Book_09"},{"Milestones","Achievement_Level_10"}}) do
+  local name=entry[1]
+  local b=button(side,11+(i-1)*54,451,50,38,"",function() go(name) end)
+  b.t:Hide();b.accessibleLabel=name
+  local tex=b:CreateTexture(nil,"ARTWORK")
+  tex:SetPoint("CENTER",b,"CENTER");tex:SetSize(22,22);tex:SetTexture("Interface\\Icons\\"..entry[2])
+  b.marker=edge(b,9,36,32,2,.93,.69,.32)
+  b:SetScript("OnEnter",function(self) GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:AddLine(name);GameTooltip:Show() end)
+  b:SetScript("OnLeave",function() GameTooltip:Hide() end)
+  nav[name]=b
+ end
  workspace=CreateFrame("Frame",nil,root)
  workspace:SetPoint("TOPLEFT",root,"TOPLEFT",208,-66);workspace:SetSize(842,558)
  body=panel(workspace,0,0,611,416)
@@ -2370,7 +2474,7 @@ local function create()
  root.indexBase=edge(body,15,34,154,3,.26,.22,.17)
  root.indexFill=edge(body,15,34,154,3,.90,.70,.34)
  local divider=edge(root,16,55,1035,1,.40,.31,.19);divider.role="line";chromeEdges[#chromeEdges+1]=divider
- local accent=edge(root,208,54,78,2,.86,.63,.30);accent.role="gold";chromeEdges[#chromeEdges+1]=accent
+
  local c=panel(root,321,254,427,98)
  root.capture=c;c:SetFrameStrata("FULLSCREEN_DIALOG");c:EnableMouse(true)
  text(c,24,16,382,"Press a shortcut for Quick Search",gold,true,30)
@@ -2545,7 +2649,7 @@ events:SetScript("OnEvent",function(self,e)
     print("Hugin market",market,status,"/ Expected EU PvP Horde")
     if cmd=="realm" then return end
     local _,bags=F.crateInventory()
-    print("Hugin 0.25.3",version,build,interface,"Pack",F.pack.revision,"BS",F.skill() or "?", "Bronze bars",F.count(2841) or "?", "AH / bar",F.money(F.quote(2841)))
+    print("Hugin 0.25.4",version,build,interface,"Pack",F.pack.revision,"BS",F.skill() or "?", "Bronze bars",F.count(2841) or "?", "AH / bar",F.money(F.quote(2841)))
     print("Hugin community data",F.communityStatus(false))
     print("Hugin bags",bags.slots,"slots checked",bags.total,"labelled crates",bags.unidentified,"unidentified")
     local study=F.trainingPlan(4)
@@ -2566,7 +2670,7 @@ events:SetScript("OnEvent",function(self,e)
    elseif cmd=="settings" then go("Settings")
    elseif cmd=="note" then if db.options.hideJournal then go("Settings") else go("Journal");editor:SetFocus() end
    elseif cmd=="recap" then go("Recap")
-   elseif root:IsShown() then root:Hide() else go(page) end
+   elseif root:IsShown() then root:Hide() else go("Overview") end
   end
   F.launch()
   if db.autoBridge then C_Timer.After(3,function() if db.autoBridge then F.sync("auto") end end) end

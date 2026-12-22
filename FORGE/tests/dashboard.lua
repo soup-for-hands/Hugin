@@ -17,10 +17,10 @@ local function checkPage()
  for _,r in ipairs(rows) do assert(r.on==(seen[r.id] or false)) end
  return #pages
 end
-cmd("settings");click("Edit layout")
+cmd("settings");if not find("Edit layout") then click("Appearance") end;click("Edit layout")
 for _,name in ipairs({"Leveling","Merchant","Minimal","Adventurer","Custom","Default"}) do
  click(name);d,rows=F.dashboard();assert(d.profile==name and checkPage()==1)
- click("Done");assert(not find("Edit layout"));cmd("settings");click("Edit layout")
+ click("Done");assert(not find("Edit layout"));cmd("settings");if not find("Edit layout") then click("Appearance") end;click("Edit layout")
 end
 click("Down");assert(rows[1].id=="Training")
 local a,b=find("::     Training"),find("::     Wealth")
@@ -34,12 +34,12 @@ for _,r in ipairs(rows) do r.on=true;r.size=3 end
 assert(checkPage()==3)
 click("Done");click("Next");click("Next");click("Prev")
 cmd("layout");click("Reset this profile");click("Confirm reset");click("Done")
-cmd("note");enter("SFK after dinner");cmd("settings");click("Journal: On")
+cmd("note");enter("SFK after dinner");cmd("settings");click("General");click("Show journal")
 assert(not find("Journal") and F.db.notes[1].text=="SFK after dinner")
-cmd("home");click("< Back");assert(not find("Journal"))
+cmd("home");assert(not find("< Back") and not find("Journal"))
 ForgeQuickSearch("+ secret");assert(not find("+ Note"))
 for _,w in ipairs(widgets) do if w:visible() and w.scripts.OnArrowPressed then w.scripts.OnEscapePressed(w) end end
-cmd("settings");click("Journal: Off");click("Journal");assert(find("[  ]   SFK after dinner"))
+cmd("settings");click("Show journal");click("Journal");assert(find("[  ]   SFK after dinner"))
 cmd("sfk");click("Pin here");assert(F.db.pin12=="SFK");cmd("home");cmd("sfk");click("Unpin");assert(not F.db.pin12)
 local lv=UnitLevel("player")
 F.observeProgress();local before=#F.db.progress12.log;assert(F.db.progress12.best.level==lv)

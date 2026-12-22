@@ -48,9 +48,10 @@ function CreateFrame(kind,n,parent) return obj(kind,parent) end
 UIParent=obj("Frame");GameTooltip=obj("Tooltip")
 function event(e) local o=assert(events[e],e);o.scripts.OnEvent(o,e) end
 function find(s)
+ for _,w in ipairs(widgets) do if w:visible() and w.accessibleLabel==s then return w end end
  for _,w in ipairs(widgets) do if w:visible() and w.txt==s and w.parent and w.parent.kind=="Button" then return w.parent end end
 end
-function click(s) local b=assert(find(s),s);b.scripts.OnClick(b) end
+function click(s) local b=assert(find(s),s);assert(b.scripts.OnClick,s)(b) end
 function enter(s)
  for _,w in ipairs(widgets) do
   if w:visible() and w.kind=="EditBox" then w:SetText(s);w.scripts.OnEnterPressed(w);return end
@@ -74,3 +75,12 @@ date=os.date;time=os.time
 C_Timer={After=function(t,f) f() end}
 C_Item={GetItemCount=function(id) return ({[2841]=20,[3478]=60})[id] or 0 end}
 C_TradeSkillUI={GetProfessionInfoBySkillLineID=function() return {skillLevel=94} end}
+
+function dragSetting(key,pos)
+ for _,w in ipairs(widgets) do
+  if w:visible() and w.settingKey==key then
+   w:SetValue(pos);w.scripts.OnMouseUp(w);return w
+  end
+ end
+ error("Missing slider: "..key)
+end

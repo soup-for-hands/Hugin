@@ -5,7 +5,7 @@ local function visible(s)
  for _,w in ipairs(widgets) do if w:visible() and w.txt==s then return w end end
 end
 local function slider()
- for _,w in ipairs(widgets) do if w.kind=="Slider" and w:visible() then return w end end
+ for _,w in ipairs(widgets) do if w.kind=="Slider" and w.orientation=="VERTICAL" and w:visible() then return w end end
 end
 cmd("dungeons")
 local bar=assert(slider())
@@ -25,12 +25,8 @@ cmd("settings")
 assert(not slider() and not body.wheel and not body.scripts.OnMouseWheel and not bar.scripts.OnValueChanged)
 cmd("dungeons");assert(slider()==bar)
 cmd("sfk");click("Quests")
-assert(find("Filters") and not find("Chains") and slider()==bar)
-click("Filters");click("Chains");assert(find("Filters · Chains"))
-click("All");click("Filters");click("Hide completed");click("Done")
-assert(find("Filters · Open"))
-click("Arugal Must Die");click("< Back")
-assert(find("Filters · Open"))
+assert(not find("Filters") and not find("All") and not find("Log") and not find("Pickup") and slider()==bar)
+click("Arugal Must Die");click("< Back");assert(not find("Filters") and find("Arugal Must Die"))
 -- Market leads must not look like realized or sales-backed gain.
 F.radar=function()
  local rows={}
@@ -49,4 +45,4 @@ assert(find("Bronze Bar"))
 local editor
 for _,w in ipairs(widgets) do if w:visible() and w.kind=="EditBox" then editor=w end end
 assert(editor and editor:GetText()=="bronze bar")
-print("PASS: row scroll, thumb bounds, pool reuse, handler cleanup, quest filter restoration, market leads and inventory return")
+print("PASS: row scroll, thumb bounds, pool reuse, handler cleanup, direct quest navigation, market leads and inventory return")

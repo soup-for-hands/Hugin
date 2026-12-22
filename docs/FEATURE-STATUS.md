@@ -57,3 +57,7 @@ Market Data, 0.25.2: TK-/Forever Gold-insamling verifierad live för EU PvP Hord
 
 ## Pass 0014 · 0.25.3
 Desktop har Check for updates, Update och Retry. Lokalt testat, Windows och Forever återstår.
+
+## 0.25.4 – [pass 0015](../.hugin/history/0015-2026-12-22/HANDOVER.md)
+
+UI-002/005/007 implementerade för speltest. UI-001/003/004/006 och PROF-002/003 delvis åtgärdade. Full automatisk materialplanering återstår.

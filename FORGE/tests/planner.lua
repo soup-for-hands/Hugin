@@ -24,7 +24,7 @@ assert(p.value.r[1]==1 and p.unpriced==1)
 F.byProf[999]=nil
 F.learned=function(r) return r[1]==2668 end
 F.ranks=function() return {Blacksmithing={94,150}} end
-SlashCmdList.FORGE("prof");click("Plan skill");assert(find("Reserve this batch") or find("Replace reservation"))
+SlashCmdList.FORGE("prof");click("Tools");click("Plan skill");assert(find("Reserve this batch") or find("Replace reservation"))
 click("+5");click("Best resale margin");click("Spend less now")
 click(F.db.plan and "Replace reservation" or "Reserve this batch")
 assert(F.db.plan.spell==2668 and F.db.plan.hold[2841]==66)

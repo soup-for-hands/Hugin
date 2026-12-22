@@ -1,4 +1,4 @@
-HUGIN 0.25.3 • Speltest för Windows 10/11 x64
+HUGIN 0.25.4 • Speltest för Windows 10/11 x64
 
 1. Packa upp hela Windows-zippen i en egen skrivbar mapp utanför WoW.
 2. Kör GitHub-Login.bat en gång för uppdateringar från det privata repot.

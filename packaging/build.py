@@ -27,13 +27,16 @@ def download(name, url, expected):
     return ZipFile(target)
 
 
-subprocess.run([os.environ.get("ZIG","zig"),"cc","-target","x86_64-windows-gnu","-municode",
-                "-Os","-s","packaging/hugin.c","-o",str(dist / "Hugin.exe"),"-luser32"],check=True)
+zig = os.environ.get("ZIG", "zig")
+subprocess.run([zig, "rc", "/fo", "../dist/hugin.res", "hugin.rc"], cwd="packaging", check=True)
+subprocess.run([zig,"cc","-target","x86_64-windows-gnu","-municode",
+                "-Os","-s","packaging/hugin.c","dist/hugin.res","-o",str(dist / "Hugin.exe"),"-luser32"],check=True)
 toc = Path("FORGE/FORGE.toc").read_text()
 assert f"## Version: {VERSION}" in toc.splitlines()
 with ZipFile(update,"w",ZIP_DEFLATED) as z:
     for name in MODULES:
         z.write("Desktop/"+name)
+    assert Path("FORGE/Art/Hugin.tga").is_file()
     z.write("FORGE/FORGE.toc")
     for line in toc.splitlines():
         if line.endswith(".lua"):
