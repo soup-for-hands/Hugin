@@ -22,12 +22,13 @@ function F.bookTrade(id,name,kind,n,total)
   local basis=n==p.qty and p.cost or floor(p.cost*n/p.qty+.5)
   q.qty=p.qty-n;q.cost=p.cost-basis;row.gain=total-basis;q.real=p.real+row.gain
  else return false,"Unknown transaction." end
- d.positions[id]=q;table.insert(d.log,1,row);d.log[501]=nil
+ row.uid=F.ledgerID();d.positions[id]=q;table.insert(d.log,1,row);d.log[501]=nil
  return true
 end
 function F.undoTrade()
- local d=desk();local r=table.remove(d.log,1)
+ local a=F.ensureLedger();local d=desk();local r=table.remove(d.log,1)
  if r then
+  if r.uid then a.serial=a.serial+1;table.insert(a.undone,1,r.uid);a.undone[501]=nil end
   d.positions[r.id]=r.before
   if r.receipt then
    for _,v in ipairs(F.tradeDB().receipts or {}) do if v.booked==r.receipt then v.booked=nil;v.gain=nil;break end end

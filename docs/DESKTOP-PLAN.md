@@ -18,7 +18,7 @@ Beslut 2026-12-22. Desktop är ett lokalt program för kontoöversikt, offline-A
 - [x] Horisontell meny med Overview, Characters, Markets, Guides, Database, Settings. Obsidian/charcoal/antique gold/ivory, diskret korp och mindre fönster.
 - [x] Ctrl+K söker guider, kunskapsindex, marknadsnoteringar, karaktärer och väskinnehåll. Sökning i lämplig lokal källa.
 - [x] Klass- och specbläddring, målbyggen per level, rotationsprioritet, sparade favoriter.
-- [x] Kontoregister med guld, väskor och delvis prissatt väskinnehav. Bank visas med avläsningstid om ett bankbesök synkats.
+- [x] Kontoregister med guld, väskor och bank, delvis prissatt värde med täckning i enheter. Sökresultat summerar samma item-ID över karaktärer; visar plats och avläsningstid.
 - [x] Enkel statuspanel, marknadsförändringar för sparade föremål, daglig lokal backup och manuell backup.
 - [x] Samlad Settings med kategorier, kugghjul och kompakt responsiv topprad. Headless UI-test vid 480/640/800/1366 px, visuellt inspekterade fixtures.
 - [ ] Native desktop-skal eller förbättrat Edge-appskal, verkligt Windows-fönsterprov, sessionshistorik, flera DPI och profilspecifika layoutval. Användarens referens: Blitz topprad, kompakt Hugin-skiss, verklig WoW character sheet, inte duplicera in-game-flikar.
@@ -35,7 +35,8 @@ Beslut 2026-12-22. Desktop är ett lokalt program för kontoöversikt, offline-A
 - [x] Lokalt notifieringscenter med läst/oläst, prisgränser och releaser. Windows-notissammanfattning via uppdaterad tray-launcher (Windows-speltest kvar).
 - [ ] Komplett källstatus och relevanta patchnotiser. Umbral publicerar timvis, respektera frekvens.
 - [x] Export av de senaste 100 bokförda transaktionerna och 100 säljkvittona; kvitto-matchad vinst och netto hålls isär.
-- [ ] Fullständig historik och kontobred analys, redovisa realiserat netto, FIFO eller bekräftad lotsmatchning, förluster och osålda lager. Inga uppskattningar som verklig vinst.
+- [x] Persistent deduplicerat kontoarkiv för stabilt ID-synkade transaktioner och kvitton, undo, datumfilter och särskilda totaler för netto/registrerad vägd kostnadsbas.
+- [ ] Fullständig historiktäckning vid offline luckor, bekräftad lotsmatchning/FIFO, osålda lager och fullständig verifierad vinst. Inga uppskattningar som verklig vinst.
 - [x] Grundscore med mediannivå, variation, supply/demand-estimat, budget och AH-cut. Säljidéer kräver verifierad ägd vara och färsk snapshot.
 - [ ] Fördjupad depth- och depositmodell, fullständig kontobred portfölj.
 - [ ] Crafting/farming, watchlist och portfölj per konto. Ingen automatiserad handel.

@@ -104,6 +104,10 @@ def remember(cache, packets):
                 legacy=dict(x);legacy.pop("guid",None);legacy.pop("realm",None)
                 previous.pop(identity(legacy),None)
             previous[key]=merge_snapshot(old,x)
+            dbpath=cache.with_name("market.sqlite3")
+            if dbpath.is_file():
+                try:archive_packet(dbpath,x)
+                except (sqlite3.Error,ValueError,TypeError,KeyError):pass
     tmp=path.with_suffix(".tmp")
     tmp.write_text(json.dumps(previous),encoding="utf-8")
     tmp.replace(path)
@@ -400,7 +404,85 @@ def init(path):
         CREATE TABLE IF NOT EXISTS price_rules(market TEXT,id INTEGER,below INTEGER,above INTEGER,created INTEGER,PRIMARY KEY(market,id));
         CREATE TABLE IF NOT EXISTS price_alerts(market TEXT,id INTEGER,stamp INTEGER,direction TEXT,target INTEGER,price INTEGER,PRIMARY KEY(market,id,stamp,direction,target));
         CREATE TABLE IF NOT EXISTS notifications(key TEXT PRIMARY KEY,kind TEXT,title TEXT,body TEXT,stamp INTEGER,market TEXT,item INTEGER,read INTEGER NOT NULL DEFAULT 0,queued INTEGER NOT NULL DEFAULT 0);
+        CREATE TABLE IF NOT EXISTS archive_state(owner TEXT,epoch TEXT,character TEXT,stamp INTEGER,serial INTEGER,conflict INTEGER DEFAULT 0,PRIMARY KEY(owner,epoch));
+        CREATE TABLE IF NOT EXISTS trade_archive(owner TEXT,epoch TEXT,uid INTEGER,kind TEXT,data TEXT,at INTEGER,void INTEGER DEFAULT 0,PRIMARY KEY(owner,epoch,uid));
+        CREATE INDEX IF NOT EXISTS archive_date ON trade_archive(at);
         """)
+
+def archive_packet(path,x):
+    """Arkivera endast uttryckligen identifierade poster. Frånvaro betyder aldrig radering."""
+    ledger=x.get("ledger")
+    if not isinstance(ledger,dict):return False
+    epoch=ledger.get("epoch","");serial=ledger.get("serial");stamp=x.get("stamp");owner=identity(x)
+    if not isinstance(epoch,str) or not re.fullmatch(r"[0-9]{1,14}-[0-9]{6}",epoch) or type(serial) is not int or not 0<=serial<=10**9:return False
+    if not isinstance(owner,str) or not 0<len(owner)<=200 or type(stamp) is not int:return False
+    undone=ledger.get("undone",[])
+    if not isinstance(undone,list) or len(undone)>500 or any(type(i) is not int or not 1<=i<=serial for i in undone):return False
+    rows=[];ids=set()
+    for key,kind in (("trades","trade"),("receipts","receipt")):
+        data=x.get(key)
+        if data is None:continue
+        if not isinstance(data,list) or len(data)>100:return False
+        for r in data:
+            if not isinstance(r,dict):return False
+            uid=r.get("uid");name=r.get("name");at=r.get("at")
+            if type(uid) is not int or not 1<=uid<=serial or uid in ids or not isinstance(name,str) or not 0<len(name)<=200 or type(at) is not int or not 0<=at<=stamp+60:return False
+            ids.add(uid)
+            if kind=="trade":
+                if r.get("kind") not in ("Buy","Sell") or r.get("evidence") not in ("manual","checkout","invoice","receipt"):return False
+                if any(type(r.get(k)) is not int or not 0<r[k]<=10**12 for k in ("id","count","total")):return False
+            else:
+                if any(type(r.get(k)) is not int or not 0<=r[k]<=10**12 for k in ("gross","net")) or not r["gross"] or r["net"]>r["gross"]:return False
+                if r.get("count") is not None and (type(r["count"]) is not int or r["count"]<1):return False
+            if r.get("gain") is not None and (type(r["gain"]) is not int or abs(r["gain"])>10**12):return False
+            rows.append((uid,kind,r,at))
+    with sqlite3.connect(path,timeout=3) as db:
+        db.execute("BEGIN IMMEDIATE")
+        prev=db.execute("SELECT stamp,serial FROM archive_state WHERE owner=? AND epoch=?",(owner,epoch)).fetchone()
+        if prev and stamp<prev[0]:return False
+        if prev and serial<prev[1]:
+            db.execute("UPDATE archive_state SET conflict=1 WHERE owner=? AND epoch=?",(owner,epoch));return False
+        # Samma stabila ID får inte peka på en annan affär efter exempelvis återställning av WTF.
+        for uid,kind,r,at in rows:
+            old=db.execute("SELECT kind,data FROM trade_archive WHERE owner=? AND epoch=? AND uid=?",(owner,epoch,uid)).fetchone()
+            if not old or old[0]=="undo":continue
+            fields=("id","name","kind","count","total","at") if kind=="trade" else ("name","gross","net","at")
+            if old[0]!=kind or any(json.loads(old[1]).get(k)!=r.get(k) for k in fields):
+                db.execute("UPDATE archive_state SET conflict=1 WHERE owner=? AND epoch=?",(owner,epoch));return False
+        db.execute("INSERT INTO archive_state(owner,epoch,character,stamp,serial) VALUES(?,?,?,?,?) ON CONFLICT(owner,epoch) DO UPDATE SET character=excluded.character,stamp=excluded.stamp,serial=excluded.serial",(owner,epoch,x["name"],stamp,serial))
+        for uid,kind,r,at in rows:
+            db.execute("INSERT INTO trade_archive(owner,epoch,uid,kind,data,at) VALUES(?,?,?,?,?,?) ON CONFLICT(owner,epoch,uid) DO UPDATE SET kind=excluded.kind,data=excluded.data,at=excluded.at",(owner,epoch,uid,kind,json.dumps(r,ensure_ascii=False),at))
+        for uid in undone:
+            db.execute("INSERT INTO trade_archive VALUES(?,?,?,'undo','{}',?,1) ON CONFLICT(owner,epoch,uid) DO UPDATE SET void=1",(owner,epoch,uid,stamp))
+    return True
+
+def trade_history(path,days=0,now=None):
+    cutoff=(int(time.time()) if now is None else now)-days*86400 if days in (30,90) else 0
+    with sqlite3.connect(path,timeout=15) as db:
+        db.row_factory=sqlite3.Row
+        states=[dict(r) for r in db.execute("SELECT * FROM archive_state ORDER BY stamp DESC,epoch DESC")]
+        active={}
+        for r in states:active.setdefault(r["owner"],r)
+        totals=dict(receiptNet=0,receiptCount=0,matchedGain=0,matchedCount=0,manualCount=0,buyCost=0,records=0)
+        recent=[];older=0;daily={}
+        for r in db.execute("SELECT * FROM trade_archive WHERE void=0 AND at>=? ORDER BY at DESC",(cutoff,)):
+            state=active.get(r["owner"])
+            if not state or state["epoch"]!=r["epoch"] or state["conflict"]:
+                older+=1;continue
+            value=json.loads(r["data"]);totals["records"]+=1
+            day=r["at"]//86400*86400
+            d=daily.setdefault(day,dict(day=day,receiptNet=0,matchedGain=0,receiptCount=0,matchedCount=0))
+            if r["kind"]=="receipt":
+                totals["receiptNet"]+=value["net"];totals["receiptCount"]+=1
+                d["receiptNet"]+=value["net"];d["receiptCount"]+=1
+            elif value["kind"]=="Sell" and value["evidence"]=="receipt" and type(value.get("gain")) is int:
+                totals["matchedGain"]+=value["gain"];totals["matchedCount"]+=1
+                d["matchedGain"]+=value["gain"];d["matchedCount"]+=1
+            elif value["kind"]=="Buy" and value["evidence"] in ("checkout","invoice"):totals["buyCost"]+=value["total"]
+            elif value["evidence"]=="manual":totals["manualCount"]+=1
+            if len(recent)<100:recent.append(dict(value,recordKind=r["kind"],character=state["character"]))
+        totals.update(rows=recent,characters=len(active),excluded=older,conflicts=sum(bool(r["conflict"]) for r in active.values()),days=[daily[i] for i in sorted(daily,reverse=True)[:30]])
+        return totals
 
 def catalog(path,q):
     with sqlite3.connect(path,timeout=15) as db:
@@ -417,9 +499,10 @@ def guide(path,id):
 def search(path,q,market):
     with sqlite3.connect(path) as db:
         db.row_factory=sqlite3.Row
-        return [dict(r) for r in db.execute("""SELECT kind,cast(id AS TEXT) id,name FROM knowledge WHERE instr(lower(name),lower(?))>0 OR cast(id AS TEXT)=?
-        UNION ALL SELECT 'guide',id,name FROM guides WHERE instr(lower(name),lower(?))>0
-        UNION ALL SELECT 'market',cast(id AS TEXT),name FROM quote WHERE market=? AND (instr(lower(name),lower(?))>0 OR cast(id AS TEXT)=?) LIMIT 100""",(q,q,q,market or "",q,q))]
+        chunks=(db.execute("""SELECT 'guide' kind,id,name FROM guides WHERE instr(lower(name),lower(?))>0 ORDER BY lower(name)=lower(?) DESC,length(name),name LIMIT 25""",(q,q)),
+                db.execute("""SELECT kind,cast(id AS TEXT) id,name FROM knowledge WHERE instr(lower(name),lower(?))>0 OR cast(id AS TEXT)=? ORDER BY lower(name)=lower(?) DESC,length(name),name LIMIT 45""",(q,q,q)),
+                db.execute("""SELECT 'market' kind,cast(id AS TEXT) id,name FROM quote WHERE market=? AND (instr(lower(name),lower(?))>0 OR cast(id AS TEXT)=?) ORDER BY lower(name)=lower(?) DESC,length(name),name LIMIT 30""",(market or "",q,q,q)))
+        return [dict(r) for chunk in chunks for r in chunk]
 
 def pins(path):
     with sqlite3.connect(path) as db:
@@ -439,13 +522,18 @@ def account(folder,path,market):
     except (OSError,ValueError):rows={}
     with sqlite3.connect(path) as db:
         quotes={i:(low,stamp) for i,low,stamp in db.execute("SELECT id,low,stamp FROM quote WHERE market=?",(market,))}
-    entries=sorted(rows.values(),key=lambda x:-x["stamp"])
+    entries=sorted((x for x in rows.values() if isinstance(x,dict) and type(x.get("stamp")) is int and type(x.get("money")) is int and isinstance(x.get("name"),str)),key=lambda x:-x["stamp"])
     for x in entries:
-        x["bagAskValue"]=None
         m=x.get("market") or {}
-        if m.get("status")=="Match" and m.get("region")=="EU" and m.get("rules")=="PvP" and m.get("side")=="Horde" and market=="umbral:eu:113" and isinstance(x.get("bags"),list):
-            fresh={i:p for i,(p,t) in quotes.items() if time.time()-t<=7200}
-            if fresh:x["bagAskValue"]=sum(fresh.get(a.get("id"),0)*a.get("count",0) for a in x["bags"])
+        match=(m.get("status"),m.get("region"),m.get("rules"),m.get("side"),market)==("Match","EU","PvP","Horde","umbral:eu:113")
+        fresh={i:p for i,(p,t) in quotes.items() if 0<=time.time()-t<=7200} if match else {}
+        for field,prefix in (("bags","bag"),("bank","bank")):
+            data=x.get(field)
+            valid=[a for a in data if isinstance(a,dict) and type(a.get("count")) is int and a["count"]>=0] if isinstance(data,list) else []
+            priced=[a for a in valid if a.get("id") in fresh]
+            x[prefix+"AskValue"]=sum(fresh[a["id"]]*a["count"] for a in priced) if priced or isinstance(data,list) and not data and match else None
+            x[prefix+"PricedUnits"]=sum(a["count"] for a in priced)
+            x[prefix+"Units"]=sum(a["count"] for a in valid) if isinstance(data,list) else None
     return entries
 
 def backup(path,folder):

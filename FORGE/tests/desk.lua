@@ -8,7 +8,8 @@ local price=100
 function F.quote(id) if id==2770 then return price end end
 F.db.options.fee=5;F.db.watch={[2770]="Copper Ore"}
 assert(F.bookTrade(2770,"Copper Ore","Buy",10,500))
-assert(F.bookTrade(2770,"Copper Ore","Buy",5,1000))
+local firstUID=d.log[1].uid;assert(firstUID and firstUID>0)
+assert(F.bookTrade(2770,"Copper Ore","Buy",5,1000));assert(d.log[1].uid>firstUID and d.log[2].uid==firstUID)
 assert(F.bookTrade(2770,"Copper Ore","Sell",6,800))
 local t=F.portfolio()
 assert(t.cost==900 and t.real==200 and t.open==-45 and t.list[1].qty==9 and t.list[1].share==100 and t.list[1].cost==900 and t.cached==1)
@@ -16,7 +17,8 @@ assert(not F.bookTrade(2770,"Copper Ore","Sell",10,800))
 price=nil;assert(F.portfolio().missing==1)
 cmd("portfolio");assert(not find("Log sale"));click("Transactions");assert(find("Matched P/L"));click("Positions");assert(find("Ask mark P/L"));F.bookTrade(2770,"Copper Ore","Sell",9,1200)
 assert(F.portfolio().real==500 and #F.portfolio().list==0)
-cmd("trades");click("Undo latest trade");click("Confirm undo latest");assert(F.portfolio().real==200)
+local undoUID=d.log[1].uid
+cmd("trades");click("Undo latest trade");click("Confirm undo latest");assert(F.portfolio().real==200 and F.ensureLedger().undone[1]==undoUID)
 cmd("portfolio");assert(not find("Log by item ID"));F.bookTrade(2770,"Copper Ore","Buy",1,100);assert(F.portfolio().cost==1000)
 print("PASS: weighted cost, partial sales, missing mark, close, undo, manual entry and oversell")
 local t={}
@@ -78,3 +80,8 @@ table.remove(mails,1);F.readSales();assert(d.positions[99888].qty==4)
 F.undoTrade();F.readSales();assert(d.positions[99888].qty==2 and #db.receipts==0)
 cmd("portfolio");assert(not find("Mailbox"))
 print("PASS: buyer invoice, exact paid bid, duplicate stacks, partial pickup, undo, expired, cancelled, returned, COD, gifts and missing data")
+
+-- /hg är Hugins nya genväg och ska inte följa gamla kommandots toggle.
+assert(SLASH_HUGIN1=="/hg" and SLASH_HUGIN2=="/hugin")
+SlashCmdList.HUGIN("");assert(FORGE_MainPanel:IsShown())
+SlashCmdList.HUGIN("");assert(FORGE_MainPanel:IsShown())

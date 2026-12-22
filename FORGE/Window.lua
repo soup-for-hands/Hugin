@@ -17,6 +17,7 @@ local pool,index,nav={},0,{}
 local draw={}
 local pick,qty,query,offset,showHidden,entry=1,1,"",1,false,nil
 local refresh,go,back
+local function addonVersion() return F.safe(C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata,"FORGE","Version") or "Unknown version" end
 
 local fonts={}
 local function applyFont(t,size)
@@ -2265,7 +2266,7 @@ end
 draw.Commands=function()
  heading(4,"Slash commands")
  for i,a in ipairs({
- {"/forge or /fg","Open Overview or close"},{"/fg home   /   /fg milestones","Overview or completed goals"},{"/fg prof   /   /fg bs   /   /fg crates","Professions, smithing or crate bundles"},
+ {"/hg or /hugin","Open Overview"},{"/forge or /fg","Open Overview or close"},{"/fg home   /   /fg milestones","Overview or completed goals"},{"/fg prof   /   /fg bs   /   /fg crates","Professions, smithing or crate bundles"},
  {"/fg terminal   /   /fg raids   /   /fg gph","Flips, raid materials and gold per hour"},
  {"/fg gold   /   /fg queue   /   /fg sales","Profit board, crafting queue or sales"},
  {"/fg intel   /   /fg quests","Intelligence or active dungeon quests"},{"/fg run   /   /fg run sfk","Current, pinned or named dungeon"},
@@ -2284,7 +2285,7 @@ draw.About=function()
   root.emblem:SetPoint("TOPLEFT",body,"TOPLEFT",15,-12)
  end
  root.emblem:Show()
- label(94,12,485,"Hugin    /    0.26.1",gold,32).t:SetFontObject(GameFontNormalLarge)
+ label(94,12,485,"Hugin    /    "..addonVersion(),gold,32).t:SetFontObject(GameFontNormalLarge)
  label(94,48,485,"WoW Forever    /    "..build.."    /    "..interface)
  label(0,91,580,"Pack "..F.pack.revision.."    ·    "..#F.catalog.." recipes    ·    "..#F.instances.." dungeons",gold)
  label(0,132,580,"Dungeon quests and selected loot. Availability, stats and prices may change. Check restrictions in game.",gray,53)
@@ -2649,7 +2650,7 @@ events:SetScript("OnEvent",function(self,e)
     print("Hugin market",market,status,"/ Expected EU PvP Horde")
     if cmd=="realm" then return end
     local _,bags=F.crateInventory()
-    print("Hugin 0.26.1",version,build,interface,"Pack",F.pack.revision,"BS",F.skill() or "?", "Bronze bars",F.count(2841) or "?", "AH / bar",F.money(F.quote(2841)))
+    print("Hugin "..addonVersion(),version,build,interface,"Pack",F.pack.revision,"BS",F.skill() or "?", "Bronze bars",F.count(2841) or "?", "AH / bar",F.money(F.quote(2841)))
     print("Hugin community data",F.communityStatus(false))
     print("Hugin bags",bags.slots,"slots checked",bags.total,"labelled crates",bags.unidentified,"unidentified")
     local study=F.trainingPlan(4)
@@ -2672,6 +2673,8 @@ events:SetScript("OnEvent",function(self,e)
    elseif cmd=="recap" then go("Recap")
    elseif root:IsShown() then root:Hide() else go("Overview") end
   end
+  SLASH_HUGIN1="/hg";SLASH_HUGIN2="/hugin"
+  SlashCmdList.HUGIN=function(s) SlashCmdList.FORGE(s:match("^%s*$") and "home" or s) end
   F.launch()
   if db.autoBridge then C_Timer.After(3,function() if db.autoBridge then F.sync("auto") end end) end
   for _,ev in ipairs({"AUCTION_HOUSE_SHOW","AUCTION_HOUSE_CLOSED","PLAYER_LOGOUT","PLAYER_LEAVING_WORLD","PLAYER_REGEN_DISABLED","PLAYER_MONEY","BAG_UPDATE_DELAYED","PLAYER_EQUIPMENT_CHANGED","PLAYER_LEVEL_UP","SKILL_LINES_CHANGED","PLAYER_REGEN_ENABLED","ZONE_CHANGED_NEW_AREA","PLAYER_ENTERING_WORLD","QUEST_LOG_UPDATE","QUEST_WATCH_UPDATE","QUEST_TURNED_IN","QUEST_ACCEPTED","PLAYER_TALENT_UPDATE","SPELLS_CHANGED","UPDATE_INVENTORY_DURABILITY","QUEST_REMOVED","TRADE_SKILL_SHOW","TRADE_SKILL_LIST_UPDATE","PLAYER_XP_UPDATE"}) do

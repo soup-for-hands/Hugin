@@ -2,7 +2,7 @@
 
 Hugin hjälper dig att välja utrustning, planera yrken och följa priser på auktionshuset i World of Warcraft Forever.
 
-**Version 0.26.6 · Friends Alpha**  
+**Version 0.26.7 · Friends Alpha**  
 Det interna mappnamnet är fortfarande FORGE. Behåll mappnamnet, filnamnen och dina sparade inställningar.
 
 ## Speltest med Hugin.exe
@@ -13,11 +13,12 @@ Hämta Windows-paketet under [Releases](https://github.com/soup-for-hands/Hugin/
 
 1. Stäng WoW. Om du redan har FORGE, ta en säkerhetskopia utanför AddOns och behåll WTF-mappen.
 2. Kopiera mappen [FORGE](FORGE) till `_forever_/Interface/AddOns/`. Kontrollera att filen ligger direkt i `AddOns/FORGE/FORGE.toc`.
-3. Starta spelet och skriv `/fg check`. Versionsnumret ska vara 0.26.6.
+3. Starta spelet och skriv `/fg check`. Versionsnumret ska vara 0.26.7.
 
 | Kommando | Funktion |
 | --- | --- |
-| `/fg` | Öppna huvudfönstret |
+| `/hg` eller `/hugin` | Öppna Overview |
+| `/fg` eller `/forge` | Öppna eller stäng huvudfönstret |
 | `/fg markets` | Följ priser och leta efter fynd |
 | `/fg scanner` | Kontrollera skanningen vid auktionshuset |
 | `/fg data copper ore` | Sök i den valfria communitydatabasen |

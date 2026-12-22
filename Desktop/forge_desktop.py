@@ -38,7 +38,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 STRICT = urllib.request.build_opener(NoRedirect())
 def http_json(url, *, headers=None, data=None, limit=MAX_RESPONSE):
     req = urllib.request.Request(url, data=data, headers={
-        "User-Agent": "FORGE-Desktop/0.26.6 (private WoW market research)",
+        "User-Agent": "FORGE-Desktop/0.26.7 (private WoW market research)",
         "Accept": "application/json", **(headers or {})})
     with STRICT.open(req, timeout=60) as res:
         body = res.read(limit + 1)
@@ -481,7 +481,7 @@ def refresh_knowledge(path):
         previous=db.execute("SELECT v FROM meta WHERE k='community_digest'").fetchone()
         if previous and previous[0]==expected:return db.execute("SELECT count(*) FROM knowledge").fetchone()[0]
     # Public download; no secrets or character data. GitHub redirects to release CDN.
-    req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.26.6"})
+    req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.26.7"})
     tmp=path.parent/("community-"+secrets.token_hex(8)+".gz")
     try:
         with urllib.request.urlopen(req,timeout=90) as r,tmp.open("xb") as f:
@@ -767,7 +767,7 @@ def serve(path,collector,open_browser=True,state=None):
                     body=classic_icon(folder/"icons",u.path[len(prefix+"icon/"):]);ctype="image/jpeg"
                 except (OSError,ValueError,TypeError,KeyError):
                     self.send_error(404);return
-            elif u.path in (prefix+"catalog",prefix+"guide",prefix+"search",prefix+"pins",prefix+"detail",prefix+"account",prefix+"market-news",prefix+"backups",prefix+"rule",prefix+"alerts",prefix+"notifications") and self.headers.get("X-Forge-Panel")=="1":
+            elif u.path in (prefix+"catalog",prefix+"guide",prefix+"search",prefix+"pins",prefix+"detail",prefix+"account",prefix+"market-news",prefix+"backups",prefix+"rule",prefix+"alerts",prefix+"notifications",prefix+"trade-history") and self.headers.get("X-Forge-Panel")=="1":
                 p=urllib.parse.parse_qs(u.query)
                 q=p.get("q",[""])[0][:100]
                 id=p.get("id",[""])[0][:200]
@@ -795,6 +795,7 @@ def serve(path,collector,open_browser=True,state=None):
                 elif u.path==prefix+"market-news":x=hub.market_news(path,collector.market)
                 elif u.path==prefix+"backups":x=hub.backup_names(folder)
                 elif u.path==prefix+"alerts":x=hub.alerts(path,collector.market)
+                elif u.path==prefix+"trade-history":x=hub.trade_history(path,{"30":30,"90":90}.get(p.get("days",[""])[0],0))
                 elif u.path==prefix+"notifications":
                     x=hub.notification_center(path);x.update(native=native,enabled=hub.windows_notices_enabled(path))
                 elif u.path==prefix+"rule":x=hub.get_rule(path,collector.market,id)

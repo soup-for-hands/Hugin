@@ -48,7 +48,7 @@ function F.readSales()
    end
    if hit then used[hit]=true;hit.qty=hit.qty or r.qty
    else
-    table.insert(saved,r);added=added+1;new[#new+1]=r
+    r.uid=F.ledgerID();table.insert(saved,r);added=added+1;new[#new+1]=r
    end
   end
  end

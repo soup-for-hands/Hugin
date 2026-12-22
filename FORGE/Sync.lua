@@ -78,21 +78,29 @@ local function signed(v)
 end
 -- Exportera bokförda kundtransaktioner, utan postnamn eller meddelandetext.
 local function trades()
+ if F.ensureLedger then F.ensureLedger() end
  local out={}
  for i,r in ipairs(F.desk().log or {}) do
   if i>100 then break end
   local gain=r.gain and signed(r.gain) or "null"
-  out[#out+1]='{"id":'..number(r.id)..',"name":'..str(r.name)..',"kind":'..str(r.kind)..',"count":'..number(r.n)..',"total":'..number(r.total)..',"at":'..number(r.at)..',"gain":'..gain..',"evidence":'..str(r.receipt and "receipt" or r.checkout and "checkout" or r.mail and "invoice" or "manual")..'}'
+  out[#out+1]='{"uid":'..(r.uid and number(r.uid) or 'null')..',"id":'..number(r.id)..',"name":'..str(r.name)..',"kind":'..str(r.kind)..',"count":'..number(r.n)..',"total":'..number(r.total)..',"at":'..number(r.at)..',"gain":'..gain..',"evidence":'..str(r.receipt and "receipt" or r.checkout and "checkout" or r.mail and "invoice" or "manual")..',"receipt":'..(r.receipt and number(r.receipt) or 'null')..'}'
  end
  return out
 end
 local function receipts()
+ if F.ensureLedger then F.ensureLedger() end
  local out,rs={},F.tradeDB().receipts or {}
  for i=#rs,math.max(1,#rs-99),-1 do
   local r=rs[i]
-  out[#out+1]='{"name":'..str(r.name)..',"at":'..number(r.at)..',"gross":'..number(r.gross)..',"net":'..number(r.net)..',"count":'..(r.qty and number(r.qty) or "null")..',"gain":'..(r.gain and signed(r.gain) or "null")..'}'
+  out[#out+1]='{"uid":'..(r.uid and number(r.uid) or 'null')..',"name":'..str(r.name)..',"at":'..number(r.at)..',"gross":'..number(r.gross)..',"net":'..number(r.net)..',"count":'..(r.qty and number(r.qty) or "null")..',"gain":'..(r.gain and signed(r.gain) or "null")..',"booked":'..(r.booked and number(r.booked) or 'null')..'}'
  end
  return out
+end
+local function ledger()
+ if not F.ensureLedger then return "null" end
+ local a=F.ensureLedger();local out={}
+ for _,id in ipairs(a.undone or {}) do out[#out+1]=number(id) end
+ return '{"epoch":'..str(a.epoch)..',"serial":'..number(a.serial)..',"undone":['..table.concat(out,",")..']}'
 end
 local function talents()
  local out={}
@@ -153,7 +161,7 @@ local function capture()
   ',"xp":',number(UnitXP("player")),',"maxXP":',number(UnitXPMax("player")),
   ',"money":',number(GetMoney()),',"gear":',section(gear),
   ',"bags":',section(bags),',"bank":',section(bank),',"skills":',section(skills),
-  ',"talents":',section(talents),',"trades":',section(trades),',"receipts":',section(receipts),'}'})
+  ',"talents":',section(talents),',"trades":',section(trades),',"receipts":',section(receipts),',"ledger":',ledger(),'}'})
 end
 local function emit(force,pad)
  local data=capture()

@@ -1,3 +1,3 @@
-## Hugin 0.26.6 – Notification Center & Settings
+## Hugin 0.26.7 – Account archive
 
-Klocka med olästa prisgränser och Hugin-releaser, sparad lokal historik, markera läst. Ny sammanhållen Settings med sex logiska kategorier, kompakt navigation och kugghjul. Valfria Windows-traynotiser: installera det kompletta Windows-paketet en gång för ny launcher, behåll local-mappen. Auto-updates till äldre launchers ger in-app-notiser men inte Windows-notiser. Behåller guidebibliotek, marknadssynk och återställning. Windows-notisvisning och WoW-speltest återstår.
+Desktop sparar stabilt identifierade bokföringsposter och AH-kvitton per karaktär, utan dubbelräkning vid upprepad synk; Undo och sparfilskonflikter hanteras. Kontobred sammanställning, datumfilter och nettokvitton skilda från matchad registrerad kostnadsbas. Inventory summerar item-ID över alla synkade väskor och bank med delvis prissatt värde. /hg och /hugin öppnar Overview; gamla kommandon bevaras. Versionskontroll hämtar faktisk TOC-version. Uppdatera addonet, /reload och /hg sync push för nya ID:n. Windowsnotiser från 0.26.6 kräver fortfarande nya kompletta launchern. Inga automatiska affärer.

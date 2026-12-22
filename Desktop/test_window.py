@@ -8,7 +8,7 @@ chrome=shutil.which("google-chrome") or shutil.which("chromium")
 if not chrome:
     raise SystemExit("Google Chrome required for window tests")
 fixture="""<script>
-window.fetch=async route=>({ok:true,json:async()=>route==='notifications'?{unread:1,native:false,enabled:false,rows:[{key:'test:1',kind:'update',title:'Hugin update available',body:'Restart Hugin',stamp:Date.now()/1000,read:0}]}:route==='market-news'?[]:route.startsWith('catalog?')?{rows:[{id:'profession:blacksmithing',name:'Blacksmithing'}],meta:{guide_helper_version:'test'}}:route.startsWith('guide?')?{
+window.fetch=async route=>({ok:true,json:async()=>route==='account'?[{name:'Bengt Hoven',class:'Warrior',level:27,money:85452,stamp:Date.now()/1000,bags:[{id:2770,name:'Copper Ore',count:7}],bank:[{id:2770,name:'Copper Ore',count:3}],bankStamp:Date.now()/1000,gear:[],bagUnits:7,bankUnits:3}]:route.startsWith('trade-history?')?{records:1,characters:1,receiptNet:100,receiptCount:1,matchedGain:-20,matchedCount:1,buyCost:0,manualCount:0,excluded:0,conflicts:0,days:[],rows:[]}:route==='notifications'?{unread:1,native:false,enabled:false,rows:[{key:'test:1',kind:'update',title:'Hugin update available',body:'Restart Hugin',stamp:Date.now()/1000,read:0}]}:route==='market-news'?[]:route.startsWith('catalog?')?{rows:[{id:'profession:blacksmithing',name:'Blacksmithing'}],meta:{guide_helper_version:'test'}}:route.startsWith('guide?')?{
  id:'profession:blacksmithing',name:'Blacksmithing',kind:'profession',routes:{h:[{a:100,b:112,n:'Heavy Sharpening Stone'}]},plan:{character:'Bengt Hoven',stamp:Date.now()/1000,skill:{rank:101,cap:150},faction:'h',step:{n:'Heavy Sharpening Stone'},target:112,crafts:22,materials:[{id:2838,name:'Heavy Stone',needed:22,bags:4,missing:18,price:150,available:100}]}
 }:route==='state'?{
  desktop:'0.26.1', action:'Check for updates',character:{name:'Bengt Hoven',class:'Warrior',
@@ -42,9 +42,13 @@ setTimeout(async()=>{
  check(document.getElementById('guideContent').textContent.includes('18 missing from bags'),'profession materials')
  check(document.documentElement.scrollWidth<=innerWidth,'profession width')
  go('characterView')
+ document.getElementById('accountQuery').value='Copper';await account()
+ check(document.getElementById('accountResults').textContent.includes('Copper Ore × 10'),'account aggregate')
  document.querySelector('#bags button').click()
  await new Promise(resolve=>setTimeout(resolve,30))
  check(!document.getElementById('markets').hidden,'market')
+ document.getElementById('transactionPanel').open=true;await transactions(snapshot)
+ check(document.getElementById('transactions').textContent.includes('Matched cost-basis gain'),'archive UI')
  check(document.getElementById('owned').textContent==='7 in bags','count')
  check(document.getElementById('offers').textContent.includes('Copper Ore'),'listing')
  document.getElementById('dismiss').click()

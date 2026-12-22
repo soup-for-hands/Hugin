@@ -1,4 +1,4 @@
-# Hugin Desktop 0.26.6
+# Hugin Desktop 0.26.7
 
 Nya Windows-skalet använder Edge i appläge och en ikon vid klockan. Den första installationen behöver hela Windows-paketet. Valfria föremålsikoner skickar föremåls-ID och ikonnamn till Wowhead och Zamimg. Senaste karaktär sparas lokalt mellan starter.
 
@@ -57,3 +57,9 @@ Professionens aktuella skill och faction styr nästa steg. Craftantalet är ett 
 Klockan visar olästa prisgränshändelser och tillgängliga Hugin-releaser. Historiken och läststatus sparas lokalt i SQLite. Markera en eller alla som lästa. Prisnotiser kan backfyllas när källans timhistorik finns. Det finns ingen server som bevakar medan Hugin och datorn är avstängda. Settings är uppdelat i General, Game & updates, Notifications, Data & privacy, Market data och Connections.
 
 Windows-notiser är av som standard och aktiveras i Settings → Notifications. Det kompletta Windows-paketet 0.26.6 behövs en gång för den uppdaterade Hugin.exe-launchern; uppdatering enbart via addonet/Python-komponenterna ger fortfarande det lokala notiscentret. Launcher visar en lokal sammanfattning av nya olästa händelser upp till sju dagar gamla, inte ett meddelande per vara. Windows kan filtrera bort notiser. Kön är testad lokalt men notisvisningen i riktig Windows-session återstår. Inga AI- eller overlayanslutningar har skapats.
+
+## Kontoarkiv (0.26.7)
+
+När addonet har uppdaterats och synkats (`/reload`, `/hg sync push`) får bokförda transaktioner och kvitton stabila lokala ID:n. Desktop arkiverar dem i SQLite per karaktär och saved-data-epoch, bevarar äldre poster och hanterar uttryckliga undo-händelser. Identiska, separata auktioner räknas separat. Äldre legacy-rader som fortfarande finns i addonets logg kan migreras vid första synk; rader som redan försvunnit kan inte återställas. Exporten omfattar de senaste 100 per typ och högst 500 undo-ID:n per snapshot. Arkivet är inte en garanti om komplett handelshistorik medan Hugin varit avstängt. Konflikt eller ändrad epoch exkluderar osäkra poster från summering för att undvika dubbelräkning.
+
+Säljkvittots netto, matchad bokförd vinst (vägd anskaffningskostnad, kan innehålla manuella poster) och observerade fakturaköp/checkout visas separat. Dagliga resultat avser avläsnings-/bokföringsdag, inte nödvändigtvis när auktionen såldes. Inga simulerade vinster. Sök i kontots väskor och senast lästa bank med totalsumma per item-ID. Delvis prissatt inventarievärde anges med antalet prissatta enheter från matchande färska utropspriser, inte realiserbart värde. Ny `/hg`/`/hugin` öppnar Overview; gamla `/fg`/`/forge` fungerar som förut. Versionsfält läser TOC-metadata.

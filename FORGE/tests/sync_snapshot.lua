@@ -6,8 +6,9 @@ F.safe=function(fn,...) if fn then return fn(...) end end
 F.marketJSON=function()return "{}" end
 F.db={}
 F.skill=function()return 0 end
-F.desk=function()return {log={{id=1,name="Example",kind="Sell",n=1,total=100,at=10,gain=-20,receipt=1}}} end
-F.tradeDB=function()return {receipts={{name="Example",at=10,gross=110,net=100,qty=1,gain=-20}}} end
+F.ensureLedger=function()return {epoch="1797930000-123456",serial=3,undone={3}} end
+F.desk=function()return {log={{uid=1,id=1,name="Example",kind="Sell",n=1,total=100,at=10,gain=-20,receipt=1}}} end
+F.tradeDB=function()return {receipts={{uid=2,name="Example",at=10,gross=110,net=100,qty=1,gain=-20}}} end
 function UnitName()return "Bengt Hoven" end
 function UnitGUID()return "Player-1" end
 function GetRealmName()return "Forever" end
@@ -37,6 +38,7 @@ assert(loadfile("Sync.lua"))("FORGE",F)
 F.sync("push")
 local text=table.concat(parts)
 assert(text:find('"bank":null',1,true) and text:find('"guid":"Player-1"',1,true))
+assert(text:find('"uid":1',1,true) and text:find('"uid":2',1,true) and text:find('"undone":[3]',1,true))
 assert(text:find('"gain":-20',1,true) and text:find('"node":10,"rank":2',1,true))
 parts={};event(nil,"BANKFRAME_OPENED");F.sync("push")
 assert(table.concat(parts):find('"bank":[{"id":3,"name":"Item 3","count":10',1,true))

@@ -100,7 +100,7 @@ aside button[data-page=settings] span{display:none}aside button[data-page=settin
 <article id="markets" hidden aria-label="Market overview">
 <input id="search" placeholder="Search items by name or ID" maxlength="100" autocomplete="off">
 <div class="filters"><label for="viewMode">View</label><select id="viewMode"><option value="supply">Most listed</option><option value="traded">Estimated regional sales</option><option value="deals">Discount leads</option></select><label for="budget">Max gold / unit</label><input id="budget" type="number" min="0.01" max="100000" step="0.01" value="10"></div>
-<section class="box"><details><summary>Recorded transactions</summary><div id="transactions"></div></details></section><section class="box" id="holdingsPanel" hidden><h2>Consider selling · in your bags</h2><p class="muted">Current lowest asking price is at least 20% above the recent daily median. Estimated proceeds after AH fee, before deposits. Check the listing yourself.</p><div id="holdingsIdeas"></div></section><div id="marketGrid" class="grid solo"><section class="box"><h2>Listings</h2><p class="muted" id="caption">Showing highest listed supply, not best sellers.</p><div class="scroll"><table><thead><tr><th>Item</th><th>Lowest/unit</th><th>Reference</th><th>Listed units</th><th>Regional/day*</th><th>Gap*</th></tr></thead><tbody id="offers"></tbody></table></div></section>
+<section class="box"><details id="transactionPanel"><summary>Recorded transactions · account archive</summary><select id="tradePeriod" aria-label="Recorded transaction period"><option value="all">All archived</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select><div id="transactions"></div></details></section><section class="box" id="holdingsPanel" hidden><h2>Consider selling · in your bags</h2><p class="muted">Current lowest asking price is at least 20% above the recent daily median. Estimated proceeds after AH fee, before deposits. Check the listing yourself.</p><div id="holdingsIdeas"></div></section><div id="marketGrid" class="grid solo"><section class="box"><h2>Listings</h2><p class="muted" id="caption">Showing highest listed supply, not best sellers.</p><div class="scroll"><table><thead><tr><th>Item</th><th>Lowest/unit</th><th>Reference</th><th>Listed units</th><th>Regional/day*</th><th>Gap*</th></tr></thead><tbody id="offers"></tbody></table></div></section>
 <section class="box" id="inspect" hidden><button style="float:right" id="dismiss" aria-label="Close inspection">×</button><div class="eye" id="owned"></div><h2 id="detail">Select an item</h2><button id="watchSelected">Save to watchlist</button><details id="priceRules"><summary>Price alerts</summary><p class="muted">Lowest asking price per unit. Values in gold.</p><label>Below <input id="below" type="number" min="0.0001" step="0.0001" placeholder="Optional"></label><label>Above <input id="above" type="number" min="0.0001" step="0.0001" placeholder="Optional"></label><button id="saveRule">Save alerts</button><small id="ruleStatus"></small></details><small id="chartnote">Daily candles of sampled lowest asking prices. Missing days are not filled.</small><svg class="chart" id="chart" viewBox="0 0 500 245" role="img" aria-label="Daily lowest asking price candles"></svg><div id="days" class="scroll"></div><div id="refs" class="scroll"></div><div id="hourlyHistory" class="scroll"></div><div id="marketContext" class="scroll"></div></section></div>
 <section class="box knowledge" hidden><h2>Knowledge index</h2><small id="kb">Optional community dataset. Import it from the included launcher.</small><div id="knowledge"></div></section>
 </article>
@@ -143,7 +143,7 @@ function go(id){
  if(show)el('install').append(el('notice'))
  else el('overview').before(el('notice'))
  el('notice').hidden=!show&&(!updateButton.textContent||updateButton.textContent==='Check for updates')&&!el('updates').textContent.includes('Restart')
- if(id==='guides')catalog();if(id==='database')showPins();if(id==='characterView')account();if(id==='settings'){listBackups();updateNotifications();}
+ if(id==='markets'&&el('transactionPanel').open)transactions(snapshot);if(id==='guides')catalog();if(id==='database')showPins();if(id==='characterView')account();if(id==='settings'){listBackups();updateNotifications();}
  window.scrollTo(0,0)
 }
 pages.forEach(b=>b.onclick=()=>go(b.dataset.page))
@@ -363,14 +363,20 @@ el('icons').onchange=async e=>{
  finally{b.disabled=false}
 }
 
-function transactions(x){
- const box=el('transactions');box.replaceChildren()
- const trades=x?.trades||[],receipts=x?.receipts||[],confirmed=trades.filter(r=>r.kind==='Sell'&&r.evidence==='receipt'&&Number.isInteger(r.gain))
- box.append(node('p',x?'Recent matched receipt profit: '+fmtSigned(confirmed.reduce((n,r)=>n+r.gain,0))+' · '+confirmed.length+' matched sales (latest 100 records)':'Waiting for character sync'))
- box.append(node('p','Recorded net receipts: '+fmt(receipts.reduce((n,r)=>n+(r.net||0),0))+' · '+receipts.length+' receipts; includes unmatched sales'))
- for(const r of trades)row(box,r.kind+' · '+r.name+' × '+r.count+' · '+fmt(r.total)+' · '+r.evidence+(Number.isInteger(r.gain)?' · recorded gain '+fmtSigned(r.gain):''),[])
- if(!trades.length)box.append(node('small','Read AH invoices in game, then sync. No matching transactions yet.'))
+let tradeRequest=0
+async function transactions(x){
+ if(!el('transactionPanel').open||el('markets').hidden)return
+ const req=++tradeRequest,box=el('transactions');box.replaceChildren(node('p','Loading recorded transactions…'))
+ try{const d=await api('trade-history?days='+enc(el('tradePeriod').value));if(req!==tradeRequest)return;box.replaceChildren()
+ if(d.excluded||d.conflicts)box.append(node('p','Some archived records are excluded because a saved-data epoch changed or conflicted. '+d.excluded+' excluded; '+d.conflicts+' conflicted character ledgers.'))
+ if(!d.records){box.append(node('p','No archived transactions in this period. After updating the addon, /reload and /hg sync push. Only records with stable IDs are archived.'));return}
+ const stats=node('div','');stats.className='stats';for(const [label,value] of [['Recorded sale receipts',fmt(d.receiptNet)],['Matched cost-basis gain',fmtSigned(d.matchedGain)],['Recorded invoice / checkout buys',fmt(d.buyCost)]]){const v=node('div','');v.append(node('small',label),node('div',value));v.lastChild.className='metric';stats.append(v)}box.append(stats)
+ box.append(node('p',d.characters+' characters · '+d.receiptCount+' receipts · '+d.matchedCount+' matched sales · '+d.manualCount+' manual entries'),node('small','Recorded net receipts are not profit; matched gain uses the addon’s recorded weighted cost basis, which may include manual entries and be incomplete. Never add the two. Archive starts at stable-ID sync; unsynced or rotated records may be missing.'))
+ const time=collapsible(box,'Recorded results by day');for(const day of d.days||[])row(time,new Date(day.day*1000).toISOString().slice(0,10)+' · Receipts '+fmt(day.receiptNet)+' ('+day.receiptCount+') · Matched gain '+fmtSigned(day.matchedGain)+' ('+day.matchedCount+')',[])
+ const history=collapsible(box,'Latest 100 recorded entries');for(const r of d.rows||[])row(history,r.character+' · '+(r.recordKind==='receipt'?'Sale receipt':r.kind)+' · '+r.name+' × '+(r.count??'unknown')+' · '+fmt(r.recordKind==='receipt'?r.net:r.total)+(r.evidence?' · '+r.evidence:'')+' · '+new Date(r.at*1000).toLocaleDateString(),[])
+ }catch{if(req===tradeRequest)box.textContent='Archive unavailable'}
 }
+el('transactionPanel').ontoggle=()=>{if(el('transactionPanel').open)transactions(snapshot)};el('tradePeriod').onchange=()=>transactions(snapshot)
 function fmtSigned(n){return (n<0?'−':'')+fmt(Math.abs(n))}
 const api=async(route,options={})=>{const r=await fetch(route,{...options,headers:{'X-Forge-Panel':'1',...(options.headers||{})}});if(!r.ok)throw Error('Request failed');return r.status===204?null:r.json()}
 const enc=encodeURIComponent
@@ -378,7 +384,7 @@ function button(label,fn){const b=node('button',label);b.onclick=fn;return b}
 function row(parent,label,actions){const r=node('div','');r.className='hubrow';r.append(node('span',label),...actions);parent.append(r)}
 async function savePin(kind,id,name,remove=false){await api('pin',{method:'POST',body:JSON.stringify({kind,id:String(id),name,remove})});await showPins()}
 function resultRow(parent,r){
- row(parent,r.kind+' · '+r.name,[button(r.name,async()=>{
+ row(parent,r.kind,[button(r.name,async()=>{
   el('globalResults').hidden=true
   if(r.kind==='guide'){go('guides');await displayGuide(r.id)}
   else if(r.kind==='market'){inspect({id:Number(r.id),name:r.name})}
@@ -389,7 +395,7 @@ async function globalSearch(){
  const q=el('quick').value.trim(),box=el('globalResults');if(!q){box.hidden=true;return}
  box.hidden=false;box.replaceChildren(node('h2','Search results'),button('Close',()=>box.hidden=true))
  try{const [rs,chars]=await Promise.all([api('search?q='+enc(q)),api('account')]);for(const r of rs)resultRow(box,r)
- for(const x of chars){if((x.name+' '+x.class).toLowerCase().includes(q.toLowerCase()))row(box,x.name,[button('Characters',()=>{go('characterView');box.hidden=true})]);for(const a of [...(x.bags||[]).map(a=>({...a,location:'Bags'})),...(x.bank||[]).map(a=>({...a,location:'Bank'}))]){if((a.name+' '+a.id).toLowerCase().includes(q.toLowerCase()))row(box,x.name+' · '+a.location+' · '+a.name+' × '+a.count,[button('Market',()=>{inspect(a);box.hidden=true})])}}
+ for(const x of chars){if((x.name+' '+x.class).toLowerCase().includes(q.toLowerCase()))row(box,x.name,[button('Characters',()=>{go('characterView');chooseCharacter(x);box.hidden=true})]);for(const a of [...(x.bags||[]).map(a=>({...a,location:'Bags'})),...(x.bank||[]).map(a=>({...a,location:'Bank'}))]){if((a.name+' '+a.id).toLowerCase().includes(q.toLowerCase()))row(box,x.name+' · '+a.location+' · '+a.name+' × '+a.count,[button('Market',()=>{inspect(a);box.hidden=true})])}}
  if(box.children.length===2)box.append(node('p','No local matches.'))}catch{box.append(node('p','Search unavailable'))}
 }
 let activeGuide='',guideRequest=0,guideGroup='class'
@@ -452,14 +458,19 @@ async function displayGuide(id){
  };build.onchange=levels.onchange=draw;draw()
  }catch{if(request===guideRequest)box.textContent='Guide unavailable'}
 }
+let accountRequest=0
+function chooseCharacter(x){selectedAccount=x;set('gearOwner',x?x.name+' · '+new Date(x.stamp*1000).toLocaleString():'Current character');inventory('gear');inventory('bags')}
 async function account(){
- const box=el('accountResults'),q=el('accountQuery').value.toLowerCase()
- try{const xs=await api('account');box.replaceChildren();box.append(button('Use active character',()=>{selectedAccount=null;set('gearOwner','Current character');inventory('gear');inventory('bags')}));set('accountSummary',xs.length+' characters · '+fmt(xs.reduce((n,x)=>n+x.money,0))+' recorded gold · bank data from last bank visit')
- for(const x of xs){const items=[...(x.bags||[]).map(a=>({...a,location:"Bags"})),...(x.bank||[]).map(a=>({...a,location:"Bank"}))].filter(a=>(a.name+' '+a.id).toLowerCase().includes(q));if(q&&!items.length)continue
- box.append(node('h2',x.name+' · Level '+x.level+' '+x.class),button('View character',()=>{selectedAccount=x;set('gearOwner',x.name+' · cached '+new Date(x.stamp*1000).toLocaleString());inventory('gear');inventory('bags')}),node('small',new Date(x.stamp*1000).toLocaleString()+' · '+fmt(x.money)+(x.bagAskValue!=null?' · Bag asking value '+fmt(x.bagAskValue)+' (priced items only)':'')))
- if(x.bankStamp)box.append(node('small','Bank read '+new Date(x.bankStamp*1000).toLocaleString()));else box.append(node('small','Bank not yet read'));for(const a of items)row(box,a.location+' · '+a.name+' × '+a.count,[button('Market',()=>inspect(a))])
- }if(box.children.length===1)box.append(node('p','No matching snapshots'))
- }catch{box.textContent='Account snapshots unavailable'}
+ const box=el('accountResults'),q=el('accountQuery').value.trim().toLowerCase(),request=++accountRequest
+ try{const xs=await api('account');if(request!==accountRequest)return;box.replaceChildren()
+ const gold=xs.reduce((n,x)=>n+x.money,0),values=xs.flatMap(x=>[x.bagAskValue,x.bankAskValue]).filter(v=>v!=null)
+ const priced=xs.reduce((n,x)=>n+(x.bagPricedUnits||0)+(x.bankPricedUnits||0),0),units=xs.reduce((n,x)=>n+(x.bagUnits||0)+(x.bankUnits||0),0)
+ set('accountSummary',xs.length+' characters · '+fmt(gold)+' recorded gold'+(values.length?' · '+fmt(values.reduce((n,x)=>n+x,0))+' asking value ('+priced+' / '+units+' recorded units priced)':' · no matching fresh valuation'))
+ if(!q){box.append(button('Use active character',()=>chooseCharacter(null)));for(const x of xs){const div=node('div','');div.className='hubrow';const info=node('div',x.name+' · Level '+x.level+' '+x.class);info.append(node('small',fmt(x.money)+' · '+new Date(x.stamp*1000).toLocaleString()),node('small','Bags: '+(x.bagUnits??'unknown')+' units · Bank: '+(x.bankStamp?new Date(x.bankStamp*1000).toLocaleDateString():'not read')));div.append(info,button('View character',()=>chooseCharacter(x)));box.append(div)}return}
+ let matching=0;const matches=new Map()
+ for(const x of xs)for(const a of [...(x.bags||[]).map(a=>({...a,location:'Bags'})),...(x.bank||[]).map(a=>({...a,location:'Bank'}))]){if(!(a.name+' '+a.id).toLowerCase().includes(q))continue;matching+=a.count;if(!matches.has(a.id))matches.set(a.id,{item:a,rows:[],count:0});const entry=matches.get(a.id);entry.count+=a.count;entry.rows.push([x,a])}
+ if(!matches.size)box.append(node('p','No matching recorded items'));else{box.append(node('p',matching+' matching units across recorded bags and bank'));for(const group of matches.values()){const panel=collapsible(box,group.item.name+' × '+group.count);panel.open=matches.size<5;for(const [x,a] of group.rows)row(panel,x.name+' · '+a.location+' × '+a.count+' · '+(a.location==='Bank'&&x.bankStamp?new Date(x.bankStamp*1000).toLocaleDateString():new Date(x.stamp*1000).toLocaleDateString()),[button('Market',()=>inspect(a))])}}
+ }catch{if(request===accountRequest)box.textContent='Account snapshots unavailable'}
 }
 el('accountQuery').oninput=account
 el('dbQuery').oninput=async()=>{const q=el('dbQuery').value.trim(),box=el('dbResults');box.replaceChildren();if(!q)return;try{for(const r of await api('search?q='+enc(q)))resultRow(box,r);if(!box.children.length)box.textContent='No matches'}catch{box.textContent='Search failed'}}

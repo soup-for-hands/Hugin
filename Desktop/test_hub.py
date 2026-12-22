@@ -148,3 +148,35 @@ class Hub(unittest.TestCase):
         note.write_text("pending")
         h.queue_windows_notice(self.path,self.path.parent,False,now)
         self.assertFalse(note.exists())
+
+    def test_persistent_archive_id_undo_and_rotation(self):
+        import time
+        now=int(time.time());epoch="1797930000-123456"
+        t={"uid":1,"id":1,"kind":"Sell","name":"Ore","count":1,"total":100,"at":now,"gain":-20,"evidence":"receipt","receipt":1}
+        r={"uid":2,"name":"Ore","at":now,"gross":110,"net":100,"count":1,"gain":-20,"booked":1}
+        x={"name":"Bengt Hoven","guid":"A","stamp":now,"money":100,"level":27,"ledger":{"epoch":epoch,"serial":3,"undone":[]},"trades":[t],"receipts":[r,dict(r,uid=3)]}
+        self.assertTrue(h.archive_packet(self.path,x));self.assertTrue(h.archive_packet(self.path,x))
+        d=h.trade_history(self.path)
+        self.assertEqual((d["receiptCount"],d["receiptNet"],d["matchedGain"],d["matchedCount"]),(2,200,-20,1))
+        self.assertTrue(h.archive_packet(self.path,dict(x,stamp=now+1,trades=[],receipts=[])))
+        self.assertEqual(h.trade_history(self.path)["records"],3)
+        self.assertTrue(h.archive_packet(self.path,dict(x,stamp=now+2,trades=[],ledger=dict(x["ledger"],serial=4,undone=[1]))))
+        self.assertEqual(h.trade_history(self.path)["matchedCount"],0)
+        self.assertEqual(h.trade_history(self.path)["receiptNet"],200)
+        self.assertFalse(h.archive_packet(self.path,x))
+        self.assertTrue(h.archive_packet(self.path,dict(x,guid="B",name="Alt")))
+        self.assertEqual(h.trade_history(self.path)["receiptCount"],4)
+        # En resetad epoch får inte räknas ihop med den äldre för samma karaktär.
+        self.assertTrue(h.archive_packet(self.path,dict(x,stamp=now+3,ledger=dict(x["ledger"],epoch="1797930001-654321"))))
+        d=h.trade_history(self.path);self.assertEqual(d["receiptCount"],4);self.assertEqual(d["excluded"],2)
+        changed=dict(x,stamp=now+4,trades=[dict(t,total=101)],ledger=dict(x["ledger"],epoch="1797930001-654321"))
+        self.assertFalse(h.archive_packet(self.path,changed));self.assertEqual(h.trade_history(self.path)["conflicts"],1)
+
+    def test_inventory_valuation_is_partial(self):
+        import time
+        now=int(time.time());cache=self.path.with_name("character.json");market="umbral:eu:113"
+        x={"name":"Bengt","guid":"B","stamp":now,"money":100,"level":27,"market":{"status":"Match","side":"Horde","region":"EU","rules":"PvP"},"bags":[{"id":1,"name":"Ore","count":3},{"id":2,"name":"Unknown","count":5}],"bank":[{"id":1,"name":"Ore","count":6}]}
+        h.remember(cache,[x]);f.store(self.path,market,now,{1:("Ore",100,100,10,3,5)},now)
+        a=h.account(cache.parent,self.path,market)[0]
+        self.assertEqual((a["bagAskValue"],a["bagPricedUnits"],a["bagUnits"],a["bankAskValue"]),(300,3,8,600))
+        self.assertIsNone(h.account(cache.parent,self.path,"other")[0]["bankAskValue"])

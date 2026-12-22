@@ -17,6 +17,27 @@ function F.tradeDB()
  d.trade15=d.trade15 or {queue={},targets={},budget=100,minROI=0}
  return d.trade15
 end
+-- Stabil identitet för lokal Desktop-historik. Äldre rader får ID vid första synk.
+local migrated
+function F.ensureLedger()
+ local d=F.tradeDB()
+ d.archive=d.archive or {epoch=tostring(F.safe(GetServerTime) or time()).."-"..math.random(100000,999999),serial=0,undone={}}
+ local a=d.archive
+ if migrated~=a then
+  local function assign(r)
+   if not r.uid then a.serial=a.serial+1;r.uid=a.serial end
+  end
+  local log=d.desk and d.desk.log or {}
+  for _,rows in ipairs({log,d.receipts or {}}) do for _,r in ipairs(rows) do if type(r.uid)=="number" then a.serial=math.max(a.serial,r.uid) end end end
+  for i=#log,1,-1 do assign(log[i]) end
+  for _,r in ipairs(d.receipts or {}) do assign(r) end
+  migrated=a
+ end
+ return a
+end
+function F.ledgerID()
+ local a=F.ensureLedger();a.serial=a.serial+1;return a.serial
+end
 function F.queueCraft(r,n)
  if n>0 and F.learned(r)~=true then return end
  local q=F.tradeDB().queue
