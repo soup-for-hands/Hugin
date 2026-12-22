@@ -1,26 +1,66 @@
 #define UNICODE
 #include <windows.h>
+#include <shellapi.h>
 #include <wchar.h>
 
-// Kör enbart den medföljande tolken med isolerade sökvägar.
-int wmain(void) {
-    wchar_t root[32768], python[32768];
-    DWORD n = GetModuleFileNameW(NULL, root, 32768);
-    if (!n || n >= 32740 || !wcsrchr(root, L'\\')) return 1;
-    *wcsrchr(root, L'\\') = 0;
-    wcscpy(python, root);
-    wcscat(python, L"\\runtime\\python.exe");
-    wchar_t args[] = L"python.exe -I -B -X utf8 start.py";
-    STARTUPINFOW si = {0};
-    si.cb = sizeof(si);
-    PROCESS_INFORMATION pi = {0};
-    DWORD code = 1;
-    if (CreateProcessW(python, args, NULL, NULL, FALSE, 0, NULL, root, &si, &pi)) {
-        WaitForSingleObject(pi.hProcess, INFINITE);
-        GetExitCodeProcess(pi.hProcess, &code);
-        CloseHandle(pi.hThread);
-        CloseHandle(pi.hProcess);
+static PROCESS_INFORMATION child;
+static NOTIFYICONDATAW tray;
+static UINT recreate;
+static wchar_t root[32768];
+static void signal_file(const wchar_t *path) {
+    HANDLE h=CreateFileW(path,GENERIC_WRITE,FILE_SHARE_READ,NULL,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,NULL);
+    if(h!=INVALID_HANDLE_VALUE) CloseHandle(h);
+}
+static LRESULT CALLBACK handle(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
+    if(msg==recreate && recreate){Shell_NotifyIconW(NIM_ADD,&tray);return 0;}
+    if(msg==WM_APP+1){
+        if(lp==WM_LBUTTONUP) signal_file(L"local\\activate");
+        if(lp==WM_RBUTTONUP){
+            POINT p; GetCursorPos(&p);
+            HMENU menu=CreatePopupMenu();
+            AppendMenuW(menu,MF_STRING,1,L"Open Hugin");
+            AppendMenuW(menu,MF_STRING,2,L"Sign in to GitHub");
+            AppendMenuW(menu,MF_SEPARATOR,0,NULL);
+            AppendMenuW(menu,MF_STRING,3,L"Exit Hugin");
+            SetForegroundWindow(w);
+            int i=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_RIGHTBUTTON,p.x,p.y,0,w,NULL);
+            DestroyMenu(menu);
+            if(i==1) signal_file(L"local\\activate");
+            if(i==2) ShellExecuteW(w,L"open",L"runtime\\gh.exe",L"auth login --hostname github.com --web --git-protocol https",root,SW_SHOW);
+            if(i==3) signal_file(L"local\\quit");
+        }
+        return 0;
     }
-    if (code) MessageBoxW(NULL, L"Extract the complete ZIP first. Check local\\error.log for details.", L"Hugin", MB_ICONERROR);
+    if(msg==WM_TIMER && WaitForSingleObject(child.hProcess,0)==WAIT_OBJECT_0) PostQuitMessage(0);
+    if(msg==WM_CLOSE){signal_file(L"local\\quit");return 0;}
+    return DefWindowProcW(w,msg,wp,lp);
+}
+int WINAPI wWinMain(HINSTANCE instance,HINSTANCE prev,LPWSTR cmd,int show){
+    DWORD n=GetModuleFileNameW(NULL,root,32768);
+    if(!n||n>=32700||!wcsrchr(root,L'\\'))return 1;
+    *wcsrchr(root,L'\\')=0;
+    if(!SetCurrentDirectoryW(root))return 1;
+    CreateDirectoryW(L"local",NULL);
+    wchar_t python[32768]; wcscpy(python,root);wcscat(python,L"\\runtime\\python.exe");
+    wchar_t args[]=L"python.exe -I -B -X utf8 runtime\\start.py";
+    STARTUPINFOW si={0};si.cb=sizeof(si);
+    if(!CreateProcessW(python,args,NULL,NULL,FALSE,CREATE_NO_WINDOW,NULL,root,&si,&child)){
+        MessageBoxW(NULL,L"Cannot start runtime\\python.exe. Check the installation and file permissions.",L"Hugin",MB_ICONERROR);return 1;
+    }
+    WNDCLASSW cls={0};cls.lpfnWndProc=handle;cls.hInstance=instance;cls.lpszClassName=L"HuginTray";
+    RegisterClassW(&cls);
+    HWND w=CreateWindowW(cls.lpszClassName,L"Hugin",0,0,0,0,0,NULL,NULL,instance,NULL);
+    recreate=RegisterWindowMessageW(L"TaskbarCreated");
+    tray.cbSize=sizeof(tray);tray.hWnd=w;tray.uID=1;tray.uFlags=NIF_ICON|NIF_TIP|NIF_MESSAGE;
+    tray.uCallbackMessage=WM_APP+1;tray.hIcon=LoadIconW(instance,MAKEINTRESOURCEW(1));
+    wcscpy(tray.szTip,L"Hugin · Right-click for options");
+    if(w && SetTimer(w,1,400,NULL)){
+        Shell_NotifyIconW(NIM_ADD,&tray);
+        MSG m;while(GetMessageW(&m,NULL,0,0)>0)DispatchMessageW(&m);
+        Shell_NotifyIconW(NIM_DELETE,&tray);
+    }else WaitForSingleObject(child.hProcess,INFINITE);
+    DWORD code=1;GetExitCodeProcess(child.hProcess,&code);
+    CloseHandle(child.hProcess);CloseHandle(child.hThread);
+    if(code)MessageBoxW(NULL,L"Hugin could not start. Check local\\error.log and folder permissions.",L"Hugin",MB_ICONERROR);
     return (int)code;
 }

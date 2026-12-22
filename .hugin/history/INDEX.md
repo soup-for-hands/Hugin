@@ -1,4 +1,5 @@
 # Utvecklingshistorik
+- [0017 – 2026-12-22 – Desktop 0.26.0](0017-2026-12-22/HANDOVER.md)
 - [0016 – 2026-12-22 – Hugins menyikon och färger](0016-2026-12-22/HANDOVER.md)
 - [0015 – 2026-12-22 – Menyer, Settings och korpen](0015-2026-12-22/HANDOVER.md)
 - [0014 – 2026-12-22 – Uppdatering med öppet spel](0014-2026-12-22/HANDOVER.md)

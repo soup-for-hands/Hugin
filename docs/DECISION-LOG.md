@@ -39,3 +39,7 @@ Behåll sex huvudmål och låt sällan använda verktyg ligga bakom Tools eller 
 ## [0016](../.hugin/history/0016-2026-12-22/HANDOVER.md) – UI-007
 
 Använd ett mindre enfärgat menytecken, bevara originalet för minikarta och About.
+
+## [0017](../.hugin/history/0017-2026-12-22/HANDOVER.md) – Desktop 0.26.0
+
+Karaktären först, ursprunglig färgpalett och AI sist. Använd Edge i appläge med separat lokal profil.

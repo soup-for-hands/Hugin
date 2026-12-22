@@ -1,0 +1,48 @@
+"""Kör den riktiga sidan i Chrome med en lokal testsynk."""
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+chrome=shutil.which("google-chrome")
+if not chrome:
+    raise SystemExit("Google Chrome required for window tests")
+fixture="""<script>
+window.fetch=async route=>({ok:true,json:async()=>route==='state'?{
+ desktop:'0.26.0', action:'Check for updates',character:{name:'Bengt Hoven',class:'Warrior',
+ level:27,zone:'Orgrimmar',money:85452,stamp:Date.now()/1000,xp:3100,maxXP:22000,
+ skills:[{name:'Mining',rank:119,cap:150}],bags:[{name:'Copper Ore',id:2770,count:7}],gear:[]}
+}:{market:'umbral:eu:113',count:1,stamp:Date.now()/1000,status:'Test',knowledge:[],candles:[],
+ rows:[{label:'Copper Ore',id:2770,qty:500,low:200,reference:300}]}})
+</script>"""
+checks="""<script>
+setTimeout(async()=>{
+ function check(ok,step){if(!ok){document.title='Failed '+step;throw Error(step)}}
+ check(document.querySelector('#hero').textContent.includes('Bengt Hoven'),'sync')
+ for(const name of ['prof','settings','characterView']){
+  document.querySelector('[data-page='+name+']').click()
+  check(!document.getElementById(name).hidden,name)
+  check(document.documentElement.scrollWidth<=innerWidth,name+' width')
+ }
+ document.querySelector('#bags button').click()
+ await new Promise(resolve=>setTimeout(resolve,30))
+ check(!document.getElementById('markets').hidden,'market')
+ check(document.getElementById('owned').textContent==='7 in bags','count')
+ check(document.getElementById('offers').textContent.includes('Copper Ore'),'listing')
+ document.getElementById('dismiss').click()
+ await new Promise(resolve=>setTimeout(resolve,30))
+ check(document.getElementById('inspect').hidden,'dismiss')
+ document.title='Hugin UI passed'
+},100)
+</script>"""
+with tempfile.TemporaryDirectory() as d:
+    page=Path(d)/'panel.html'
+    html=Path(__file__).with_name('index.html').read_text('utf-8')
+    page.write_text(html.replace('</head>',fixture+'</head>').replace('</body>',checks+'</body>'),encoding='utf-8')
+    for width in (800,1366):
+        result=subprocess.run([chrome,'--headless','--disable-gpu','--disable-dev-shm-usage',
+                '--user-data-dir='+d+'/profile','--window-size='+str(width)+',800',
+                '--virtual-time-budget=900','--dump-dom',page.as_uri()],capture_output=True,timeout=35)
+        if b'<title>Hugin UI passed</title>' not in result.stdout:
+            raise RuntimeError((result.stdout[:350],result.stderr[-500:]))
+        print('PASS Hugin Desktop',width)

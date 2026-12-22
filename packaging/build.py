@@ -27,10 +27,13 @@ def download(name, url, expected):
     return ZipFile(target)
 
 
+if os.environ.get("GITHUB_ACTIONS"):
+    subprocess.run([sys.executable,"Desktop/test_window.py"],check=True)
+
 zig = os.environ.get("ZIG", "zig")
 subprocess.run([zig, "rc", "/fo", "../dist/hugin.res", "hugin.rc"], cwd="packaging", check=True)
-subprocess.run([zig,"cc","-target","x86_64-windows-gnu","-municode",
-                "-Os","-s","packaging/hugin.c","dist/hugin.res","-o",str(dist / "Hugin.exe"),"-luser32"],check=True)
+subprocess.run([zig,"cc","-target","x86_64-windows-gnu","-municode","-mwindows",
+                "-Os","-s","packaging/hugin.c","dist/hugin.res","-o",str(dist / "Hugin.exe"),"-luser32","-lshell32"],check=True)
 toc = Path("FORGE/FORGE.toc").read_text()
 assert f"## Version: {VERSION}" in toc.splitlines()
 with ZipFile(update,"w",ZIP_DEFLATED) as z:
@@ -49,7 +52,8 @@ with ZipFile(update,"w",ZIP_DEFLATED) as z:
 
 with ZipFile(full,"w",ZIP_DEFLATED) as z:
     z.write(dist/"Hugin.exe","Hugin.exe")
-    for name in ("start.py","GitHub-Login.bat","START.txt"):
+    z.write("packaging/start.py","runtime/start.py")
+    for name in ("START.txt",):
         z.write("packaging/"+name,name)
     for name in MODULES:
         z.write("Desktop/"+name,"app/"+VERSION+"/"+name)

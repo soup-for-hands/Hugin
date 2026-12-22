@@ -100,3 +100,7 @@ UI-001/003 kräver kontroll av bannerkanter, typsnitt och hover i Forever. UI-00
 ## [0016](../.hugin/history/0016-2026-12-22/HANDOVER.md) – UI-007
 
 Slutlig detaljnivå för menykorpen är öppen. Kontrollera läsbarheten vid låg skala.
+
+## [0017](../.hugin/history/0017-2026-12-22/HANDOVER.md) – Desktop 0.26.0
+
+WinError 5 hanteras per version. Faktiska filrättigheter och Windows-skalet behöver speltest. Uppdateraren ersätter ännu inte Hugin.exe.

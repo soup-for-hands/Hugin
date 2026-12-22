@@ -36,7 +36,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 STRICT = urllib.request.build_opener(NoRedirect())
 def http_json(url, *, headers=None, data=None, limit=MAX_RESPONSE):
     req = urllib.request.Request(url, data=data, headers={
-        "User-Agent": "FORGE-Desktop/0.25.5 (private WoW market research)",
+        "User-Agent": "FORGE-Desktop/0.26.0 (private WoW market research)",
         "Accept": "application/json", **(headers or {})})
     with STRICT.open(req, timeout=60) as res:
         body = res.read(limit + 1)
@@ -442,7 +442,7 @@ def refresh_knowledge(path):
         previous=db.execute("SELECT v FROM meta WHERE k='community_digest'").fetchone()
         if previous and previous[0]==expected:return db.execute("SELECT count(*) FROM knowledge").fetchone()[0]
     # Public download; no secrets or character data. GitHub redirects to release CDN.
-    req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.25.5"})
+    req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.26.0"})
     tmp=path.parent/("community-"+secrets.token_hex(8)+".gz")
     try:
         with urllib.request.urlopen(req,timeout=90) as r,tmp.open("xb") as f:
@@ -558,7 +558,35 @@ class Collector:
                 except Exception as e:self.context_status="Supplementary data cached ("+type(e).__name__+")"
             time.sleep(delay)
 
+_icon_slots=threading.BoundedSemaphore(3)
+
+def classic_icon(folder, item):
+    import re
+    if not re.fullmatch(r"[1-9][0-9]{0,7}",item):
+        raise ValueError()
+    target=folder/(item+".jpg")
+    with _icon_slots:
+        if target.is_file():
+            return target.read_bytes()
+        if not (folder.parent/"icons.enabled").exists():
+            raise ValueError()
+        with urllib.request.urlopen("https://nether.wowhead.com/classic/tooltip/item/"+item,timeout=5) as r:
+            name=json.loads(r.read(131072))["icon"]
+        if not isinstance(name,str) or not re.fullmatch("[a-zA-Z0-9_-]{1,100}",name):
+            raise ValueError()
+        with urllib.request.urlopen("https://wow.zamimg.com/images/wow/icons/medium/"+name.lower()+".jpg",timeout=5) as r:
+            data=r.read(65537)
+        if len(data)>65536 or not data.startswith(bytes.fromhex("ffd8ff")):
+            raise ValueError()
+        folder.mkdir(exist_ok=True)
+        target.write_bytes(data)
+        return data
+
+
 def serve(path,collector,open_browser=True,state=None):
+    folder=Path(path).parent
+    flag=folder/"icons.enabled"
+    if state is not None:state["icons"]=flag.exists()
     token=secrets.token_urlsafe(24)
     prefix="/"+token+"/"
     html=(HERE/"index.html").read_bytes()
@@ -566,11 +594,20 @@ def serve(path,collector,open_browser=True,state=None):
         def log_message(self,*a):pass
         def do_POST(self):
             host=f"127.0.0.1:{self.server.server_port}"
-            if (self.path!=prefix+"update" or self.headers.get("Host")!=host
+            if (self.path not in (prefix+"update",prefix+"icons") or self.headers.get("Host")!=host
                     or self.headers.get("Origin")!="http://"+host
                     or self.headers.get("X-Forge-Panel")!="1" or not hasattr(state,"request_update")):
                 self.send_error(403)
                 return
+            if self.path==prefix+"icons":
+                enable=self.headers.get("X-Hugin-Action")=="on"
+                try:
+                    if enable:flag.touch()
+                    else:flag.unlink(missing_ok=True)
+                except OSError:
+                    self.send_error(500);return
+                state["icons"]=enable
+                self.send_response(204);self.end_headers();return
             ok=state.request_update(self.headers.get("X-Hugin-Action"))
             self.send_response(202 if ok else 409)
             self.end_headers()
@@ -580,6 +617,11 @@ def serve(path,collector,open_browser=True,state=None):
                 self.send_error(404);return
             u=urllib.parse.urlsplit(self.path)
             if u.path==prefix: body=html;ctype="text/html; charset=utf-8"
+            elif u.path.startswith(prefix+"icon/") and state and state.get("icons"):
+                try:
+                    body=classic_icon(folder/"icons",u.path[len(prefix+"icon/"):]);ctype="image/jpeg"
+                except (OSError,ValueError,TypeError,KeyError):
+                    self.send_error(404);return
             elif u.path==prefix+"state" and self.headers.get("X-Forge-Panel")=="1":
                 body=json.dumps(state or {"log":"Launch Hugin.exe to enable sync"}).encode()
                 ctype="application/json"
@@ -598,15 +640,16 @@ def serve(path,collector,open_browser=True,state=None):
             else:self.send_error(404);return
             self.send_response(200);self.send_header("Content-Type",ctype)
             self.send_header("Content-Length",str(len(body)));self.send_header("Cache-Control","no-store")
-            self.send_header("Content-Security-Policy","default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+            self.send_header("Content-Security-Policy","default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
             self.send_header("Referrer-Policy","no-referrer");self.send_header("X-Content-Type-Options","nosniff")
             self.end_headers();self.wfile.write(body)
     server=ThreadingHTTPServer(("127.0.0.1",0),Handler)
     url=f"http://127.0.0.1:{server.server_port}"+prefix
-    print("FORGE Desktop ·",url,flush=True)
+    if not hasattr(state,"window"):print("FORGE Desktop ·",url,flush=True)
     print("Keep this window running. Ctrl+C stops collection.",flush=True)
     if collector.fetch:threading.Thread(target=collector.run,daemon=True).start()
-    if open_browser:webbrowser.open(url)
+    if open_browser and hasattr(state,"window"):state.window(server,url)
+    elif open_browser:webbrowser.open(url)
     try:server.serve_forever()
     except KeyboardInterrupt:pass
     finally:server.server_close()

@@ -22,3 +22,7 @@ Prioritera kontroll mot bilderna i 0015 och fortsätt med yrkesguidens materialb
 ## [0016](../.hugin/history/0016-2026-12-22/HANDOVER.md) – UI-007
 
 Jämför korpskisser i menystorlek med Max. Bevara prioriteringarna från 0015.
+
+## [0017](../.hugin/history/0017-2026-12-22/HANDOVER.md) – Desktop 0.26.0
+
+Windows-test, startprogramsuppdatering, yrkesplanering, marknadssignaler och overlay före AI.

@@ -14,9 +14,52 @@ import bridge
 import forge_desktop
 import update_addons as updater
 
-VERSION = "0.25.5"
+VERSION = "0.26.0"
 REPO = "repos/soup-for-hands/Hugin"
 MODULES = ("companion.py", "bridge.py", "forge_desktop.py", "update_addons.py", "index.html")
+
+
+def pick_folder():
+    import ctypes as c
+    from ctypes import wintypes as w
+    class Browse(c.Structure):
+        _fields_ = [("owner",w.HWND),("root",c.c_void_p),("display",w.LPWSTR),
+                    ("title",w.LPCWSTR),("flags",w.UINT),("callback",c.c_void_p),
+                    ("param",w.LPARAM),("image",c.c_int)]
+    shell,ole=c.windll.shell32,c.windll.ole32
+    shell.SHBrowseForFolderW.restype=c.c_void_p
+    initialized=ole.OleInitialize(None)>=0
+    try:
+        display=c.create_unicode_buffer(260)
+        info=Browse(None,None,c.cast(display,w.LPWSTR),"Select your WoW _forever_ folder (contains Interface and Logs)",0x51)
+        ptr=shell.SHBrowseForFolderW(c.byref(info))
+        if not ptr:
+            raise SystemExit(0)
+        try:
+            path=c.create_unicode_buffer(260)
+            if shell.SHGetPathFromIDListW(c.c_void_p(ptr),path):
+                return path.value
+            raise ValueError("Invalid game path")
+        finally:
+            ole.CoTaskMemFree(c.c_void_p(ptr))
+    finally:
+        if initialized:
+            ole.OleUninitialize()
+
+
+def show_window(local,url):
+    for base in ("ProgramFiles(x86)","ProgramFiles","LOCALAPPDATA"):
+        if not os.getenv(base):
+            continue
+        exe=Path(os.environ[base])/"Microsoft/Edge/Application/msedge.exe"
+        if exe.is_file():
+            try:
+                subprocess.Popen([str(exe),"--user-data-dir="+str(local/"window"),
+                                  "--no-first-run","--no-default-browser-check","--app="+url])
+                return
+            except OSError:
+                continue
+    forge_desktop.webbrowser.open(url)
 
 
 def choose_game(local):
@@ -24,13 +67,16 @@ def choose_game(local):
     path = config.read_text("utf-8").strip() if config.exists() else ""
     while True:
         if not path:
-            path = input("Paste your WoW _forever_ folder path, then press Enter: ").strip().strip('"')
+            path = pick_folder() if os.getenv("HUGIN_TRAY") else input("Paste your WoW _forever_ folder path, then press Enter: ").strip().strip('"')
         try:
             game = Path(path).resolve()
             addons = updater.verify_addons(game / "Interface" / "AddOns")
             config.write_text(str(addons.parent.parent), encoding="utf-8")
             return addons
         except (ValueError, OSError):
+            if os.getenv("HUGIN_TRAY"):
+                import ctypes
+                ctypes.windll.user32.MessageBoxW(None,"Choose a readable _forever_ folder containing Interface/AddOns.", "Hugin",48)
             print("Select _forever_ containing Interface/AddOns.")
             path = ""
 
@@ -64,7 +110,7 @@ def github(root, current):
     def api(endpoint, accept, output):
         subprocess.run([str(gh), "api", "--hostname", "github.com", "-H", "Accept: "+accept,
                         REPO+endpoint], stdout=output, stderr=subprocess.DEVNULL,
-                       stdin=subprocess.DEVNULL, check=True, timeout=100,
+                       stdin=subprocess.DEVNULL, check=True, timeout=100, creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0),
                        env={**os.environ, "GH_PROMPT_DISABLED":"1", "GH_NO_UPDATE_NOTIFIER":"1"})
 
     with tempfile.TemporaryFile() as f:
@@ -89,6 +135,8 @@ def github(root, current):
 class Panel(dict):
     def __init__(self):
         super().__init__(log="Waiting for game", update="Checking installation", action="")
+        self.install_lock = threading.Lock()
+        self.closing = False
         self.wake = threading.Event()
         self.lock = threading.Lock()
 
@@ -125,7 +173,9 @@ def updates(root, addons, state):
             if installed is None or installed < desired:
                 if manual or updater.game_closed():
                     state["update"] = "Installing " + tag + "…"
-                    apply(source, addons, desired)
+                    with state.install_lock:
+                        if state.closing: return
+                        apply(source, addons, desired)
                     installed = desired
                     notice = " · If playing, type /reload"
                 else:
@@ -143,7 +193,7 @@ def updates(root, addons, state):
                         notice = ""
                         continue
                 except subprocess.CalledProcessError:
-                    status = "GitHub unavailable · check GitHub-Login.bat or network"
+                    status = "GitHub unavailable · sign in via the tray icon or check network"
                     action = "Retry"
                 except Exception as exc:
                     status = "GitHub check failed · " + type(exc).__name__
@@ -168,7 +218,27 @@ def run(root):
     local = root / "local"
     addons = choose_game(local)
     state = Panel()
+    state["desktop"]=VERSION
+    if os.getenv("HUGIN_TRAY"):
+        def window(server,url):
+            def monitor():
+                while True:
+                    time.sleep(.4)
+                    try:
+                        if (local/"quit").exists():
+                            with state.install_lock:
+                                state.closing=True
+                            server.shutdown()
+                            return
+                        if (local/"activate").exists():
+                            (local/"activate").unlink()
+                            show_window(local,url)
+                    except OSError:
+                        continue
+            threading.Thread(target=monitor,daemon=True).start()
+            show_window(local,url)
+        state.window=window
     log = addons.parent.parent / "Logs" / "General.log"
-    threading.Thread(target=bridge.watch, args=(log, state), daemon=True).start()
+    threading.Thread(target=bridge.watch, args=(log, state, local/"character.json"), daemon=True).start()
     threading.Thread(target=updates, args=(root, addons, state), daemon=True).start()
     forge_desktop.main(state, ["--provider", "umbral", "--database", str(local / "market.sqlite3")])

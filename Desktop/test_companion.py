@@ -107,3 +107,35 @@ class UpdateTests(unittest.TestCase):
         self.assertFalse(state.request_update("Install"))
         self.assertTrue(state.request_update("Update"))
         self.assertFalse(state.request_update("Update"))
+
+class DesktopWindowTests(unittest.TestCase):
+    def test_incomplete_release(self):
+        import runpy
+        latest=runpy.run_path(str(Path(__file__).resolve().parents[1]/"packaging/start.py"))["latest"]
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            for name in ("0.9.9","0.10.0","0.11.0"):
+                (root/name).mkdir()
+                for module in (*c.MODULES,"addon.zip"):
+                    (root/name/module).write_bytes(b"test")
+            (root/"0.11.0/index.html").unlink()
+            self.assertEqual(latest(root).name,"0.10.0")
+
+    def test_offline_snapshot(self):
+        import json
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            cache=root/"character.json"
+            cache.write_text(json.dumps({"name":"Bengt","stamp":42}))
+            state={}
+            with patch("bridge.time.sleep",side_effect=KeyboardInterrupt),self.assertRaises(KeyboardInterrupt):
+                c.bridge.watch(root/"missing",state,cache)
+            self.assertEqual(state["character"]["name"],"Bengt")
+
+    def test_icon_cache(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            with self.assertRaises(ValueError):
+                c.forge_desktop.classic_icon(root,"../1")
+            (root/"42.jpg").write_bytes(b"cache")
+            self.assertEqual(c.forge_desktop.classic_icon(root,"42"),b"cache")

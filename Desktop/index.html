@@ -2,25 +2,79 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hugin · Companion</title>
 <style>
 *{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#12110f;color:#dfd8c6;font:14px/1.5 system-ui,sans-serif}main{max-width:1300px;padding:24px;margin:auto}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #514733;padding-bottom:18px;gap:14px;flex-wrap:wrap}strong{font:400 24px system-ui,sans-serif;letter-spacing:5px;color:#b99b62}h1{font-size:25px;margin:12px 0 0;font-weight:600}h2{font-size:16px;margin:0 0 10px;font-weight:600}small,.muted{color:#b3ab98}a{color:#d0b37b}button,input,select{font:inherit;border:1px solid #665939;background:#231f19;color:#dfd8c6;border-radius:4px;padding:8px 12px}button{cursor:pointer}button:hover,button:focus-visible{border-color:#d0b37b}input{width:100%;margin:16px 0;max-width:700px}.filters{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.filters input{width:100px;margin:0}.filters label{color:#b3ab98}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}.box,.stats>div{border:1px solid #514733;background:#191712;border-radius:6px;padding:18px}.metric{font-size:21px;font-weight:600;font-variant-numeric:tabular-nums}.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}.box{min-width:0}.scroll{overflow:auto;max-height:520px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid #413827;padding:9px 5px;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{position:sticky;top:0;background:#191712;color:#c5bda9;font-weight:500}td button{padding:3px 6px;background:none;border-color:transparent;text-align:left}.selected{background:#403521}.good{color:#9ed2ab}.warn{color:#d0b37b}.chart{width:100%;height:auto;min-height:180px;display:block;margin:10px 0}.knowledge{margin-top:16px}.krow{display:flex;gap:10px;justify-content:space-between;padding:8px 0;border-bottom:1px solid #514733;align-items:center}details{margin-top:5px;width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:#d1c9b6}footer{margin-top:18px;color:#b3ab98;font-size:12px}@media(max-width:850px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr}}
-.syncbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0;color:#b99b62}.syncbar h2{margin:auto 0}summary{cursor:pointer}#player button{margin:3px}button:disabled{opacity:.5;cursor:default}#player .scroll{max-height:180px}#skills{margin-top:5px}#player [hidden]{display:none}</style></head>
-<body><main><header><strong><img alt="" width="34" height="34" style="vertical-align:middle;margin-right:12px" src="data:image/png;base64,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">HUGIN</strong><span>CHARACTER / MARKETS</span><small id="status">Connecting…</small></header>
-<div class="syncbar"><span id="sync">Checking game log…</span><div><span id="updates"></span> <button type="button" id="updateAddon" hidden></button></div></div>
-<section class="box" id="player">
-<div class="syncbar"><h2 id="hero">Character sync</h2><button id="copy" hidden>Copy snapshot</button></div>
-<div id="zone" class="muted">Outside combat, type /fg sync auto in WoW. Use /fg sync push for a fresh snapshot.</div>
-<div id="character" hidden>
-<div class="stats"><div><small>Wallet</small><div class="metric" id="gold"></div></div><div><small>Experience</small><div class="metric" id="xp"></div></div><div><small>Professions</small><div id="skills"></div></div></div>
-<div class="grid"><details open><summary>Inventory · click an item to look up its price</summary><input id="filterBag" placeholder="Filter by item or ID"><div class="scroll" id="bags"></div></details><details><summary>Equipment</summary><div id="gear" class="scroll"></div></details></div>
-<p class="muted" id="scope"></p><button id="funds">Use available gold for deals</button>
-</div></section>
-<h1>Market overview</h1><p class="muted">Local archive · asking prices, not executed sales. Refreshes while the collector is running.</p>
-<div class="stats"><div><small>Market / provider</small><div class="metric" id="market">—</div></div><div><small>Latest accepted snapshot</small><div class="metric" id="stamp">—</div></div><div><small>Unambiguous priced items</small><div class="metric" id="count">—</div></div></div>
-<input id="search" placeholder="Search any item, NPC, quest or recipe by name or ID" maxlength="100" autocomplete="off">
+.syncbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0;color:#b99b62}.syncbar h2{margin:auto 0}summary{cursor:pointer}#player button{margin:3px}button:disabled{opacity:.5;cursor:default}#player .scroll{max-height:180px}#skills{margin-top:5px}#player [hidden]{display:none}
+:root{--accent:#b99b62;--edge:#393227;--dim:#b3ab98}
+[hidden]{display:none!important}
+body{background:radial-gradient(ellipse at 75% 0,#211e17,transparent 52%),#12110f;min-height:100vh;font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+aside{background:#13120ff5;position:fixed;inset:0 auto 0 0;width:222px;display:flex;flex-direction:column;border-right:1px solid var(--edge);padding:30px 16px;gap:6px;overflow:auto}
+strong{font:400 21px system-ui;letter-spacing:5px;margin:0 6px 38px;white-space:nowrap}
+aside button{text-align:left;display:flex;align-items:center;gap:14px;padding:12px 16px;background:none;border-color:transparent;color:#c7bfad;border-radius:6px}
+aside svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linejoin:round;stroke-linecap:round}
+aside button:hover,aside button[aria-current=true]{background:linear-gradient(90deg,#3b3020,#211e18);border-color:#5e4d31;color:#ebce8c}
+aside button:last-of-type{margin-top:auto}
+aside small{padding:10px 16px}
+main{max-width:1540px;margin:0 0 0 222px;padding:0 clamp(20px,3vw,56px) 40px}
+header{padding:19px 0;margin-bottom:26px}
+header input{margin:0;width:min(340px,100%);background:#100f0d;border-color:#494133}
+h1,h2,#hero{font-family:Georgia,serif;font-weight:400;margin:0}
+h1{font-size:29px}h2{font-size:21px;margin-bottom:12px;color:#dac597}
+#hero{font-size:clamp(23px,2.4vw,36px);color:#ede4cf}
+#player{background:radial-gradient(ellipse at 82% 120%,#57432855,transparent 70%),linear-gradient(115deg,#231f19,#161410);padding:28px;border-color:#57482c}
+.box,.stats>div{border-color:var(--edge);border-radius:9px}
+.stats>div{background:#12110f88}
+.stats{margin:20px 0 0}
+.metric{font-size:19px;font-weight:500;overflow-wrap:anywhere}
+.eye,th,.stats small{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);font-weight:600}
+.eye{margin-bottom:8px}
+.homegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:18px;margin-top:18px}
+.krow{border-color:var(--edge);padding:12px 0}
+.krow:last-child{border:0}
+progress{display:block;width:100%;height:6px;accent-color:var(--accent);margin-top:7px}
+#bags,#gear{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(228px,100%),1fr));gap:7px;max-height:none}
+#bags button,#gear button,td button{display:flex;align-items:center;gap:10px;text-align:left;overflow-wrap:anywhere;white-space:normal;line-height:1.3}
+#bags button,#gear button{border-color:var(--edge);background:#1d1b16;padding:10px}
+#gear button:hover,#bags button:hover,tbody tr:hover{background:#30291d}
+.itemicon{flex:none;width:36px;height:36px;border-radius:5px;border:1px solid #695536;display:grid;place-items:center;color:#dbbf82;background:linear-gradient(135deg,#453a27,#17140e);font:18px Georgia;overflow:hidden}
+.itemicon img{width:100%;height:100%}
+td:first-child{min-width:160px}td button{display:inline-flex;padding:2px;max-width:calc(100% - 23px);vertical-align:middle}
+th,td{border-color:var(--edge)}th{z-index:1}
+#marketGrid{grid-template-columns:minmax(0,1.8fr) minmax(290px,1fr)}
+#marketGrid.solo{grid-template-columns:1fr}
+#marketGrid .scroll{max-height:64vh}
+#detail{overflow-wrap:anywhere}button:hover{color:#f3d9a1}
+#updateAddon,.primary{background:#b99b62;color:#12110f;font-weight:600}
+#sync,#updates{overflow-wrap:anywhere}
+#settings .box{margin-bottom:18px}
+#prefs{display:flex;align-items:center;gap:10px}#prefs input{width:auto}
+@media(max-width:1310px){#marketGrid{grid-template-columns:1fr}#inspect{grid-row:1}}
+@media(max-width:900px){aside{width:72px;padding:16px 8px}aside button{gap:0;justify-content:center;padding:11px}aside span,aside small{display:none}strong{font-size:0;margin:6px auto 20px}strong img{margin:0!important}main{margin-left:72px;padding:0 14px 30px}.stats{grid-template-columns:1fr}.grid{grid-template-columns:1fr}}
+</style></head>
+<body><aside><strong><img alt="" width="34" height="34" style="vertical-align:middle;margin-right:12px" src="data:image/png;base64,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">HUGIN</strong><button data-page="overview" title="Overview" aria-label="Overview"><svg viewBox="0 0 24 24"><path d="M3 11 12 3 21 11V21H15V14H9V21H3Z"/></svg><span>Overview</span></button>
+<button data-page="characterView" title="Character" aria-label="Character"><svg viewBox="0 0 24 24"><path d="M12 3a4 4 0 1 1 0 8 4 4 0 1 1 0-8 M4 21q0-7 8-7t8 7Z"/></svg><span>Character</span></button>
+<button data-page="prof" title="Professions" aria-label="Professions"><svg viewBox="0 0 24 24"><path d="M4 20 16 8 M9 4l6-1 6 6-4 4-6-6Z M3 17l4 4"/></svg><span>Professions</span></button>
+<button data-page="markets" title="Markets" aria-label="Markets"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M6 15l5-6 4 3 6-8"/></svg><span>Markets</span></button>
+<button data-page="settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M3 6h6m4 0h8M3 12h12m4 0h2M3 18h3m4 0h11M9 4h4v4H9ZM15 10h4v4h-4ZM6 16h4v4H6Z"/></svg><span>Settings</span></button>
+<small id="version">Desktop</small></aside>
+<main><header><h1 id="pageTitle">Overview</h1><input id="quick" type="search" placeholder="Search market by item or ID  ·  Ctrl K" aria-label="Search market"></header>
+<div id="notice" class="syncbar"><span id="updates"></span><button id="updateAddon" hidden></button></div>
+<article id="overview">
+<section class="box" id="player"><div class="eye" id="sync">Checking game log…</div>
+<h2 id="hero">Connect your character</h2><div id="zone" class="muted">In WoW, type /fg sync auto outside combat.</div>
+<div id="character" hidden><div class="stats"><div><small>Wallet</small><div class="metric" id="gold"></div></div><div><small>Experience</small><div class="metric" id="xp"></div><progress id="xpBar"></progress></div><div><small>Equipment</small><div class="metric" id="equipped"></div></div></div></div></section>
+<div class="homegrid"><section class="box"><h2>Professions</h2><div id="skills"></div></section><section class="box"><h2>Market watch</h2><div id="watch"></div><button id="watchAll">Open market →</button></section></div></article>
+<article id="characterView" hidden><section class="box"><h2>Equipped</h2><div id="gear">Waiting for sync</div></section><section class="box" style="margin-top:18px"><h2>Inventory</h2><input placeholder="Find an item in your bags" id="filterBag"><div id="bags">Waiting for sync</div></section></article>
+<article id="prof" hidden><section class="box"><h2>Profession progress</h2><p class="muted">Skill and current training cap from your last sync</p><div id="ranks"></div></section></article>
+<article id="markets" hidden aria-label="Market overview">
+<input id="search" placeholder="Search items by name or ID" maxlength="100" autocomplete="off">
 <div class="filters"><label for="viewMode">View</label><select id="viewMode"><option value="supply">Most listed</option><option value="traded">Estimated regional sales</option><option value="deals">Discount leads</option></select><label for="budget">Max gold / unit</label><input id="budget" type="number" min="0.01" max="100000" step="0.01" value="10"></div>
-<div class="grid"><section class="box"><h2>Listings</h2><p class="muted" id="caption">Showing highest listed supply, not best sellers.</p><div class="scroll"><table><thead><tr><th>Item</th><th>Lowest/unit</th><th>Reference</th><th>Listed units</th><th>Regional/day*</th><th>Gap*</th></tr></thead><tbody id="offers"></tbody></table></div></section>
-<section class="box"><h2 id="detail">Select an item</h2><small id="chartnote">Daily candles of sampled lowest asking prices. Missing days are not filled.</small><svg class="chart" id="chart" viewBox="0 0 500 245" role="img" aria-label="Daily lowest asking price candles"></svg><div id="days" class="scroll"></div><div id="refs" class="scroll"></div><div id="marketContext" class="scroll"></div></section></div>
-<section class="box knowledge"><h2>Knowledge index</h2><small id="kb">Optional community dataset. Import it from the included launcher.</small><div id="knowledge"></div></section>
-<footer>Sources: <a href="https://umbralmarket.com/forever" target="_blank" rel="noopener noreferrer">Data by Umbral Market</a> · <a href="https://auctionhouse.tk.gg/data/" target="_blank" rel="noopener noreferrer">AuctionHouse TK</a> · <a href="https://forever-gold.de/en/developers" target="_blank" rel="noopener noreferrer">forever-gold.de</a> · <a href="https://forever-ah.com/api/" target="_blank" rel="noopener noreferrer">Forever AH</a> · Blizzard Battle.net API · <a href="https://github.com/foreverfraddons/forever-db" target="_blank" rel="noopener noreferrer">Community forever-db</a>. * Regional/day is a third-party estimate; gap is an asking-price discount, not a realized margin. Market archives capped at 29 days; no remote sharing. Verify auction house and price in game before trading.</footer>
+<div id="marketGrid" class="grid solo"><section class="box"><h2>Listings</h2><p class="muted" id="caption">Showing highest listed supply, not best sellers.</p><div class="scroll"><table><thead><tr><th>Item</th><th>Lowest/unit</th><th>Reference</th><th>Listed units</th><th>Regional/day*</th><th>Gap*</th></tr></thead><tbody id="offers"></tbody></table></div></section>
+<section class="box" id="inspect" hidden><button style="float:right" id="dismiss" aria-label="Close inspection">×</button><div class="eye" id="owned"></div><h2 id="detail">Select an item</h2><small id="chartnote">Daily candles of sampled lowest asking prices. Missing days are not filled.</small><svg class="chart" id="chart" viewBox="0 0 500 245" role="img" aria-label="Daily lowest asking price candles"></svg><div id="days" class="scroll"></div><div id="refs" class="scroll"></div><div id="marketContext" class="scroll"></div></section></div>
+<section class="box knowledge" hidden><h2>Knowledge index</h2><small id="kb">Optional community dataset. Import it from the included launcher.</small><div id="knowledge"></div></section>
+</article>
+<article id="settings" hidden><section class="box"><h2>Installation</h2><div id="install"></div><p class="muted">Right-click the Hugin tray icon to sign in to GitHub or exit Desktop. Updates load on restart.</p></section>
+<section class="box"><h2>Character sync</h2><p>In WoW, use /fg sync auto to keep your snapshot current. Use /fg sync off to stop sharing new snapshots.</p><button id="copy" hidden>Copy snapshot</button><label id="prefs"><input type="checkbox" id="icons">Cache Classic icons from Wowhead</label><small>Optional. Requests item IDs and icon names only. Cached icons may differ in Forever.</small></section>
+<section class="box"><h2>Market data</h2><small id="status"></small><div class="stats"><div><small>Market / provider</small><div class="metric" id="market">—</div></div><div><small>Latest accepted snapshot</small><div class="metric" id="stamp">—</div></div><div><small>Unambiguous priced items</small><div class="metric" id="count">—</div></div></div><p class="muted" id="scope"></p><button id="funds" disabled>Use available gold for deals</button>
+<footer><a href="https://umbralmarket.com/forever" target="_blank" rel="noopener noreferrer">Data by Umbral Market</a> · <a href="https://auctionhouse.tk.gg/data/" target="_blank" rel="noopener noreferrer">AuctionHouse TK</a> · <a href="https://forever-gold.de/en/developers" target="_blank" rel="noopener noreferrer">forever-gold.de</a> · <a href="https://forever-ah.com/api/" target="_blank" rel="noopener noreferrer">Forever AH</a> · Blizzard Battle.net API · <a href="https://github.com/foreverfraddons/forever-db" target="_blank" rel="noopener noreferrer">Community forever-db</a>. * Regional/day is a third-party estimate; gap is an asking-price discount, not a realized margin. Market archives capped at 29 days; no character uploads. Verify auction house and price in game before trading.</footer></section></article>
 </main><script>
 const el=id=>document.getElementById(id),set=(id,v)=>el(id).textContent=v,fmt=n=>n==null?'—':Math.floor(n/10000)+'g '+Math.floor(n/100)%100+'s '+n%100+'c'
 let selected=0,serial=0,timer,selectedName=''
@@ -39,6 +93,75 @@ function chart(rows){
  if(end!==start)svg('text',{x:490,y:230,'text-anchor':'end',fill:'#bdb59f','font-size':11},root).textContent=date(end)
  for(const r of rows.slice(-5).reverse()){let div=document.createElement('div');div.className='krow';let a=document.createElement('span'),b=document.createElement('small');a.textContent=date(r.day)+' · '+fmt(r.close);b.textContent=r.samples+' samples · '+r.qty+' units listed';div.append(a,b);el('days').append(div)}
 }
+const pages=[...document.querySelectorAll('aside button')]
+function go(id){
+ for(const b of pages){
+  const active=b.dataset.page===id
+  b.setAttribute('aria-current',String(active))
+  el(b.dataset.page).hidden=!active
+  if(active)set('pageTitle',b.title)
+ }
+ const show=id==='settings'
+ if(show)el('install').append(el('notice'))
+ else el('overview').before(el('notice'))
+ el('notice').hidden=!show&&(!updateButton.textContent||updateButton.textContent==='Check for updates')&&!el('updates').textContent.includes('Restart')
+ window.scrollTo(0,0)
+}
+pages.forEach(b=>b.onclick=()=>go(b.dataset.page))
+el('quick').onkeydown=e=>{
+ if(e.key==='Enter'){el('search').value=e.target.value;e.target.value='';selected=0;go('markets');load()}
+}
+document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key.toLowerCase()==='k'){e.preventDefault();el('quick').focus()}})
+el('dismiss').onclick=()=>{selected=0;load()}
+el('watchAll').onclick=()=>go('markets')
+function node(tag,text){const n=document.createElement(tag);n.textContent=text;return n}
+function icon(a){
+ const i=node('span',(a.name||a.label||'?')[0]);i.className='itemicon'
+ if(el('icons').checked&&Number.isSafeInteger(a.id)){
+  const img=new Image();img.alt='';img.loading='lazy'
+  img.onerror=()=>{img.remove();i.textContent=(a.name||a.label||'?')[0]}
+  img.src='icon/'+a.id;i.replaceChildren(img)
+ }
+ return i
+}
+function progress(x){
+ for(const id of ['skills','ranks']){
+  const box=el(id);box.replaceChildren()
+  for(const a of x?.skills||[]){
+   const r=node('div',''),name=node('div',a.name);r.className='krow';name.style.width='65%'
+   if(a.cap>0){const bar=document.createElement('progress');bar.max=a.cap;bar.value=a.rank;name.append(bar)}
+   r.append(name,node('span',a.rank+' / '+(a.cap||'—')));box.append(r)
+  }
+  if(!box.children.length)box.textContent=x?'Open your professions in WoW and use /fg sync push.':'Waiting for character sync'
+ }
+}
+progress(null)
+function inspect(a){
+ selected=a.id;selectedName=a.name||a.label;el('search').value=a.id;el('viewMode').value='supply';go('markets');load()
+}
+function ownership(){
+ const count=snapshot?.bags?.find(a=>a.id===selected)?.count
+ set('owned',!snapshot?'No character sync':(snapshot.bags?(count||0)+' in bags':'Bags unknown')+(snapshot.gear?.some(a=>a.id===selected)?' · Equipped':''))
+}
+let lastMarket=null
+function watch(d){
+ lastMarket=d
+ const box=el('watch');box.replaceChildren()
+ if(!d||d.stale){box.textContent='Waiting for current prices';return}
+ const held=new Set((snapshot?.bags||[]).map(a=>a.id))
+ const list=d.rows.filter(a=>held.has(a.id))
+ box.append(node('small',list.length?'In your bags · lowest ask per unit':'Most listed · lowest ask per unit'))
+ for(const a of (list.length?list:d.rows).slice(0,4)){
+  const r=node('div',''),b=node('button',a.label);b.onclick=()=>inspect(a);r.className='krow'
+  b.style.cssText='padding:0;background:none;border:0;text-align:left'
+  r.append(b,node('span',fmt(a.low)));box.append(r)
+ }
+}
+async function marketHome(){
+ try{const r=await fetch('view?mode=supply',{headers:{'X-Forge-Panel':'1'}});watch(await r.json())}
+ catch{watch(null)}finally{setTimeout(marketHome,60000)}
+}
+
 async function load(){
  let id=++serial,q=el('search').value.trim()
  try{
@@ -50,10 +173,12 @@ async function load(){
   const body=el('offers');body.replaceChildren()
   for(const a of d.rows){let row=document.createElement('tr');if(a.id===selected)row.className='selected'
    const c=t=>{let td=document.createElement('td');td.textContent=t;row.append(td);return td}
-   const b=document.createElement('button');b.textContent=a.label;b.title='Show local quote history';b.onclick=()=>{selected=a.id;selectedName=a.label;load()};let td=c('');td.append(b)
+   const b=document.createElement('button');b.textContent=a.label;b.prepend(icon(a));b.title='Show local quote history';b.onclick=()=>{selected=a.id;selectedName=a.label;load()};let td=c('');td.append(b)
    if(d.market.startsWith('umbral:')){let link=document.createElement('a');link.textContent=' ↗';link.title='Source item page';link.href='https://umbralmarket.com/forever/item/'+a.id;link.target='_blank';link.rel='noopener noreferrer';td.append(link)}
    c(fmt(a.low));c(fmt(a.reference));c(a.qty.toLocaleString());c(a.daily==null?'—':a.daily.toFixed(1));c(a.gap==null?'—':a.gap+'%');body.append(row)
   }
+  el('inspect').hidden=!selected;el('marketGrid').classList.toggle('solo',!selected);ownership()
+  if(!body.children.length){const tr=node('tr',''),td=node('td',q?'No matching listings':'No listings available');td.colSpan=6;tr.append(td);body.append(tr)}
   set('detail',selected?selectedName+' · quote history':'Select an item');chart(d.candles)
   const refs=el('refs');refs.replaceChildren()
   if(d.references?.length){let h=document.createElement('h2');h.textContent='Earlier daily reference data';refs.append(h)
@@ -79,6 +204,7 @@ async function load(){
    let h=document.createElement('h2');h.textContent='Forever AH · daily history';context.append(h)
    for(const a of d.external_history.slice(-7).reverse())info(new Date(a.day*1000).toISOString().slice(5,10)+' · median '+fmt(a.median),'Minimum '+fmt(a.minimum))
   }
+  document.querySelector('.knowledge').hidden=!d.knowledge.length
   set('kb',d.community_build?'Community build '+d.community_build+' · reference data; some records use Classic fallbacks.':'No community index loaded. Run Import-Community.bat to download the free community dataset.')
   const box=el('knowledge');box.replaceChildren()
   for(const a of d.knowledge){let wrap=document.createElement('div');wrap.className='krow';let details=document.createElement('details'),summary=document.createElement('summary');summary.textContent=a.name+' · '+a.kind+' #'+a.id;let pre=document.createElement('pre');pre.textContent=JSON.stringify(JSON.parse(a.detail),null,2);details.append(summary,pre);wrap.append(details);box.append(wrap)}
@@ -95,14 +221,14 @@ function inventory(id){
   if(!(a.name+' '+a.id).toLowerCase().includes(q))continue
   const b=document.createElement('button')
   b.textContent=id==='bags'?a.name+' × '+a.count:(slots[a.slot]||a.slot)+' · '+a.name
-  b.onclick=()=>{el('search').value=a.id;selected=a.id;selectedName=a.name;load();el('search').scrollIntoView({block:'center'})}
+  b.prepend(icon(a));b.onclick=()=>inspect(a)
   box.append(b)
  }
  if(!box.children.length)box.textContent=rows?(q?'No matches':'Empty'):'Unavailable'
 }
 el('filterBag').oninput=()=>inventory('bags')
 el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(snapshot));set('copy','Copied')}catch{set('copy','Clipboard blocked')}setTimeout(()=>set('copy','Copy snapshot'),1600)}
-el('funds').onclick=()=>{el('budget').value=Math.floor(Math.max(0,snapshot.money-(snapshot.market?.reserve||0))/100)/100;el('search').value='';el('viewMode').value='deals';load()}
+el('funds').onclick=()=>{go('markets');selected=0;el('budget').value=Math.floor(Math.max(0,snapshot.money-(snapshot.market?.reserve||0))/100)/100;el('search').value='';el('viewMode').value='deals';load()}
 const updateButton=el('updateAddon')
 updateButton.onclick=async()=>{
   updateButton.disabled=true
@@ -120,6 +246,9 @@ async function sync(){
   updateButton.hidden=!d.action
   updateButton.disabled=!d.action
   updateButton.textContent=d.action||''
+  el('notice').hidden=el('settings').hidden&&(!d.action||d.action==='Check for updates')&&!/Restart|reload|fail/i.test(d.update||'')
+  if(d.desktop)set('version','Desktop '+d.desktop)
+  if(!el('icons').dataset.ready){el('icons').checked=!!d.icons;el('icons').dataset.ready='1';if(d.icons)load()}
   set('sync',x?'Last snapshot · '+(age<60?age+'s ago':new Date(x.stamp*1000).toLocaleString()):d.log)
   const m=x?.market,match=m?.status==='Match'&&m.region==='EU'&&m.rules==='PvP'&&m.side==='Horde'&&el('market').textContent==='umbral:eu:113'
   el('funds').disabled=!match||age>300||x.money-(m?.reserve||0)<100
@@ -129,12 +258,21 @@ async function sync(){
   el('character').hidden=el('copy').hidden=!x
   set('hero',x?x.name+' · Level '+x.level+' '+x.class:'Character sync')
   set('zone',x?[x.zone,m?.region,m?.rules,m?.side].filter(Boolean).join(' · '):'Outside combat, type /fg sync auto in WoW. Use /fg sync push for a fresh snapshot.')
-  if(!x)return
+  progress(x);ownership();watch(lastMarket);inventory('bags');inventory('gear');if(!x)return
   set('gold',fmt(x.money));set('xp',x.xp+' / '+x.maxXP)
-  set('skills',x.skills?.map(a=>a.name+' '+a.rank+'/'+a.cap).join(' · ')||'—')
-  inventory('bags');inventory('gear')
+  set('equipped',x.gear?x.gear.length+' items':'Unavailable')
+  el('xpBar').hidden=!x.maxXP;el('xpBar').max=x.maxXP||1;el('xpBar').value=x.xp||0
  }catch{set('sync','Local sync disconnected');el('funds').disabled=true}
  finally{setTimeout(sync,1000)}
 }
-sync()
+el('icons').onchange=async e=>{
+ const b=e.target;b.disabled=true
+ try{
+  const r=await fetch('icons',{method:'POST',headers:{'X-Forge-Panel':'1','X-Hugin-Action':b.checked?'on':'off'}})
+  if(!r.ok)throw Error()
+  inventory('bags');inventory('gear');load()
+ }catch{b.checked=!b.checked;set('status','Could not save icon preference')}
+ finally{b.disabled=false}
+}
+go('overview');marketHome();sync()
 </script></body></html>

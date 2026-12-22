@@ -69,12 +69,26 @@ class Reader:
         return self.packet
 
 
-def watch(path, state):
+def watch(path, state, cache=None):
     reader = Reader()
+    last = None
+    if cache:
+        try:
+            saved=json.loads(cache.read_text("utf-8"))
+            if isinstance(saved,dict) and type(saved.get("stamp")) is int and saved["stamp"]<=time.time()+60 and saved.get("name"):
+                last=saved
+        except (ValueError,OSError):
+            pass
     while True:
         try:
-            state["character"] = reader.poll(path)
-            state["log"] = "Waiting for /fg sync auto" if not reader.packet else "Snapshot received"
+            fresh=reader.poll(path)
+            if fresh and fresh is not last and (not last or fresh["stamp"]>=last["stamp"]):
+                last=fresh
+                if cache:
+                    tmp=cache.with_suffix(".tmp")
+                    tmp.write_text(json.dumps(last),encoding="utf-8")
+                    tmp.replace(cache)
         except OSError:
-            state.update(character=None, log="Waiting for Logs/General.log")
+            pass
+        state.update(character=last,log="Waiting for /fg sync auto" if not last else "Snapshot received")
         time.sleep(1)

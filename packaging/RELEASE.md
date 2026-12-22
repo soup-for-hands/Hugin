@@ -1,9 +1,7 @@
-## Hugin 0.25.5 – speltest
+## Hugin Desktop 0.26.0 – speltest
 
-Classic och Desktop har varmare färger. En liten guldkorp bredvid HUGIN är första skissen i spel. Originalkorpen finns kvar på minikartan och i About. Välj Classic under Settings → Appearance om du tidigare har valt Slate.
+Hämta hela Hugin-0.26.0-Windows-x64.zip för nya startprogrammet. Avsluta gamla Hugin och packa upp i en ny skrivbar mapp. Kör Hugin.exe. För att behålla historiken kan du kopiera local medan båda versionerna är stängda.
 
-Settings har fått sex avsnitt och reglage. Öppna ett yrke direkt från Professions för aktuell guide. Recipes, Plan skill och kön finns under Tools. Dungeon quests visar uppdragen direkt. Overview har ny fördelning av korten och korpen syns i fönstret och på minikartan.
+Overview visar senaste karaktärssynk. Öppna Character och välj ett föremål för pris och antal i väskan. Professions visar nivåer. Settings innehåller uppdateringar och frivillig ikonhämtning. Ingen AI.
 
-Från Desktop 0.25.3 väljer du Check for updates och Update. När installationen bekräftats, skriv /reload följt av /fg check. Starta om WoW om nya texturer saknas. Starta om Desktop för ny webbsida. För den nya programikonen, packa upp hela Windows-paketet i en ny mapp och kör Hugin.exe. Programmet är osignerat.
-
-Kontrollera särskilt banner, reglage och långa namn i Forever. Sparade profiler och det interna mappnamnet FORGE behålls.
+Appfönstret använder Edge i appläge, med vanlig webbläsare som reserv. Högerklicka på korpen vid klockan för GitHub-inloggning och Exit Hugin. I spelet kör du /reload efter uppdatering och /fg sync auto utanför strid. Windows-programmet är osignerat.

@@ -22,7 +22,7 @@ from forge_desktop import RELEASE, http_json
 def game_closed():
     if os.name!="nt":return False
     try:
-        p=subprocess.run(["tasklist","/FO","CSV","/NH"],capture_output=True,check=True,timeout=10)
+        p=subprocess.run(["tasklist","/FO","CSV","/NH"],capture_output=True,check=True,timeout=10,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
         output=p.stdout.decode("utf-8",errors="replace")
         rows=list(csv.reader(io.StringIO(output)))
         if not rows or not any(len(r)>1 and r[1].strip().isdigit() for r in rows):return False
@@ -118,7 +118,7 @@ def community_update(addons):
     if not 0<asset["size"]<=20<<20:raise ValueError("Unexpected addon ZIP size")
     with tempfile.TemporaryDirectory() as d:
         path=Path(d)/"forever.zip"
-        req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.25.5"})
+        req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.26.0"})
         with urllib.request.urlopen(req,timeout=90) as r:
             if not r.geturl().startswith("https://"):raise ValueError("Unencrypted download")
             data=r.read(asset["size"]+1)
