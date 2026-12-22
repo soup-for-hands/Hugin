@@ -14,7 +14,7 @@ import bridge
 import forge_desktop
 import update_addons as updater
 
-VERSION = "0.26.2"
+VERSION = "0.26.3"
 REPO = "repos/soup-for-hands/Hugin"
 MODULES = ("companion.py", "bridge.py", "forge_desktop.py", "update_addons.py", "index.html")
 
@@ -267,6 +267,26 @@ def run(root):
     local = root / "local"
     state = Panel()
     state["desktop"]=VERSION
+    if os.name=="nt":
+        import winreg
+        command='"'+str((root/"Hugin.exe").resolve())+'"'
+        key=r"Software\Microsoft\Windows\CurrentVersion\Run"
+        def autostart(enabled=None):
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,key,0,winreg.KEY_READ | (winreg.KEY_SET_VALUE if enabled is not None else 0)) as reg:
+                try:value=winreg.QueryValueEx(reg,"Hugin")[0]
+                except FileNotFoundError:value=None
+                if enabled is True:winreg.SetValueEx(reg,"Hugin",0,winreg.REG_SZ,command);value=command
+                elif enabled is False and value==command:winreg.DeleteValue(reg,"Hugin");value=None
+                return value==command
+        try:
+            state["autostart"]=autostart()
+            state.autostart=autostart
+        except OSError:pass
+    try:
+        restored=bridge.restore_pending(local)
+        if restored:state["guideStatus"]="Restored backup "+restored
+    except (OSError,ValueError,RuntimeError,bridge.sqlite3.Error):
+        state["guideStatus"]="Restore failed · current data retained"
     if os.getenv("HUGIN_TRAY"):
         def window(server,url):
             def monitor():

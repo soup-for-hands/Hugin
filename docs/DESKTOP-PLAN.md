@@ -8,7 +8,8 @@ Beslut 2026-12-22. Desktop är ett lokalt program för kontoöversikt, offline-A
 - [x] ForeverDB:s fria manifest, SHA-256, strikt tabelläsning utan Lua-körning, validera och byt guideindex i en transaktion. Behåll fungerande data vid fel.
 - [x] Talangträd, målbyggen och rotationskort för 27 specs, källhänvisning.
 - [x] Separata karaktärssnapshots med GUID och realm när addon levererar dem.
-- [ ] Bank, fullständigt namn från Forever, stats, talents, kända spells, Legacy, inventoryvarianter och flera WoW-installationer. Bankdata ska märkas med senaste faktiska bankbesök.
+- [x] Bank och aktiva talent-ranks exporteras när klient-API tillåter; bevaras lokalt. Mocktest godkänt, live ej verifierat.
+- [ ] Fullständigt namn från Forever, stats, talents, kända spells, Legacy, inventoryvarianter och flera WoW-installationer. Bankdata ska märkas med senaste faktiska bankbesök.
 - [ ] Fler guider (professions, quest routes, farming, dungeons, macros, BiS). Helper-zip har professionsguider; separat licens-/datakontroll för resten.
 - [ ] Bevisad tvåvägssynk. Först export/import av guidekod, sedan validerat addon-datautbyte med /reload om nödvändigt. Ingen automatisk spelinput.
 
@@ -16,18 +17,20 @@ Beslut 2026-12-22. Desktop är ett lokalt program för kontoöversikt, offline-A
 - [x] Horisontell meny med Overview, Characters, Markets, Guides, Database, Settings. Obsidian/charcoal/antique gold/ivory, diskret korp och mindre fönster.
 - [x] Ctrl+K söker guider, kunskapsindex, marknadsnoteringar, karaktärer och väskinnehåll. Sökning i lämplig lokal källa.
 - [x] Klass- och specbläddring, målbyggen per level, rotationsprioritet, sparade favoriter.
-- [x] Kontoregister med guld, väskor och delvis prissatt väskinnehav. Bank uttryckligen ej synkad.
+- [x] Kontoregister med guld, väskor och delvis prissatt väskinnehav. Bank visas med avläsningstid om ett bankbesök synkats.
 - [x] Enkel statuspanel, marknadsförändringar för sparade föremål, daglig lokal backup och manuell backup.
 - [ ] Native desktop-skal eller förbättrat Edge-appskal, verkligt kompakt fönsterprov, sessionshistorik, screenshot-verifiering på flera DPI. Battle.net-inspirerad samlad inställningsdialog, valfri autostart, profilspecifika layoutval. Användarens referens: Blitz topprad, kompakt Hugin-skiss, verklig WoW character sheet, inte duplicera in-game-flikar.
 - [ ] Äkta karaktärsmodell med utrustning och rotation, kontrollera licens och datakälla först. Ingen påhittad utrustning.
-- [ ] Läskunnig återställningsfunktion med bekräftelse, backup före återställning.
+- [x] Lokal återställningsfunktion vid nästa omstart, bekräftelse och säkerhetskopia före återställning. Windows-speltest kvar.
+- [x] Valfri Windows-autostart via Settings (Windows-test kvar).
 
 ## Etapp 3 – Markets
 - [x] Befintlig Umbral dagshistorik återhämtas vid start; tidigare dagar lagras som externa referenser. Ingen hittepådata för saknade dagar.
 - [x] Enkel bevakning och jämförelse mellan två slutförda dagar i senaste veckan.
 - [ ] Timhistorik för bevakade föremål (Umbral dokumenterar 7d), återhämta hela marknadens daghistoria upp till 90d där tillgängligt. Missade händelser efter avstängning. Verifiera faktiskt API-svar och villkor.
 - [ ] Prisgränser, notifieringshistorik, Windows-notiser, läst/oläst, dubblettskydd och källans uppdateringstid. Umbral publicerar timvis, respektera frekvens.
-- [ ] Synka addonets befintliga kvitton och matchade inköp, redovisa realiserat netto, FIFO eller bekräftad lotsmatchning, förluster och osålda lager. Inga uppskattningar som verklig vinst.
+- [x] Export av de senaste 100 bokförda transaktionerna och 100 säljkvittona; kvitto-matchad vinst och netto hålls isär.
+- [ ] Fullständig historik och kontobred analys, redovisa realiserat netto, FIFO eller bekräftad lotsmatchning, förluster och osålda lager. Inga uppskattningar som verklig vinst.
 - [ ] Prisavvikelse/risk baserad på historik, spread, depth, uppskattad omsättning, budget och ledigt kapital, AH-cut och osäkra deposits. Kräver faktiskt känt innehav för säljråd och färska priser för köpråd.
 - [ ] Crafting/farming, watchlist och portfölj per konto. Ingen automatiserad handel.
 

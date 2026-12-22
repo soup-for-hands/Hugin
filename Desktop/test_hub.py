@@ -24,6 +24,13 @@ class Hub(unittest.TestCase):
         h.remember(cache,[a,b])
         h.remember(cache,[dict(a,stamp=90,money=5)])
         self.assertEqual(sum(r["money"] for r in h.account(cache.parent,self.path,"")),300)
+    def test_bank_snapshot_survives_closed_bank(self):
+        cache=self.path.with_name("character.json")
+        a={"stamp":100,"name":"Bengt","class":"Warrior","guid":"A","money":100,"bags":[],"bank":[{"id":1,"count":3}]}
+        h.remember(cache,[a]);h.remember(cache,[dict(a,stamp=105,bank=None)])
+        row=h.account(cache.parent,self.path,"")[0]
+        self.assertEqual(row["bank"][0]["count"],3)
+        self.assertEqual(row["bankStamp"],100)
     def test_pin_backup_search(self):
         h.pin(self.path,{"kind":"guide","id":"warrior:arms","name":"Arms"})
         self.assertEqual(h.pins(self.path)[0]["name"],"Arms")
@@ -34,6 +41,16 @@ class Hub(unittest.TestCase):
             db.execute("INSERT INTO knowledge VALUES('item',2770,'Copper Ore','{}')")
         self.assertEqual(h.search(self.path,"Copper","")[0]["id"],"2770")
         self.assertEqual(h.catalog(self.path,"arms")["rows"][0]["id"],"warrior:arms")
+    def test_restore(self):
+        path=self.path.parent/"market.sqlite3"
+        f.init(path);h.pin(path,{"kind":"market","id":"1","name":"One"})
+        backup=h.backup(path,path.parent)
+        h.pin(path,{"kind":"market","id":"2","name":"Two"})
+        h.request_restore(path.parent,backup.name)
+        self.assertEqual(h.restore_pending(path.parent),backup.name)
+        self.assertEqual(len(h.pins(path)),1)
+        self.assertTrue(list(path.parent.glob("before-restore-*")))
+        with self.assertRaises(ValueError):h.request_restore(path.parent,"../bad")
     def test_manifest_corruption_keeps_old(self):
         with sqlite3.connect(self.path) as db:
             db.execute("INSERT INTO guides VALUES('old','Old','{}')")

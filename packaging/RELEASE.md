@@ -1,3 +1,3 @@
-## Hugin 0.26.2 – Desktop, lokal guidekatalog och kontoöversikt
+## Hugin 0.26.3 – kontodata, kvitton och återställning
 
-Första etapperna av Desktop-planen. Topprad, global sökning, lokal katalog med 27 klass-specialiseringar, guideuppdatering från fria ForeverDB-filer, karaktärssnapshots, favoriter, enkel historisk marknadsbevakning och lokal backup. Ingen betald API-nyckel krävs. Första databasnedladdningen kan ta tid. Bank, tvåvägssynk, fullständiga guider, avancerade marknadsnotiser, modell och AI återstår. Använd befintlig Update-knapp och starta om Desktop. Kodsignering är parkerad.
+Innehåller 0.26.2:s guidekatalog och globala sökning. Ny begränsad bank-, talent- och AH-kvittosynk, val av sparad karaktär, separat bekräftad försäljningssumma och kvittomatchad vinst, återställning av lokal backup vid omstart samt valfri Windows-autostart. Bankdata kräver nytt besök i banken med aktiv synk. Klient-API och Windows-funktioner behöver speltest. Hämtas via Update och omstart. Ingen AI, server eller betald API-nyckel.

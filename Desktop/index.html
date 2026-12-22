@@ -88,20 +88,20 @@ header{margin-bottom:10px;gap:12px;flex-wrap:wrap}
 <h2 id="hero">Connect your character</h2><div id="zone" class="muted">In WoW, type /fg sync auto outside combat.</div>
 <div id="character" hidden><div class="stats"><div><small>Wallet</small><div class="metric" id="gold"></div></div><div><small>Experience</small><div class="metric" id="xp"></div><progress id="xpBar"></progress></div><div><small>Equipment</small><div class="metric" id="equipped"></div></div></div></div></section>
 <div class="homegrid"><section class="box"><h2>Professions</h2><div id="skills"></div></section><section class="box"><h2>Market watch</h2><div id="watch"></div><button id="watchAll">Open market →</button></section></div></article>
-<article id="characterView" hidden><section class="box"><h2>Account inventory</h2><p id="accountSummary" class="muted"></p><input id="accountQuery" placeholder="Find items across characters"><div id="accountResults"></div></section><section class="box"><h2>Equipped</h2><div id="gear">Waiting for sync</div></section><section class="box" style="margin-top:18px"><h2>Inventory</h2><input placeholder="Find an item in your bags" id="filterBag"><div id="bags">Waiting for sync</div></section></article>
+<article id="characterView" hidden><section class="box"><h2>Account inventory</h2><p id="accountSummary" class="muted"></p><input id="accountQuery" placeholder="Find items across characters"><div id="accountResults"></div></section><section class="box"><h2>Equipped</h2><p id="gearOwner" class="muted">Current character</p><div id="gear">Waiting for sync</div></section><section class="box" style="margin-top:18px"><h2>Inventory</h2><input placeholder="Find an item in your bags" id="filterBag"><div id="bags">Waiting for sync</div></section></article>
 <article id="prof" hidden style="display:none"><section class="box"><h2>Profession progress</h2><p class="muted">Skill and current training cap from your last sync</p><div id="ranks"></div></section></article>
 <article id="markets" hidden aria-label="Market overview">
 <input id="search" placeholder="Search items by name or ID" maxlength="100" autocomplete="off">
 <div class="filters"><label for="viewMode">View</label><select id="viewMode"><option value="supply">Most listed</option><option value="traded">Estimated regional sales</option><option value="deals">Discount leads</option></select><label for="budget">Max gold / unit</label><input id="budget" type="number" min="0.01" max="100000" step="0.01" value="10"></div>
-<div id="marketGrid" class="grid solo"><section class="box"><h2>Listings</h2><p class="muted" id="caption">Showing highest listed supply, not best sellers.</p><div class="scroll"><table><thead><tr><th>Item</th><th>Lowest/unit</th><th>Reference</th><th>Listed units</th><th>Regional/day*</th><th>Gap*</th></tr></thead><tbody id="offers"></tbody></table></div></section>
+<section class="box"><details><summary>Recorded transactions</summary><div id="transactions"></div></details></section><div id="marketGrid" class="grid solo"><section class="box"><h2>Listings</h2><p class="muted" id="caption">Showing highest listed supply, not best sellers.</p><div class="scroll"><table><thead><tr><th>Item</th><th>Lowest/unit</th><th>Reference</th><th>Listed units</th><th>Regional/day*</th><th>Gap*</th></tr></thead><tbody id="offers"></tbody></table></div></section>
 <section class="box" id="inspect" hidden><button style="float:right" id="dismiss" aria-label="Close inspection">×</button><div class="eye" id="owned"></div><h2 id="detail">Select an item</h2><button id="watchSelected">Save to watchlist</button><small id="chartnote">Daily candles of sampled lowest asking prices. Missing days are not filled.</small><svg class="chart" id="chart" viewBox="0 0 500 245" role="img" aria-label="Daily lowest asking price candles"></svg><div id="days" class="scroll"></div><div id="refs" class="scroll"></div><div id="marketContext" class="scroll"></div></section></div>
 <section class="box knowledge" hidden><h2>Knowledge index</h2><small id="kb">Optional community dataset. Import it from the included launcher.</small><div id="knowledge"></div></section>
 </article>
 <article id="guides" hidden><div class="hubgrid"><section class="box"><h2>Classes</h2><input id="guideQuery" placeholder="Find class or spec"><div id="guideList"></div></section><section class="box"><div id="guideContent"><h2>Class guides</h2><p>Guide data downloads automatically when Hugin starts. Choose a specialization.</p></div><p class="muted" id="guideStatus"></p><a href="https://foreverdb.net" target="_blank" rel="noopener noreferrer">Data from ForeverDB.net</a> · GPL-3.0 with attribution. Source: add-on data files.</section></div></article>
 <article id="database" hidden><section class="box"><h2>Search database</h2><input id="dbQuery" placeholder="Search items, NPCs, quests, recipes"><div id="dbResults"></div></section><section class="box"><h2>Favorites</h2><div id="pinList"></div></section></article>
-<article id="settings" hidden><section class="box"><h2>Installation</h2><p id="gameFolder" style="overflow-wrap:anywhere">Connect WoW from Overview.</p><div id="install"></div><p class="muted">Right-click the Hugin tray icon to sign in to GitHub or exit Desktop. Updates load on restart.</p></section>
+<article id="settings" hidden><section class="box"><h2>Installation</h2><label id="autostartLabel" hidden><input type="checkbox" id="autostart"> Start Hugin when I sign in to Windows</label><p id="gameFolder" style="overflow-wrap:anywhere">Connect WoW from Overview.</p><div id="install"></div><p class="muted">Right-click the Hugin tray icon to sign in to GitHub or exit Desktop. Updates load on restart.</p></section>
 <section class="box"><h2>Character sync</h2><p>In WoW, use /fg sync auto to keep your snapshot current. Use /fg sync off to stop sharing new snapshots.</p><button id="copy" hidden>Copy snapshot</button><label id="prefs"><input type="checkbox" id="icons">Cache Classic icons from Wowhead</label><small>Optional. Requests item IDs and icon names only. Cached icons may differ in Forever.</small></section>
-<section class="box"><h2>Local data</h2><p>Guides check every six hours. Community data checks every twelve hours.</p><button id="backup">Create backup</button><small id="backupStatus"></small><p class="muted">Backups are stored in the local backups folder. Restore with Hugin closed.</p></section><section class="box"><h2>Market data</h2><small id="status"></small><div class="stats"><div><small>Market / provider</small><div class="metric" id="market">—</div></div><div><small>Latest accepted snapshot</small><div class="metric" id="stamp">—</div></div><div><small>Unambiguous priced items</small><div class="metric" id="count">—</div></div></div><p class="muted" id="scope"></p><button id="funds" disabled>Use available gold for deals</button>
+<section class="box"><h2>Local data</h2><p>Guides check every six hours. Community data checks every twelve hours.</p><button id="backup">Create backup</button><small id="backupStatus"></small><p class="muted">Backups are stored locally. Restore is applied on restart after saving your current data.</p><select id="backupList" aria-label="Select backup"></select><button id="restore">Restore on restart</button></section><section class="box"><h2>Market data</h2><small id="status"></small><div class="stats"><div><small>Market / provider</small><div class="metric" id="market">—</div></div><div><small>Latest accepted snapshot</small><div class="metric" id="stamp">—</div></div><div><small>Unambiguous priced items</small><div class="metric" id="count">—</div></div></div><p class="muted" id="scope"></p><button id="funds" disabled>Use available gold for deals</button>
 <footer><a href="https://umbralmarket.com/forever" target="_blank" rel="noopener noreferrer">Data by Umbral Market</a> · <a href="https://auctionhouse.tk.gg/data/" target="_blank" rel="noopener noreferrer">AuctionHouse TK</a> · <a href="https://forever-gold.de/en/developers" target="_blank" rel="noopener noreferrer">forever-gold.de</a> · <a href="https://forever-ah.com/api/" target="_blank" rel="noopener noreferrer">Forever AH</a> · Blizzard Battle.net API · <a href="https://github.com/foreverfraddons/forever-db" target="_blank" rel="noopener noreferrer">Community forever-db</a>. * Regional/day is a third-party estimate; gap is an asking-price discount, not a realized margin. Market archives capped at 29 days; no character uploads. Verify auction house and price in game before trading.</footer></section></article>
 </main><script>
 const el=id=>document.getElementById(id),set=(id,v)=>el(id).textContent=v,fmt=n=>n==null?'—':Math.floor(n/10000)+'g '+Math.floor(n/100)%100+'s '+n%100+'c'
@@ -133,7 +133,7 @@ function go(id){
  if(show)el('install').append(el('notice'))
  else el('overview').before(el('notice'))
  el('notice').hidden=!show&&(!updateButton.textContent||updateButton.textContent==='Check for updates')&&!el('updates').textContent.includes('Restart')
- if(id==='guides')catalog();if(id==='database')showPins();if(id==='characterView')account();
+ if(id==='guides')catalog();if(id==='database')showPins();if(id==='characterView')account();if(id==='settings')listBackups();
  window.scrollTo(0,0)
 }
 pages.forEach(b=>b.onclick=()=>go(b.dataset.page))
@@ -243,8 +243,9 @@ async function load(){
 el('search').oninput=()=>{clearTimeout(timer);serial++;timer=setTimeout(load,200)};el('viewMode').onchange=load;el('budget').onchange=load;load()
 let snapshot,signature
 const slots=['','Head','Neck','Shoulders','Shirt','Chest','Waist','Legs','Feet','Wrists','Hands','Ring 1','Ring 2','Trinket 1','Trinket 2','Back','Main hand','Off hand','Ranged','Tabard']
+let selectedAccount=null
 function inventory(id){
- const box=el(id),rows=snapshot?.[id],q=id==='bags'?el('filterBag').value.toLowerCase():''
+ const box=el(id),rows=(selectedAccount||snapshot)?.[id],q=id==='bags'?el('filterBag').value.toLowerCase():''
  box.replaceChildren()
  for(const a of rows||[]){
   if(!(a.name+' '+a.id).toLowerCase().includes(q))continue
@@ -306,6 +307,7 @@ async function sync(){
  try{
   const r=await fetch('state',{headers:{'X-Forge-Panel':'1'}}),d=await r.json(),x=d.character
   setup(d)
+  el("autostartLabel").hidden=typeof d.autostart!=="boolean";if(!el("autostart").disabled)el("autostart").checked=!!d.autostart
   set('notificationText',[d.update,d.guideStatus,d.log].filter(Boolean).join(' · ')||'No new status')
   const age=x?Math.max(0,Math.floor(Date.now()/1000)-x.stamp):0
   set('updates',d.update||'')
@@ -324,7 +326,7 @@ async function sync(){
   el('character').hidden=el('copy').hidden=!x
   set('hero',x?x.name+' · Level '+x.level+' '+x.class:'Character sync')
   set('zone',x?[x.zone,m?.region,m?.rules,m?.side].filter(Boolean).join(' · '):'Outside combat, type /fg sync auto in WoW. Use /fg sync push for a fresh snapshot.')
-  progress(x);ownership();watch(lastMarket);inventory('bags');inventory('gear');if(!x)return
+  progress(x);ownership();watch(lastMarket);inventory('bags');inventory('gear');transactions(x);if(!x)return
   set('gold',fmt(x.money));set('xp',x.xp+' / '+x.maxXP)
   set('equipped',x.gear?x.gear.length+' items':'Unavailable')
   el('xpBar').hidden=!x.maxXP;el('xpBar').max=x.maxXP||1;el('xpBar').value=x.xp||0
@@ -341,6 +343,15 @@ el('icons').onchange=async e=>{
  finally{b.disabled=false}
 }
 
+function transactions(x){
+ const box=el('transactions');box.replaceChildren()
+ const trades=x?.trades||[],receipts=x?.receipts||[],confirmed=trades.filter(r=>r.kind==='Sell'&&r.evidence==='receipt'&&Number.isInteger(r.gain))
+ box.append(node('p',x?'Recent matched receipt profit: '+fmtSigned(confirmed.reduce((n,r)=>n+r.gain,0))+' · '+confirmed.length+' matched sales (latest 100 records)':'Waiting for character sync'))
+ box.append(node('p','Recorded net receipts: '+fmt(receipts.reduce((n,r)=>n+(r.net||0),0))+' · '+receipts.length+' receipts; includes unmatched sales'))
+ for(const r of trades)row(box,r.kind+' · '+r.name+' × '+r.count+' · '+fmt(r.total)+' · '+r.evidence+(Number.isInteger(r.gain)?' · recorded gain '+fmtSigned(r.gain):''),[])
+ if(!trades.length)box.append(node('small','Read AH invoices in game, then sync. No matching transactions yet.'))
+}
+function fmtSigned(n){return (n<0?'−':'')+fmt(Math.abs(n))}
 const api=async(route,options={})=>{const r=await fetch(route,{...options,headers:{'X-Forge-Panel':'1',...(options.headers||{})}});if(!r.ok)throw Error('Request failed');return r.status===204?null:r.json()}
 const enc=encodeURIComponent
 function button(label,fn){const b=node('button',label);b.onclick=fn;return b}
@@ -358,7 +369,7 @@ async function globalSearch(){
  const q=el('quick').value.trim(),box=el('globalResults');if(!q){box.hidden=true;return}
  box.hidden=false;box.replaceChildren(node('h2','Search results'),button('Close',()=>box.hidden=true))
  try{const [rs,chars]=await Promise.all([api('search?q='+enc(q)),api('account')]);for(const r of rs)resultRow(box,r)
- for(const x of chars){if((x.name+' '+x.class).toLowerCase().includes(q.toLowerCase()))row(box,x.name,[button('Characters',()=>{go('characterView');box.hidden=true})]);for(const a of x.bags||[]){if((a.name+' '+a.id).toLowerCase().includes(q.toLowerCase()))row(box,x.name+' · '+a.name+' × '+a.count,[button('Market',()=>{inspect(a);box.hidden=true})])}}
+ for(const x of chars){if((x.name+' '+x.class).toLowerCase().includes(q.toLowerCase()))row(box,x.name,[button('Characters',()=>{go('characterView');box.hidden=true})]);for(const a of [...(x.bags||[]),...(x.bank||[])]){if((a.name+' '+a.id).toLowerCase().includes(q.toLowerCase()))row(box,x.name+' · '+a.name+' × '+a.count,[button('Market',()=>{inspect(a);box.hidden=true})])}}
  if(box.children.length===2)box.append(node('p','No local matches.'))}catch{box.append(node('p','Search unavailable'))}
 }
 async function catalog(){
@@ -378,8 +389,8 @@ async function displayGuide(id){
  if(snapshot){let b=d.builds.findIndex(b=>b.lv>=snapshot.level&&b.purpose==='leveling');if(b>=0)build.value=b;let c=d.cards.findLastIndex(c=>c.level<=snapshot.level);if(c>=0)levels.value=c}
  box.append(node('h2','Talent build'),build,button('Copy build code',async e=>{try{await navigator.clipboard.writeText(d.builds[build.value].code);e.target.textContent='Copied'}catch{e.target.textContent='Clipboard unavailable'}}),node('p','Target ranks and generated prerequisite order. Check actual points in game. Legacy modifiers and respecs are not inferred.'),node('h2','Rotation'),levels,detail)
  const draw=()=>{detail.replaceChildren();const b=d.builds[build.value],c=d.cards[levels.value]
- const target=document.createElement('details');target.append(node('summary','Talent allocation · '+b.picks.length+' points'))
- const list=node('ol','');for(const p of b.picks)list.append(node('li',p.tree+' · '+p.talent+' '+p.rank));target.append(list);detail.append(target)
+ const target=document.createElement('details');target.append(node('summary','Talent allocation · '+b.picks.length+' points'));const known=snapshot?.class?.toUpperCase()===d.cls&&Array.isArray(snapshot.talents)?new Map(snapshot.talents.map(t=>[t.node,t.rank])):null;if(known){const next=b.picks.find(p=>(known.get(p.node)||0)<p.rank);if(next)detail.append(node('p','Next target rank (check availability): '+next.talent+' '+next.rank))}
+ const list=node('ol','');for(const p of b.picks)list.append(node('li',p.tree+' · '+p.talent+' '+p.rank+(known&&(known.get(p.node)||0)>=p.rank?' ✓':'')));target.append(list);detail.append(target)
  for(const [k,label] of [['single','Single target'],['aoe','AoE']]){detail.append(node('h2',label));const list=node('ol','');for(const t of c[k]||[])list.append(node('li',t.a+' — '+(t.n||'')));detail.append(list)}
  if(c.notes)detail.append(node('p',typeof c.notes==='string'?c.notes:JSON.stringify(c.notes)))
  };build.onchange=levels.onchange=draw;draw()
@@ -387,11 +398,11 @@ async function displayGuide(id){
 }
 async function account(){
  const box=el('accountResults'),q=el('accountQuery').value.toLowerCase()
- try{const xs=await api('account');box.replaceChildren();set('accountSummary',xs.length+' characters · '+fmt(xs.reduce((n,x)=>n+x.money,0))+' recorded gold · bank not yet synced')
- for(const x of xs){const items=(x.bags||[]).filter(a=>(a.name+' '+a.id).toLowerCase().includes(q));if(q&&!items.length)continue
- box.append(node('h2',x.name+' · Level '+x.level+' '+x.class),node('small',new Date(x.stamp*1000).toLocaleString()+' · '+fmt(x.money)+(x.bagAskValue!=null?' · Bag asking value '+fmt(x.bagAskValue)+' (priced items only)':'')))
- for(const a of items)row(box,a.name+' × '+a.count,[button('Market',()=>inspect(a))])
- }if(!box.children.length)box.textContent='No matching snapshots'
+ try{const xs=await api('account');box.replaceChildren();box.append(button('Use active character',()=>{selectedAccount=null;set('gearOwner','Current character');inventory('gear');inventory('bags')}));set('accountSummary',xs.length+' characters · '+fmt(xs.reduce((n,x)=>n+x.money,0))+' recorded gold · bank data from last bank visit')
+ for(const x of xs){const items=[...(x.bags||[]).map(a=>({...a,location:"Bags"})),...(x.bank||[]).map(a=>({...a,location:"Bank"}))].filter(a=>(a.name+' '+a.id).toLowerCase().includes(q));if(q&&!items.length)continue
+ box.append(node('h2',x.name+' · Level '+x.level+' '+x.class),button('View character',()=>{selectedAccount=x;set('gearOwner',x.name+' · cached '+new Date(x.stamp*1000).toLocaleString());inventory('gear');inventory('bags')}),node('small',new Date(x.stamp*1000).toLocaleString()+' · '+fmt(x.money)+(x.bagAskValue!=null?' · Bag asking value '+fmt(x.bagAskValue)+' (priced items only)':'')))
+ if(x.bankStamp)box.append(node('small','Bank read '+new Date(x.bankStamp*1000).toLocaleString()));else box.append(node('small','Bank not yet read'));for(const a of items)row(box,a.location+' · '+a.name+' × '+a.count,[button('Market',()=>inspect(a))])
+ }if(box.children.length===1)box.append(node('p','No matching snapshots'))
  }catch{box.textContent='Account snapshots unavailable'}
 }
 el('accountQuery').oninput=account
@@ -399,7 +410,10 @@ el('dbQuery').oninput=async()=>{const q=el('dbQuery').value.trim(),box=el('dbRes
 async function showPins(){const box=el('pinList');try{box.replaceChildren();for(const r of await api('pins')){const div=node('div','');resultRow(div,r);div.append(button('Remove',async()=>savePin(r.kind,r.id,r.name,true)));box.append(div)}if(!box.children.length)box.textContent='No saved favorites'}catch{box.textContent='Favorites unavailable'}}
 el('watchSelected').onclick=async e=>{if(!selected)return;try{await savePin('market',selected,selectedName||'Item #'+selected);e.target.textContent='Saved to watchlist'}catch{e.target.textContent='Could not save'}}
 el('bell').onclick=async()=>{el('notifications').hidden=!el('notifications').hidden;if(!el('notifications').hidden){try{const box=el('notifications');el('missed')?.remove();const report=node('div','');report.id='missed';report.append(node('h2','Market watch · recent days'));for(const r of await api('market-news'))row(report,r.name+' · '+r.change+'% (daily market reference)',[button('Inspect',()=>inspect(r))]);if(report.children.length===1)report.append(node('p','No significant changes for saved items in available daily history.'));box.append(report)}catch{}}}
-el('backup').onclick=async()=>{try{await api('backup',{method:'POST'});set('backupStatus','Backup created')}catch{set('backupStatus','Backup failed')}}
+el('backup').onclick=async()=>{try{await api('backup',{method:'POST'});set('backupStatus','Backup created');listBackups()}catch{set('backupStatus','Backup failed')}}
+async function listBackups(){const list=el('backupList');try{const names=await api('backups');list.replaceChildren();for(const n of names)list.add(new Option(n,n));el('restore').disabled=!names.length}catch{el('restore').disabled=true}}
+el('autostart').onchange=async e=>{const b=e.target;b.disabled=true;try{await api('autostart',{method:'POST',headers:{'X-Hugin-Action':b.checked?'on':'off'}})}catch{b.checked=!b.checked}finally{b.disabled=false}}
+el('restore').onclick=async()=>{const name=el('backupList').value;if(!name||!confirm('Restore local database and character snapshots from '+name+' on next restart? Current data will be backed up.'))return;try{await api('restore',{method:'POST',body:name});set('backupStatus','Restore scheduled · exit and restart Hugin')}catch{set('backupStatus','Restore request failed')}}
 go('overview');marketHome();sync()
 
 </script></body></html>

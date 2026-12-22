@@ -2,7 +2,7 @@
 
 Hugin hjälper dig att välja utrustning, planera yrken och följa priser på auktionshuset i World of Warcraft Forever.
 
-**Version 0.26.2 · Friends Alpha**  
+**Version 0.26.3 · Friends Alpha**  
 Det interna mappnamnet är fortfarande FORGE. Behåll mappnamnet, filnamnen och dina sparade inställningar.
 
 ## Speltest med Hugin.exe
@@ -13,7 +13,7 @@ Hämta Windows-paketet under [Releases](https://github.com/soup-for-hands/Hugin/
 
 1. Stäng WoW. Om du redan har FORGE, ta en säkerhetskopia utanför AddOns och behåll WTF-mappen.
 2. Kopiera mappen [FORGE](FORGE) till `_forever_/Interface/AddOns/`. Kontrollera att filen ligger direkt i `AddOns/FORGE/FORGE.toc`.
-3. Starta spelet och skriv `/fg check`. Versionsnumret ska vara 0.26.2.
+3. Starta spelet och skriv `/fg check`. Versionsnumret ska vara 0.26.3.
 
 | Kommando | Funktion |
 | --- | --- |

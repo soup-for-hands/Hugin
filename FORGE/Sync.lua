@@ -5,6 +5,7 @@ local enabled,fastUntil,lastSent,previous,pending=false,0,-100,nil,false
 local serial=0
 local lastPad=-100
 local queued=false
+local bankOpen=false
 local function say(s) print("|cffffc24aHugin|r   "..s) end
 local function safe(v)
  if issecretvalue and issecretvalue(v) then error("restricted field") end
@@ -24,9 +25,9 @@ end
 local function item(id,n,slot)
  return '{"id":'..number(id)..',"name":'..str(nameOf(id))..',"count":'..number(n)..',"slot":'..number(slot)..'}'
 end
-local function bags()
+local function containers(indices)
  local counts,out,ids={},{},{}
- for b=0,NUM_BAG_SLOTS or 4 do
+ for _,b in ipairs(indices) do
   local size=(C_Container and C_Container.GetContainerNumSlots or GetContainerNumSlots)(b)
   assert(b~=0 or size>0)
   for j=1,size do
@@ -46,6 +47,65 @@ local function bags()
  end
  table.sort(ids)
  for _,id in ipairs(ids) do out[#out+1]=item(id,counts[id],0) end
+ return out
+end
+local function bags()
+ local indices={}
+ for b=0,NUM_BAG_SLOTS or 4 do indices[#indices+1]=b end
+ return containers(indices)
+end
+local function bank()
+ if not bankOpen then error("bank closed") end
+ local indices={}
+ local main=(Enum and Enum.BagIndex and Enum.BagIndex.Bank) or BANK_CONTAINER
+ if not main then error("bank API unavailable") end
+ indices[#indices+1]=main
+ if Enum and Enum.BagIndex then
+  for i=1,7 do
+   local id=Enum.BagIndex["BankBag_"..i]
+   if id then indices[#indices+1]=id end
+  end
+ end
+ if #indices==1 and NUM_BANKBAGSLOTS and NUM_BAG_SLOTS then
+  for i=1,NUM_BANKBAGSLOTS do indices[#indices+1]=NUM_BAG_SLOTS+i end
+ end
+ local n=(C_Container and C_Container.GetContainerNumSlots or GetContainerNumSlots)(main)
+ assert(n>0)
+ return containers(indices)
+end
+local function signed(v)
+ assert(type(safe(v))=="number" and v==math.floor(v));return tostring(v)
+end
+-- Exportera bokförda kundtransaktioner, utan postnamn eller meddelandetext.
+local function trades()
+ local out={}
+ for i,r in ipairs(F.desk().log or {}) do
+  if i>100 then break end
+  local gain=r.gain and signed(r.gain) or "null"
+  out[#out+1]='{"id":'..number(r.id)..',"name":'..str(r.name)..',"kind":'..str(r.kind)..',"count":'..number(r.n)..',"total":'..number(r.total)..',"at":'..number(r.at)..',"gain":'..gain..',"evidence":'..str(r.receipt and "receipt" or r.checkout and "checkout" or r.mail and "invoice" or "manual")..'}'
+ end
+ return out
+end
+local function receipts()
+ local out,rs={},F.tradeDB().receipts or {}
+ for i=#rs,math.max(1,#rs-99),-1 do
+  local r=rs[i]
+  out[#out+1]='{"name":'..str(r.name)..',"at":'..number(r.at)..',"gross":'..number(r.gross)..',"net":'..number(r.net)..',"count":'..(r.qty and number(r.qty) or "null")..',"gain":'..(r.gain and signed(r.gain) or "null")..'}'
+ end
+ return out
+end
+local function talents()
+ local out={}
+ local id=C_ClassTalents.GetActiveConfigID()
+ local cfg=C_Traits.GetConfigInfo(id)
+ for _,tree in ipairs(cfg.treeIDs) do
+  for _,node in ipairs(C_Traits.GetTreeNodes(tree)) do
+   local n=C_Traits.GetNodeInfo(id,node)
+   if n and n.currentRank and n.currentRank>0 then
+    out[#out+1]='{"node":'..number(node)..',"rank":'..number(n.currentRank)..'}'
+   end
+  end
+ end
  return out
 end
 local function gear()
@@ -92,7 +152,8 @@ local function capture()
   ',"class":',str(UnitClass("player")),',"zone":',str(GetZoneText()),
   ',"xp":',number(UnitXP("player")),',"maxXP":',number(UnitXPMax("player")),
   ',"money":',number(GetMoney()),',"gear":',section(gear),
-  ',"bags":',section(bags),',"skills":',section(skills),'}'})
+  ',"bags":',section(bags),',"bank":',section(bank),',"skills":',section(skills),
+  ',"talents":',section(talents),',"trades":',section(trades),',"receipts":',section(receipts),'}'})
 end
 local function emit(force,pad)
  local data=capture()
@@ -133,7 +194,8 @@ local function send(force,flush)
  local ok=pcall(emit,force,flush or GetTime()<fastUntil or F.db.autoBridge and GetTime()-lastPad>=20)
  if not ok then say("Snapshot failed. Check the game APIs or retry outside combat.") end
 end
-bus:SetScript("OnEvent",function()
+bus:SetScript("OnEvent",function(_,event)
+ if event=="BANKFRAME_OPENED" then bankOpen=true elseif event=="BANKFRAME_CLOSED" then bankOpen=false end
  if enabled and not pending and not InCombatLockdown() then
   pending=true
   C_Timer.After(math.max(.6,lastSent+4-GetTime()),function()
@@ -142,7 +204,7 @@ bus:SetScript("OnEvent",function()
   end)
  end
 end)
-for _,evt in ipairs({"PLAYER_MONEY","BAG_UPDATE_DELAYED","PLAYER_EQUIPMENT_CHANGED","PLAYER_XP_UPDATE","PLAYER_LEVEL_UP","ZONE_CHANGED","ZONE_CHANGED_NEW_AREA","SKILL_LINES_CHANGED","PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD"}) do
+for _,evt in ipairs({"PLAYER_MONEY","BAG_UPDATE_DELAYED","PLAYER_EQUIPMENT_CHANGED","PLAYER_XP_UPDATE","PLAYER_LEVEL_UP","ZONE_CHANGED","ZONE_CHANGED_NEW_AREA","SKILL_LINES_CHANGED","PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD","BANKFRAME_OPENED","BANKFRAME_CLOSED","PLAYERBANKSLOTS_CHANGED","PLAYERBANKBAGSLOTS_CHANGED","MAIL_INBOX_UPDATE","TRAIT_CONFIG_UPDATED"}) do
  F.safe(bus.RegisterEvent,bus,evt)
 end
 function F.sync(mode)

@@ -42,14 +42,15 @@ class Reader:
                 return
             if any(type(x.get(k)) is not int or x[k] < 0 for k in ("money", "level")) or not x["level"]:
                 return
-            for field in ("skills", "bags", "gear"):
+            for field in ("skills", "bags", "gear", "bank", "talents", "trades", "receipts"):
                 if x.get(field) is not None and (not isinstance(x[field], list) or
                         not all(isinstance(row, dict) for row in x[field])):
                     return
             x.update(stamp=stamp, seq=seq)
             json.dumps(x, allow_nan=False)
             self.packet = x
-            self.characters[identity(x)] = x
+            identity_key=identity(x)
+            self.characters[identity_key]=merge_snapshot(self.characters.get(identity_key,{}),x)
         except (ValueError, RecursionError):
             self.key = None
 
@@ -77,6 +78,15 @@ class Reader:
 def identity(x):
     return x.get("guid") or "|".join(str(x.get(k,"")) for k in ("realm","name","class"))
 
+def merge_snapshot(old,x):
+    if x["stamp"]<old.get("stamp",0):return old
+    x=dict(x)
+    if isinstance(x.get("bank"),list):x["bankStamp"]=x.get("bankStamp",x["stamp"])
+    elif isinstance(old.get("bank"),list):x["bank"]=old["bank"];x["bankStamp"]=old.get("bankStamp",old["stamp"])
+    for field in ("talents","trades","receipts"):
+        if x.get(field) is None and old.get(field) is not None:x[field]=old[field]
+    return x
+
 def remember(cache, packets):
     path=cache.with_name("characters.json")
     try:
@@ -90,7 +100,7 @@ def remember(cache, packets):
             if x.get("guid"):
                 legacy=dict(x);legacy.pop("guid",None);legacy.pop("realm",None)
                 previous.pop(identity(legacy),None)
-            previous[key]=x
+            previous[key]=merge_snapshot(old,x)
     tmp=path.with_suffix(".tmp")
     tmp.write_text(json.dumps(previous),encoding="utf-8")
     tmp.replace(path)
@@ -336,3 +346,50 @@ def market_news(path,market):
             change=round((history[-1][1]/history[0][1]-1)*100,1)
             if abs(change)>=10:report.append(dict(id=int(id),name=name,change=change,first=history[0][0],last=history[-1][0]))
     return sorted(report,key=lambda r:-abs(r["change"]))
+
+def backup_names(folder):
+    root=folder/"backups"
+    return sorted([p.name for p in root.glob("*") if p.is_dir() and not p.is_symlink() and re.fullmatch(r"\d{8}-\d{6}",p.name) and (p/"market.sqlite3").is_file()],reverse=True)
+
+def request_restore(folder,name):
+    if name not in backup_names(folder):raise ValueError("Invalid backup")
+    pending=folder/"restore.pending"
+    tmp=pending.with_suffix(".tmp")
+    tmp.write_text(name,encoding="utf-8");tmp.replace(pending)
+
+def restore_pending(folder):
+    """Återställ endast vid nästa start, innan någon tråd öppnar databasen."""
+    import shutil
+    pending=folder/"restore.pending"
+    if not pending.exists():return None
+    name=pending.read_text("utf-8")
+    if name not in backup_names(folder):raise ValueError("Invalid restore request")
+    source=folder/"backups"/name
+    path=folder/"market.sqlite3"
+    files=("market.sqlite3","character.json","characters.json","icons.enabled")
+    with sqlite3.connect(source/"market.sqlite3") as db:
+        if db.execute("PRAGMA quick_check").fetchone()[0]!="ok":raise ValueError("Invalid SQLite backup")
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE name='meta'").fetchone():raise ValueError("Unknown schema")
+    for f in ("character.json","characters.json"):
+        if (source/f).exists() and not isinstance(json.loads((source/f).read_text("utf-8")),dict):raise ValueError("Invalid character backup")
+    # Säkerhetskopiera nuvarande tillstånd separat, utan att rotera bort vald backup.
+    safe=folder/("before-restore-"+time.strftime("%Y%m%d-%H%M%S"))
+    safe.mkdir(exist_ok=True)
+    if path.exists():
+        with sqlite3.connect(path) as old,sqlite3.connect(safe/path.name) as dst:old.backup(dst)
+    for f in files[1:]:
+        if (folder/f).exists():shutil.copy2(folder/f,safe/f)
+    def replace(src,f):
+        if (src/f).is_file():
+            tmp=folder/(f+".restore-tmp")
+            shutil.copy2(src/f,tmp);tmp.replace(folder/f)
+        else:(folder/f).unlink(missing_ok=True)
+    try:
+        # Frånkopplad SQLite, kopian skapades med backup-API.
+        for suffix in ("-wal","-shm","-journal"):(folder/(path.name+suffix)).unlink(missing_ok=True)
+        for f in files:replace(source,f)
+    except OSError:
+        for f in files:replace(safe,f)
+        raise
+    pending.unlink()
+    return name
