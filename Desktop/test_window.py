@@ -9,7 +9,7 @@ if not chrome:
     raise SystemExit("Google Chrome required for window tests")
 fixture="""<script>
 window.fetch=async route=>({ok:true,json:async()=>route==='state'?{
- desktop:'0.26.0', action:'Check for updates',character:{name:'Bengt Hoven',class:'Warrior',
+ desktop:'0.26.1', action:'Check for updates',character:{name:'Bengt Hoven',class:'Warrior',
  level:27,zone:'Orgrimmar',money:85452,stamp:Date.now()/1000,xp:3100,maxXP:22000,
  skills:[{name:'Mining',rank:119,cap:150}],bags:[{name:'Copper Ore',id:2770,count:7}],gear:[]}
 }:{market:'umbral:eu:113',count:1,stamp:Date.now()/1000,status:'Test',knowledge:[],candles:[],
@@ -18,6 +18,11 @@ window.fetch=async route=>({ok:true,json:async()=>route==='state'?{
 checks="""<script>
 setTimeout(async()=>{
  function check(ok,step){if(!ok){document.title='Failed '+step;throw Error(step)}}
+ setup({setup:true,scanned:true,paths:['D:/Games/WoW/_forever_']})
+ check(document.getElementById('gamePath').value==='D:/Games/WoW/_forever_','detected folder')
+ check(!document.getElementById('setup').hidden,'setup visible')
+ setup({setup:false})
+ check(document.getElementById('setup').hidden,'setup closed')
  check(document.querySelector('#hero').textContent.includes('Bengt Hoven'),'sync')
  for(const name of ['prof','settings','characterView']){
   document.querySelector('[data-page='+name+']').click()

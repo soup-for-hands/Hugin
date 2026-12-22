@@ -69,3 +69,7 @@ Classic, Desktop och README har ny färgsättning eller symbol. Ingen separat ik
 ## [0017](../.hugin/history/0017-2026-12-22/HANDOVER.md) – Desktop 0.26.0
 
 Nytt Windows-skal, meddelandefält, lokal karaktärscache, fem vyer och valfria ikoner redo för test.
+
+## [0018](../.hugin/history/0018-2026-12-22/HANDOVER.md) – DESK-018
+
+Automatisk sökning, inklistring och val av spelmapp i Overview.

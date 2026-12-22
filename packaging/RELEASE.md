@@ -1,7 +1,5 @@
-## Hugin Desktop 0.26.0 – speltest
+## Hugin 0.26.1 – enklare första start
 
-Hämta hela Hugin-0.26.0-Windows-x64.zip för nya startprogrammet. Avsluta gamla Hugin och packa upp i en ny skrivbar mapp. Kör Hugin.exe. För att behålla historiken kan du kopiera local medan båda versionerna är stängda.
+Hugin öppnar Overview direkt. En sparad giltig spelmapp används automatiskt. Vid första start söker Hugin efter WoW lokalt. Bekräfta rätt mapp med Connect, klistra in sökvägen eller använd Browse.
 
-Overview visar senaste karaktärssynk. Öppna Character och välj ett föremål för pris och antal i väskan. Professions visar nivåer. Settings innehåller uppdateringar och frivillig ikonhämtning. Ingen AI.
-
-Appfönstret använder Edge i appläge, med vanlig webbläsare som reserv. Högerklicka på korpen vid klockan för GitHub-inloggning och Exit Hugin. I spelet kör du /reload efter uppdatering och /fg sync auto utanför strid. Windows-programmet är osignerat.
+Fast i gamla mappväljaren? Avbryt och packa upp hela Windows-paketet i en ny mapp. Om 0.26.0 redan fungerar väljer du Check for updates i Settings och startar om Hugin via Exit Hugin i meddelandefältet. Startprogrammet är fortfarande osignerat.

@@ -26,3 +26,7 @@ Jämför korpskisser i menystorlek med Max. Bevara prioriteringarna från 0015.
 ## [0017](../.hugin/history/0017-2026-12-22/HANDOVER.md) – Desktop 0.26.0
 
 Windows-test, startprogramsuppdatering, yrkesplanering, marknadssignaler och overlay före AI.
+
+## [0018](../.hugin/history/0018-2026-12-22/HANDOVER.md) – DESK-018
+
+Verifiera första start på Windows och ordna betrodd kodsignering inför publik release.

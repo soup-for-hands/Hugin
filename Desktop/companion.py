@@ -14,37 +14,105 @@ import bridge
 import forge_desktop
 import update_addons as updater
 
-VERSION = "0.26.0"
+VERSION = "0.26.1"
 REPO = "repos/soup-for-hands/Hugin"
 MODULES = ("companion.py", "bridge.py", "forge_desktop.py", "update_addons.py", "index.html")
 
 
 def pick_folder():
     import ctypes as c
-    from ctypes import wintypes as w
-    class Browse(c.Structure):
-        _fields_ = [("owner",w.HWND),("root",c.c_void_p),("display",w.LPWSTR),
-                    ("title",w.LPCWSTR),("flags",w.UINT),("callback",c.c_void_p),
-                    ("param",w.LPARAM),("image",c.c_int)]
-    shell,ole=c.windll.shell32,c.windll.ole32
-    shell.SHBrowseForFolderW.restype=c.c_void_p
-    initialized=ole.OleInitialize(None)>=0
+    import uuid
+    ole=c.OleDLL("ole32")
+    ptr=c.c_void_p
+    def guid(value):
+        return c.create_string_buffer(uuid.UUID(value).bytes_le)
+    def call(obj,index,*args):
+        table=c.cast(obj,c.POINTER(c.POINTER(ptr)))[0]
+        fn=c.WINFUNCTYPE(c.c_long,ptr,*([ptr]*len(args)))(table[index])
+        result=fn(obj,*args)
+        if result<0:
+            raise OSError(result,"Folder selection failed")
+    ole.CoInitializeEx(None,2)
+    dialog=ptr()
     try:
-        display=c.create_unicode_buffer(260)
-        info=Browse(None,None,c.cast(display,w.LPWSTR),"Select your WoW _forever_ folder (contains Interface and Logs)",0x51)
-        ptr=shell.SHBrowseForFolderW(c.byref(info))
-        if not ptr:
-            raise SystemExit(0)
+        ole.CoCreateInstance(guid("dc1c5a9c-e88a-4dde-a5a1-60f82a20aef7"),None,1,
+                             guid("d57c7288-d4ad-4768-be02-9d969532d960"),c.byref(dialog))
+        options=c.c_uint()
+        call(dialog,10,c.byref(options))
+        call(dialog,9,options.value|0x20|0x40|0x800|0x2000000)
+        call(dialog,17,c.create_unicode_buffer("Choose World of Warcraft or _forever_"))
         try:
-            path=c.create_unicode_buffer(260)
-            if shell.SHGetPathFromIDListW(c.c_void_p(ptr),path):
-                return path.value
-            raise ValueError("Invalid game path")
+            call(dialog,3,None)
+        except OSError as exc:
+            if exc.errno==-2147023673:
+                return ""
+            raise
+        item=ptr()
+        call(dialog,20,c.byref(item))
+        try:
+            name=ptr()
+            call(item,5,0x80058000,c.byref(name))
+            try:
+                return c.wstring_at(name)
+            finally:
+                c.windll.ole32.CoTaskMemFree(name)
         finally:
-            ole.CoTaskMemFree(c.c_void_p(ptr))
+            call(item,2)
     finally:
-        if initialized:
-            ole.OleUninitialize()
+        if dialog:call(dialog,2)
+        c.windll.ole32.CoUninitialize()
+
+
+def game_path(value):
+    value=value.strip().strip('"')
+    if not value or len(value)>1024 or any(ord(v)<32 for v in value):
+        raise ValueError()
+    path=Path(value)
+    if not path.is_absolute() or (os.name=="nt" and len(path.drive)!=2):
+        raise ValueError()
+    if path.name.lower()=="addons":
+        return updater.verify_addons(path)
+    if path.name.lower()=="interface":
+        path=path.parent
+    if path.name.lower()!="_forever_":
+        path=path/"_forever_"
+    return updater.verify_addons(path/"Interface"/"AddOns")
+
+
+def candidates(root):
+    yield root.parent
+    if os.name!="nt":
+        return
+    import winreg
+    import ctypes
+    for hive in (winreg.HKEY_CURRENT_USER,winreg.HKEY_LOCAL_MACHINE):
+        for view in (winreg.KEY_WOW64_32KEY,winreg.KEY_WOW64_64KEY):
+            try:
+                with winreg.OpenKey(hive,r"SOFTWARE\Blizzard Entertainment\World of Warcraft",0,winreg.KEY_READ|view) as key:
+                    location=Path(winreg.QueryValueEx(key,"InstallPath")[0])
+                    yield location
+                    yield location.parent
+            except (OSError,TypeError):
+                pass
+    for drive in "CDEFGHIJKLMNOPQRSTUVWXYZAB":
+        base=Path(drive+":/")
+        if ctypes.windll.kernel32.GetDriveTypeW(str(base))==3:
+            for parent in ("","Games","Program Files (x86)","Program Files","Blizzard","Spel","Battle.net"):
+                yield base/parent/"World of Warcraft"
+                yield base/parent/"WoW"
+            yield base
+
+
+def discover(paths):
+    found=[]
+    for path in paths:
+        try:
+            addons=game_path(str(path))
+            if addons not in found:
+                found.append(addons)
+        except (OSError,ValueError,RuntimeError):
+            continue
+    return found
 
 
 def show_window(local,url):
@@ -60,25 +128,6 @@ def show_window(local,url):
             except OSError:
                 continue
     forge_desktop.webbrowser.open(url)
-
-
-def choose_game(local):
-    config = local / "game.txt"
-    path = config.read_text("utf-8").strip() if config.exists() else ""
-    while True:
-        if not path:
-            path = pick_folder() if os.getenv("HUGIN_TRAY") else input("Paste your WoW _forever_ folder path, then press Enter: ").strip().strip('"')
-        try:
-            game = Path(path).resolve()
-            addons = updater.verify_addons(game / "Interface" / "AddOns")
-            config.write_text(str(addons.parent.parent), encoding="utf-8")
-            return addons
-        except (ValueError, OSError):
-            if os.getenv("HUGIN_TRAY"):
-                import ctypes
-                ctypes.windll.user32.MessageBoxW(None,"Choose a readable _forever_ folder containing Interface/AddOns.", "Hugin",48)
-            print("Select _forever_ containing Interface/AddOns.")
-            path = ""
 
 
 def stage(payload, root, tag, digest):
@@ -216,7 +265,6 @@ def updates(root, addons, state):
 def run(root):
     print("Hugin", VERSION, "· Keep this window open. Press Ctrl+C to exit.", flush=True)
     local = root / "local"
-    addons = choose_game(local)
     state = Panel()
     state["desktop"]=VERSION
     if os.getenv("HUGIN_TRAY"):
@@ -238,7 +286,29 @@ def run(root):
             threading.Thread(target=monitor,daemon=True).start()
             show_window(local,url)
         state.window=window
-    log = addons.parent.parent / "Logs" / "General.log"
-    threading.Thread(target=bridge.watch, args=(log, state, local/"character.json"), daemon=True).start()
-    threading.Thread(target=updates, args=(root, addons, state), daemon=True).start()
+    config=local/"game.txt"
+    state.update(setup=True,paths=[],update="",log="Choose your WoW installation")
+    def connect(value):
+        addons=game_path(value)
+        with state.lock:
+            if not state["setup"]:raise ValueError()
+            game=addons.parent.parent
+            temp=local/"game.tmp"
+            temp.write_text(str(game),encoding="utf-8")
+            temp.replace(config)
+            state.update(setup=False,game=str(game),update="Checking installation",log="Waiting for game")
+            threading.Thread(target=bridge.watch,args=(game/"Logs"/"General.log",state,local/"character.json"),daemon=True).start()
+            threading.Thread(target=updates,args=(root,addons,state),daemon=True).start()
+    state.connect=connect
+    state.browse=pick_folder
+    def locate():
+        if config.exists():
+            try:
+                connect(config.read_text("utf-8"))
+                return
+            except (OSError,ValueError,RuntimeError):
+                pass
+        found=discover(candidates(root))
+        state.update(paths=[str(a.parent.parent) for a in found],scanned=True)
+    threading.Thread(target=locate,daemon=True).start()
     forge_desktop.main(state, ["--provider", "umbral", "--database", str(local / "market.sqlite3")])

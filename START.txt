@@ -1,1 +1,1 @@
-HUGIN 0.26.0 – se packaging/START.txt för Windows-paketet.
+HUGIN 0.26.1 – se packaging/START.txt för Windows-paketet.

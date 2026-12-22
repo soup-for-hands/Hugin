@@ -139,3 +139,21 @@ class DesktopWindowTests(unittest.TestCase):
                 c.forge_desktop.classic_icon(root,"../1")
             (root/"42.jpg").write_bytes(b"cache")
             self.assertEqual(c.forge_desktop.classic_icon(root,"42"),b"cache")
+
+class GameDiscoveryTests(unittest.TestCase):
+    def test_multiple_and_duplicates(self):
+        with tempfile.TemporaryDirectory() as folder:
+            roots=[Path(folder)/n for n in ('Game A','Game B')]
+            for p in roots:
+                (p/'_forever_/Interface/AddOns').mkdir(parents=True)
+            folders=[p/'_forever_/Interface/AddOns' for p in roots]
+            self.assertEqual(c.discover([*roots,*folders,roots[0]/'_forever_',Path(folder)/'unknown']),folders)
+            self.assertEqual(c.game_path('"'+str(folders[0].parent)+'"'),folders[0])
+
+    def test_reject_unrelated(self):
+        with tempfile.TemporaryDirectory() as folder:
+            retail=Path(folder)/'_retail_/Interface/AddOns'
+            retail.mkdir(parents=True)
+            for value in (str(retail),str(retail.parent.parent),'','relative',str(retail)+'\nother'):
+                with self.assertRaises(ValueError):
+                    c.game_path(value)

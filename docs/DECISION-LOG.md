@@ -43,3 +43,7 @@ Använd ett mindre enfärgat menytecken, bevara originalet för minikarta och Ab
 ## [0017](../.hugin/history/0017-2026-12-22/HANDOVER.md) – Desktop 0.26.0
 
 Karaktären först, ursprunglig färgpalett och AI sist. Använd Edge i appläge med separat lokal profil.
+
+## [0018](../.hugin/history/0018-2026-12-22/HANDOVER.md) – DESK-018
+
+Föreslå WoW-mapp i Overview och invänta bekräftelse första gången.

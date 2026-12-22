@@ -104,3 +104,7 @@ Slutlig detaljnivå för menykorpen är öppen. Kontrollera läsbarheten vid lå
 ## [0017](../.hugin/history/0017-2026-12-22/HANDOVER.md) – Desktop 0.26.0
 
 WinError 5 hanteras per version. Faktiska filrättigheter och Windows-skalet behöver speltest. Uppdateraren ersätter ännu inte Hugin.exe.
+
+## [0018](../.hugin/history/0018-2026-12-22/HANDOVER.md) – DESK-018
+
+Register och ny Windows-dialog kräver speltest. Osignerat program kan ge SmartScreen-varning.

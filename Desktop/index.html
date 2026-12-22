@@ -58,6 +58,18 @@ th,td{border-color:var(--edge)}th{z-index:1}
 <main><header><h1 id="pageTitle">Overview</h1><input id="quick" type="search" placeholder="Search market by item or ID  ·  Ctrl K" aria-label="Search market"></header>
 <div id="notice" class="syncbar"><span id="updates"></span><button id="updateAddon" hidden></button></div>
 <article id="overview">
+<section id="setup" class="box" hidden style="margin-bottom:20px">
+<div class="eye">World of Warcraft · Forever</div>
+<h2 id="locTitle">Connect your game</h2>
+<p id="location" class="muted" role="status">Looking for _forever_…</p>
+<form id="gameForm">
+<select id="locations" aria-label="Detected games" hidden style="max-width:100%"></select>
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+<input style="flex:1 1 270px;margin:6px 0;min-width:0" id="gamePath" maxlength="1024" placeholder="Paste your World of Warcraft or _forever_ folder" aria-label="Game path" required>
+<button type="button" id="browse">Browse…</button>
+<button class="primary" id="connect">Connect</button>
+</div></form></section>
+
 <section class="box" id="player"><div class="eye" id="sync">Checking game log…</div>
 <h2 id="hero">Connect your character</h2><div id="zone" class="muted">In WoW, type /fg sync auto outside combat.</div>
 <div id="character" hidden><div class="stats"><div><small>Wallet</small><div class="metric" id="gold"></div></div><div><small>Experience</small><div class="metric" id="xp"></div><progress id="xpBar"></progress></div><div><small>Equipment</small><div class="metric" id="equipped"></div></div></div></div></section>
@@ -71,7 +83,7 @@ th,td{border-color:var(--edge)}th{z-index:1}
 <section class="box" id="inspect" hidden><button style="float:right" id="dismiss" aria-label="Close inspection">×</button><div class="eye" id="owned"></div><h2 id="detail">Select an item</h2><small id="chartnote">Daily candles of sampled lowest asking prices. Missing days are not filled.</small><svg class="chart" id="chart" viewBox="0 0 500 245" role="img" aria-label="Daily lowest asking price candles"></svg><div id="days" class="scroll"></div><div id="refs" class="scroll"></div><div id="marketContext" class="scroll"></div></section></div>
 <section class="box knowledge" hidden><h2>Knowledge index</h2><small id="kb">Optional community dataset. Import it from the included launcher.</small><div id="knowledge"></div></section>
 </article>
-<article id="settings" hidden><section class="box"><h2>Installation</h2><div id="install"></div><p class="muted">Right-click the Hugin tray icon to sign in to GitHub or exit Desktop. Updates load on restart.</p></section>
+<article id="settings" hidden><section class="box"><h2>Installation</h2><p id="gameFolder" style="overflow-wrap:anywhere">Connect WoW from Overview.</p><div id="install"></div><p class="muted">Right-click the Hugin tray icon to sign in to GitHub or exit Desktop. Updates load on restart.</p></section>
 <section class="box"><h2>Character sync</h2><p>In WoW, use /fg sync auto to keep your snapshot current. Use /fg sync off to stop sharing new snapshots.</p><button id="copy" hidden>Copy snapshot</button><label id="prefs"><input type="checkbox" id="icons">Cache Classic icons from Wowhead</label><small>Optional. Requests item IDs and icon names only. Cached icons may differ in Forever.</small></section>
 <section class="box"><h2>Market data</h2><small id="status"></small><div class="stats"><div><small>Market / provider</small><div class="metric" id="market">—</div></div><div><small>Latest accepted snapshot</small><div class="metric" id="stamp">—</div></div><div><small>Unambiguous priced items</small><div class="metric" id="count">—</div></div></div><p class="muted" id="scope"></p><button id="funds" disabled>Use available gold for deals</button>
 <footer><a href="https://umbralmarket.com/forever" target="_blank" rel="noopener noreferrer">Data by Umbral Market</a> · <a href="https://auctionhouse.tk.gg/data/" target="_blank" rel="noopener noreferrer">AuctionHouse TK</a> · <a href="https://forever-gold.de/en/developers" target="_blank" rel="noopener noreferrer">forever-gold.de</a> · <a href="https://forever-ah.com/api/" target="_blank" rel="noopener noreferrer">Forever AH</a> · Blizzard Battle.net API · <a href="https://github.com/foreverfraddons/forever-db" target="_blank" rel="noopener noreferrer">Community forever-db</a>. * Regional/day is a third-party estimate; gap is an asking-price discount, not a realized margin. Market archives capped at 29 days; no character uploads. Verify auction house and price in game before trading.</footer></section></article>
@@ -238,9 +250,45 @@ updateButton.onclick=async()=>{
     set('updates','Working…')
   }catch{set('updates','Request failed · refresh and retry')}
 }
+let populated=false
+function setup(d){
+ el('setup').hidden=!d.setup
+ el('player').hidden=!!d.setup
+ if(d.game)set('gameFolder',d.game)
+ if(!d.setup||populated||!d.scanned)return
+ populated=true
+ const paths=d.paths||[],input=el('gamePath'),select=el('locations')
+ if(input.value)return
+ if(paths.length===1){
+  input.value=paths[0];set('locTitle','World of Warcraft found')
+  set('location','Confirm the folder below to connect Hugin.')
+ }else if(paths.length>1){
+  select.hidden=false;select.add(new Option('Choose installation…',''))
+  for(const path of paths)select.add(new Option(path,path))
+  select.onchange=()=>input.value=select.value
+  set('location','Multiple installations found. Choose the one you play.')
+ }else set('location','Choose the game folder or paste its path below.')
+}
+async function choose(action){
+ const input=el('gamePath')
+ populated=true
+ el('connect').disabled=el('browse').disabled=true
+ try{
+  const res=await fetch(action,{method:'POST',headers:{'X-Forge-Panel':'1'},body:action==='connect'?input.value:''})
+  if(!res.ok)throw Error()
+  const path=await res.json()
+  if(path){input.value=path;set('location','Confirm the folder below to connect Hugin.')}
+  if(action==='connect'){set('location','Connected');el('setup').hidden=true}
+ }catch{
+  set('location',action==='browse'?'Paste the folder path instead.':'Check that the folder contains _forever_ with Interface and AddOns, and that Hugin can save settings.')
+ }finally{el('connect').disabled=el('browse').disabled=false}
+}
+el('browse').onclick=()=>choose('browse')
+el('gameForm').onsubmit=e=>{e.preventDefault();choose('connect')}
 async function sync(){
  try{
   const r=await fetch('state',{headers:{'X-Forge-Panel':'1'}}),d=await r.json(),x=d.character
+  setup(d)
   const age=x?Math.max(0,Math.floor(Date.now()/1000)-x.stamp):0
   set('updates',d.update||'')
   updateButton.hidden=!d.action
