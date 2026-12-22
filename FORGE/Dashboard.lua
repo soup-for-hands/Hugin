@@ -4,7 +4,7 @@ local sizes={"Compact","Standard","Expanded"}
 local heights={70,112,162}
 -- Shared appearance roles for the main workspace and its dashboard.
 local palettes={
- Classic={gold={.91,.73,.43},paper={.94,.91,.85},muted={.75,.73,.69},root={.067,.063,.056},body={.095,.087,.075},card={.13,.119,.10},side={.085,.078,.067},line={.34,.27,.17},button={.15,.137,.116},active={.24,.19,.12}},
+ Classic={gold={0.72549,0.60784,0.38431},paper={0.87451,0.84706,0.77647},muted={0.70196,0.67059,0.59608},root={0.07059,0.06667,0.05882},body={0.0902,0.08627,0.07059},card={0.13725,0.12157,0.09804},side={0.09804,0.0902,0.07059},line={0.31765,0.27843,0.2},button={0.16078,0.1451,0.11765},active={0.25098,0.20784,0.12941}},
  Slate={gold={.89,.77,.53},paper={.92,.94,.96},muted={.70,.75,.80},root={.061,.075,.09},body={.082,.10,.12},card={.115,.137,.16},side={.071,.085,.103},line={.25,.32,.38},button={.13,.16,.19},active={.19,.25,.30}}
 }
 local themes={"Classic","Slate"}

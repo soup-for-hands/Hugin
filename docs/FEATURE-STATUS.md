@@ -61,3 +61,7 @@ Desktop har Check for updates, Update och Retry. Lokalt testat, Windows och Fore
 ## 0.25.4 – [pass 0015](../.hugin/history/0015-2026-12-22/HANDOVER.md)
 
 UI-002/005/007 implementerade för speltest. UI-001/003/004/006 och PROF-002/003 delvis åtgärdade. Full automatisk materialplanering återstår.
+
+## [0016](../.hugin/history/0016-2026-12-22/HANDOVER.md) – UI-007
+
+Classic, Desktop och README har ny färgsättning eller symbol. Ingen separat ikon i meddelandefältet ännu.

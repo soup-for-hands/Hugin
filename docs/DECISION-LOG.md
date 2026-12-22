@@ -35,3 +35,7 @@ Max vill kunna uppdatera medan spelet körs. Manuell installation då, automatis
 ## 0.25.4 – [pass 0015](../.hugin/history/0015-2026-12-22/HANDOVER.md)
 
 Behåll sex huvudmål och låt sällan använda verktyg ligga bakom Tools eller historikikoner. En inställningskategori åt gången. Återanvänd originalkorpen i liten storlek.
+
+## [0016](../.hugin/history/0016-2026-12-22/HANDOVER.md) – UI-007
+
+Använd ett mindre enfärgat menytecken, bevara originalet för minikarta och About.

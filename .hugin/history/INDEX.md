@@ -1,4 +1,5 @@
 # Utvecklingshistorik
+- [0016 – 2026-12-22 – Hugins menyikon och färger](0016-2026-12-22/HANDOVER.md)
 - [0015 – 2026-12-22 – Menyer, Settings och korpen](0015-2026-12-22/HANDOVER.md)
 - [0014 – 2026-12-22 – Uppdatering med öppet spel](0014-2026-12-22/HANDOVER.md)
 - [0013 – 2026-12-22 – Market Data och speltest 0.25.2](0013-2026-12-22/HANDOVER.md)

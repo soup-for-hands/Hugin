@@ -96,3 +96,7 @@ DESK-001/002 · Testa ny Update med öppet spel och /reload. Identisk cache kan 
 ## 0.25.4 – [pass 0015](../.hugin/history/0015-2026-12-22/HANDOVER.md)
 
 UI-001/003 kräver kontroll av bannerkanter, typsnitt och hover i Forever. UI-005 kräver dragtest. PROF-002/003 har förenklad navigering men manuell reservation kvar. TRN-002/003 och PROF-005 kvarstår.
+
+## [0016](../.hugin/history/0016-2026-12-22/HANDOVER.md) – UI-007
+
+Slutlig detaljnivå för menykorpen är öppen. Kontrollera läsbarheten vid låg skala.

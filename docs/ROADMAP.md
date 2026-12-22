@@ -18,3 +18,7 @@ Verifiera 0.25.3 med /fg check efter /reload före nästa marknadspass.
 ## 0.25.4 – [pass 0015](../.hugin/history/0015-2026-12-22/HANDOVER.md)
 
 Prioritera kontroll mot bilderna i 0015 och fortsätt med yrkesguidens materialbehov, PROF-005 och TRN-002/003.
+
+## [0016](../.hugin/history/0016-2026-12-22/HANDOVER.md) – UI-007
+
+Jämför korpskisser i menystorlek med Max. Bevara prioriteringarna från 0015.

@@ -69,9 +69,10 @@ local function scene()
  end
 end
 assert(F.raven and F.raven:find("Hugin.tga",1,true))
+assert(F.mark and F.mark~=F.raven and F.mark:find("Mark.tga",1,true))
 local branded=false
 for _,w in ipairs(widgets) do
- if w:visible() and w.texturePath==F.raven and w.drawWidth==34 then branded=true end
+ if w:visible() and w.texturePath==F.mark and w.drawWidth==28 then branded=true end
 end
 assert(branded and not find("< Back"))
 local art=assert(scene())

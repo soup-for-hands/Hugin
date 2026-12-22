@@ -37,6 +37,7 @@ with ZipFile(update,"w",ZIP_DEFLATED) as z:
     for name in MODULES:
         z.write("Desktop/"+name)
     assert Path("FORGE/Art/Hugin.tga").is_file()
+    assert Path("FORGE/Art/Mark.tga").is_file()
     z.write("FORGE/FORGE.toc")
     for line in toc.splitlines():
         if line.endswith(".lua"):

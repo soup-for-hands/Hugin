@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="80" viewBox="0 0 320 80">
+<rect width="320" height="80" rx="6" fill="#12110f"/>
+<g transform="translate(18 12) scale(1.4)">
+<path id="mark" fill="#b99b62" fill-rule="evenodd" d="M2 13Q10 5 18 6L13 3Q25 3 30 12Q39 16 39 22Q35 16 25 17Q32 18 36 20Q22 16 20 30L19 27Q16 34 10 37L13 31 5 36Q10 31 10 24Q6 27 2 27L8 20 1 24Q4 15 11 12ZM21 9Q24 10 28 12Q25 15 23 11ZM15 17Q19 13 24 15Q19 15 15 17Z"/>
+</g>
+<text x="90" y="52" font-family="sans-serif" font-size="33" letter-spacing="9" fill="#b99b62">HUGIN</text>
+</svg>
