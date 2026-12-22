@@ -1,4 +1,5 @@
 # Utvecklingshistorik
+- [0012 – 2026-12-21 – Hugin: enklare dagliga marknadsbeslut](0012-2026-12-21/HANDOVER.md)
 - [0011 – 2026-12-21 – Markets: rekommendationer först, färre vyer](0011-2026-12-21/HANDOVER.md)
 - [0010 – 2026-12-21 – Markets: Smart Selling utan fler flikar](0010-2026-12-21/HANDOVER.md)
 - [0009 – 2026-12-21 – Markets: Demand Intelligence och Wall watch](0009-2026-12-21/HANDOVER.md)

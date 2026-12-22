@@ -65,6 +65,25 @@ assert(btn and btn.scripts.OnClick);btn.scripts.OnClick(btn)
 local found=false
 for _,w in ipairs(widgets) do if w:visible() and type(w.txt)=="string" and w.txt:match("^Sell 4") then found=true end end
 assert(found)
+local searched
+F.searchAuction=function(rows) searched=rows[1];return "Search sent." end
+local sellButton
+for _,w in ipairs(widgets) do
+ if w:visible() and type(w.txt)=="string" and w.txt:match("^Sell 4") then sellButton=w.parent end
+end
+assert(sellButton and sellButton.scripts.OnClick);sellButton.scripts.OnClick(sellButton)
+assert(searched and searched.id==11 and searched.source=="AH" and find("Search sent."))
+-- Overview uses the same sale batch; it links to inventory, not a transaction.
+AuctionHouseFrame=CreateFrame("Frame",nil,UIParent)
+SlashCmdList.FORGE("home")
+local tip=F.marketNextAction();assert(tip and tip.kind=="Sell" and tip.id==11 and tip.value==3780)
+local tipButton
+for _,w in ipairs(widgets) do
+ if w:visible() and type(w.txt)=="string" and w.txt:match("^Sell 11") then tipButton=w.parent end
+end
+assert(tipButton and tipButton.scripts.OnClick,"Overview sell recommendation")
+tipButton.scripts.OnClick(tipButton);assert(find("In bags"))
+AuctionHouseFrame:Hide();assert(not F.marketNextAction())
 assert(find("All items") and not find("13") and not find("Watchlist"))
 click("All items")
 assert(find("Actions only"))
@@ -74,6 +93,7 @@ click("Clear");assert(find("Actions only"))
 click("Actions only");assert(not find("13"))
 -- Direct navigation resets traders to actionable opportunities, while Back stays contextual.
 click("Opportunities");assert(find("Research") and not find("All research"))
+searched=nil;click("Check AH >");assert(searched and searched.id==11 and searched.source=="AH")
 click("Research");assert(find("Price browser"))
 click("Opportunities");assert(find("Research") and not find("Price browser"))
 -- When crafting reservations cannot be verified, do not produce a sell batch.
@@ -81,4 +101,5 @@ db.queue={[9999999]=1}
 local blocked=F.saleCandidates(true)
 for _,v in ipairs(blocked) do assert(v.decision~="Sell" and v.decision~="Vendor") end
 assert(not next(F.sellableBagIDs()))
+print("PASS: Overview and both guarded AH shortcuts, hidden after AH closes")
 print("PASS: MKT-004/005 sized sell batches, deposit, own receipts, cost guard, vendor, uncertain reserves, bag hints and direct Markets action")

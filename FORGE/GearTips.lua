@@ -123,14 +123,14 @@ local function item(tip)
   end
  end
  if #notes>0 and tip.AddLine then
-  for _,s in ipairs(notes) do tip:AddLine("FORGE  ·  "..s,.94,.79,.51,true) end
+  for _,s in ipairs(notes) do tip:AddLine("Hugin  ·  "..s,.94,.79,.51,true) end
   if F.effectInfo[id] or F.setFor[id] or F.effectInfo[old] or F.setFor[old] then
    tip:AddLine("Stat scores exclude effects and set bonuses.",.78,.76,.71,true)
   end
  end
  for k=slot,last do
   local old=GetInventoryItemLink("player",k)
-  local title="FORGE  ·  "..(slot==11 and ("Ring "..(k-10)) or slot==13 and ("Trinket "..(k-12)) or "Equipped")
+  local title="Hugin  ·  "..(slot==11 and ("Ring "..(k-10)) or slot==13 and ("Trinket "..(k-12)) or "Equipped")
   if future then title=title.."  ·  Lv "..required end
   if not old then
    -- No percentage without a baseline.

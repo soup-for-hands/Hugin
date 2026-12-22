@@ -61,7 +61,7 @@ GameMenuFrame:Hide()
 event("PLAYER_REGEN_ENABLED")
 local menu
 for _,w in ipairs(widgets) do
- if w.kind=="Button" and w.txt=="FORGE" then assert(not menu);menu=w end
+ if w.kind=="Button" and w.txt=="Hugin" then assert(not menu);menu=w end
 end
 assert(menu and not menu:visible())
 GameMenuFrame:Show();GameMenuFrame.scripts.OnShow()

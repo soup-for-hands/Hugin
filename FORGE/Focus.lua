@@ -138,7 +138,7 @@ function F.focusUI(ui)
    F.observeGoal(kind,F.goalValue({kind=kind},ranks))
    ui.clear();err=nil;ui.first();F.invalidateTrade();F.resetUpgrades();refresh()
   end
-  txt(7,8,583,"Live goals    /    Gold is kept aside in FORGE trading budgets.",gold)
+  txt(7,8,583,"Live goals    /    Gold is kept aside in Hugin trading budgets.",gold)
   act(7,48,201,kind.."  >",function()
    for i,x in ipairs(types) do if kind==x then kind=types[i%#types+1];break end end
    ui.clear();err=nil;refresh()

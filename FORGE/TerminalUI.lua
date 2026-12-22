@@ -57,7 +57,12 @@ function F.terminalUI(ui)
    act(435,40,157,"Research",function() marketMode="Research";researchFilter="All research";searchNote=nil;ui.first();refresh() end)
    local selling=F.smartSaleSummary()
    if selling.items>0 then
-    txt(9,76,581,"Sell from bags: "..selling.top.name.." ×"..selling.top.listQty.."  ·  "..selling.items.." items / "..money(selling.net).." net est.",green,function() go("Inventory") end,24)
+    txt(9,76,448,"Sell from bags: "..selling.top.name.." ×"..selling.top.listQty.."  ·  "..money(selling.top.net).." net est.",green,function() go("Inventory") end,24)
+    txt(463,76,128,"Check AH >",gold,function()
+     local current=F.smartSaleSummary().top
+     if current and current.id==selling.top.id then check({{source="AH",id=current.id,name=current.name}})
+     else searchNote="Sale idea changed. Review the current batch.";noteAt=GetTime();refresh() end
+    end,24)
    elseif selling.vendorItems==0 then
     txt(9,76,581,"No supported bag sales. Review my items.",gray,function() go("Inventory") end,24)
    end
@@ -126,7 +131,7 @@ function F.terminalUI(ui)
     txt(505,y+4,88,({Sampling="No history",Pass="Skip",Steady="Normal",Check="Review"})[a.flag] or a.flag,a.profit and green or (a.flag=="Spike" or a.flag=="Thin low") and red or gray)
    end
   end
-  txt(7,315,585,mode=="Hot" and "Auto watchlist: recent discounts, seed items, demand and personal watches." or "Baseline needs three earlier hours across two dates. Ask gap is not a confirmed sale.",gray,nil,37)
+  txt(7,315,585,mode=="Hot" and "Smart watchlist: bags, learned professions, recent trades, discounts and demand." or "Baseline needs three earlier hours across two dates. Ask gap is not a confirmed sale.",gray,nil,37)
   act(188,362,215,"Refresh",function() reset() end)
  end
  local function current()

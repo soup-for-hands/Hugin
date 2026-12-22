@@ -217,7 +217,7 @@ function F.crateTip(tip,data)
  local _,bags=F.crateInventory()
  local t=F.fillPlan(row,1,q.hold,"cash",bags)
  if t.cash then
-  tip:AddLine("FORGE   "..summary(t).."   ·   "..cost(t.cash)..(t.old and "  (saved)" or t.missing>0 and "  (partial prices)" or ""),1,.80,.41,true)
+  tip:AddLine("Hugin   "..summary(t).."   ·   "..cost(t.cash)..(t.old and "  (saved)" or t.missing>0 and "  (partial prices)" or ""),1,.80,.41,true)
  end
 end
 function F.crateUI(ui)

@@ -82,3 +82,7 @@ Bildkopplingar finns i ../.hugin/history/0001-2026-12-21/references/INDEX.md. Ex
 ## Pass 0011
 - UI-003/005 och MKT-004/005: Markets-rail konsoliderad fem till tre primära destinationsknappar, sälj/vendor + köp på samma standardvy, research/scan-settings sekundärt, Inventory två lokala vyer istället för tre, actionable default och Back-state. Alla tidigare modeller/kommandon bevarade; visuellt speltest och annan duplicerad navigation kvar.
 - MKT-001–007 kvar till verklig Forever-validering. [Pass 0011](../.hugin/history/0011-2026-12-21/HANDOVER.md).
+
+## Pass 0012
+- MKT-004/005/006: Overview-rekommendation, read-only AH-genvägar och dynamisk Smart Watchlist implementerade/mockverifierade. Native sökrutans visuella beteende, kalibrering och verklig AH-interaktion kvar.
+- UI-003/007: Quick Search-dubbleringar borttagna och fler synliga FORGE-namn ersatta med Hugin; tekniska namn, sparformat och kommandon bevarade. Paketmigration, desktop och visuellt speltest kvar. [Pass 0012](../.hugin/history/0012-2026-12-21/HANDOVER.md).

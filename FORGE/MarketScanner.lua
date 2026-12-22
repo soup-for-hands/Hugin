@@ -90,6 +90,50 @@ local function bagCandidates()
  end
  return bagIDs
 end
+-- Session-local personal watch priorities. These are discovery hints, not buys.
+local smartRows,smartScores,smartAt={},{},nil
+function F.smartWatchCandidates()
+ local now=GetTime()
+ if smartAt and now>=smartAt and now-smartAt<30 then return smartRows,smartScores end
+ local scores,profScores={},{}
+ local function add(id,points)
+  if type(id)=="number" and id>0 and id==floor(id) then scores[id]=min(30,(scores[id] or 0)+points) end
+ end
+ local function recipe(r,p)
+  if not r then return end
+  add(r[5],p)
+  for id in pairs(r[8] or {}) do add(id,p) end
+ end
+ for id in pairs(bagCandidates()) do add(id,25) end
+ local db=F.tradeDB()
+ for id in pairs(F.db.plan and F.db.plan.hold or {}) do add(id,20) end
+ for spell,n in pairs(db.queue or {}) do if n>0 then recipe(F.bySpell[spell],20) end end
+ for _,prof in ipairs(F.myBooks()) do
+  for _,r in ipairs(F.byProf[prof] or {}) do
+   if F.learned(r)==true then
+    if r[5] and r[5]>0 then profScores[r[5]]=min(10,(profScores[r[5]] or 0)+3) end
+    for id in pairs(r[8] or {}) do profScores[id]=min(10,(profScores[id] or 0)+3) end
+   end
+  end
+ end
+ for id,p in pairs(profScores) do add(id,p) end
+ local d=F.desk()
+ for id,p in pairs(d.positions or {}) do if p.qty>0 then add(id,20) end end
+ local t=clock()
+ for _,r in ipairs(d.log or {}) do
+  if type(r.at)=="number" and t>=r.at and t-r.at<30*86400 then add(r.id,8) end
+ end
+ local rows={}
+ for id,score in pairs(scores) do
+  -- Bag candidates already have their own quota; do not crowd out other signals.
+  if not bagCandidates()[id] then rows[#rows+1]={id=id,score=score} end
+ end
+ table.sort(rows,function(a,b) return a.score==b.score and a.id<b.id or a.score>b.score end)
+ smartRows,smartScores={},{}
+ for i=1,min(#rows,40) do local r=rows[i];smartRows[i]=r;smartScores[r.id]=r.score end
+ smartAt=now
+ return smartRows,smartScores
+end
 local function worth(id,r)
  local p=r.p
  local ref,n,days=F.scoutReference(id)
@@ -98,17 +142,19 @@ local function worth(id,r)
  local watch=(F.db.watch or {})[id]
  local budget=F.spendable()*F.tradeDB().budget/100
  local bag=bagCandidates()[id]
+ local _,smart=F.smartWatchCandidates()
+ local personal=smart[id]
  if r.own or r.ambiguous then return 0,nil,ref end
  if p>budget then return bag and 25 or 0,nil,ref end
  local gain=ref and floor(ref*(100-F.db.options.fee)/100)-p
  local demand,adequate=F.scoutDemand(id)
  if not adequate then demand=nil end
- local score=(bag and 25 or 0)+(watch and 20 or 0)+(F.scoutSeeds[id] and 5 or 0)+min(15,(demand or 0)/2)
+ local score=(bag and 25 or 0)+(watch and 20 or 0)+(personal and min(15,personal) or 0)+(F.scoutSeeds[id] and 5 or 0)+min(15,(demand or 0)/2)
  if gain and gain>=F.minFlip() and gain>=p*.10 then
   score=score+35+min(35,100*gain/p)+min(15,gain/1000)
  elseif target and p<=target then score=score+50
  else gain=nil end
- if not bag and not gain and not watch and not F.scoutSeeds[id] and not demand and not (target and p<=target) then score=0 end
+ if not bag and not gain and not watch and not personal and not F.scoutSeeds[id] and not demand and not (target and p<=target) then score=0 end
  return score,gain,ref
 end
 local function candidateRows()
@@ -307,6 +353,14 @@ local function pickKeys()
    seen[id]=clock();n=n+1
   end
  end
+ local smartCount=0
+ for _,r in ipairs(F.smartWatchCandidates()) do
+  local id=r.id
+  if n<50 and smartCount<10 and not requested[id] and clock()-(seen[id] or 0)>=25 then
+   requested[id]=known[id] and not known[id].ambiguous and known[id].key or keyCopy({itemID=id})
+   seen[id]=clock();n=n+1;smartCount=smartCount+1
+  end
+ end
  for _,r in ipairs(list) do
   local id=r.key.itemID
   if n<50 and not requested[id] and clock()-(seen[id] or 0)>=25 then
@@ -372,7 +426,7 @@ function F.nativeTick()
 end
 function F.nativeSession(on)
  if ticker then ticker:Cancel();ticker=nil end
- bagIDs={};bagAt=nil
+ bagIDs={};bagAt=nil;smartAt=nil;smartRows={};smartScores={}
  open=on;job=nil;manual={};known={};seen={};checked={};lastRound=0;lastKeys=0;lastOwned=0;lastExact=0
  roundCount=0;roundAt=0;depths=0;errors=0;lastDisplay=GetTime();paused=GetTime()+4
  if not on then
@@ -396,7 +450,7 @@ function F.nativeCheck(rows)
  if #manual==0 then return "No supported item key. Search manually in the AH." end
  local n=#manual
  F.nativeTick()
- return "Queued "..n.." exact checks. Buy manually in the AH."
+ return "Queued "..n.." exact checks. Review manually in the AH."
 end
 function F.nativeStatus()
  if not open then return "AH closed." end

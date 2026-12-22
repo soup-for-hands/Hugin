@@ -22,3 +22,6 @@ AI valde read-only flow med 2 dygns halveringstid, kvalificerad upprepad refill-
 
 ## Pass 0011 – färre navigationssteg
 Användaren godkände konsolideringspasset. AI valde tre primära Markets-destinationer, två Inventory-vyer, Sell/Vendor först och köpidéer direkt under. Strategifilter tas bort från standardvyn, expertdata finns fortsatt på befintliga Research/Price browser/Scan & alerts-sidor; inget borttagande av modellfunktioner eller legacy-kommandon. Direkt navigering återställer rekommendationerna, Back återställer tidigare expert-/sökkontext. Fyra synliga buy-rader för att ge säljråd synlig plats.
+
+## Pass 0012 – mindre handpåläggning
+Användaren bad om Overview-råd, direkta AH-genvägar, specifik Smart Watchlist och UI-städning. AI valde att prioritera en verifierad säljbatch före riskrankad köpidé snarare än att jämföra försäljningsproceeds med potentiell vinst. Befintliga kort och sökningar används; auto watch är icke-persistent discovery (30s cache, 40 kandidater och max 10 nya per 50-key batch, manuella watches före). Visuell branding men ingen teknisk migration. Vikter är AI-valda, ej livekalibrerade.

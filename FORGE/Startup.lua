@@ -50,7 +50,7 @@ local function attachMenu()
  local b=CreateFrame("Button",nil,UIParent,"UIPanelButtonTemplate")
  b:SetSize(144,27);b:SetFrameStrata("FULLSCREEN_DIALOG")
  b:SetPoint("TOP",GameMenuFrame,"BOTTOM",0,-1)
- b:SetText("FORGE");b:Hide()
+ b:SetText("Hugin");b:Hide()
  b:SetScript("OnClick",function()
   if InCombatLockdown() then return end
   if HideUIPanel then HideUIPanel(GameMenuFrame) else GameMenuFrame:Hide() end

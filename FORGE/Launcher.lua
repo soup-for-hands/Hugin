@@ -4,7 +4,7 @@ local function open(_,key)
  SlashCmdList.FORGE(key=="RightButton" and "settings" or "")
 end
 local function hint(t)
- t:AddLine("FORGE",1,.8,.25)
+ t:AddLine("Hugin",1,.8,.25)
  t:AddLine("Left-click to open. Right-click for settings.",1,1,1)
 end
 function F.launch()
@@ -16,7 +16,7 @@ function F.launch()
   local icons=LibStub("LibDBIcon-1.0",true)
   if ldb and icons then
    local ok=pcall(function()
-    local o=ldb:NewDataObject("FORGE",{type="launcher",icon=icon,label="FORGE",OnClick=open,OnTooltipShow=hint})
+    local o=ldb:NewDataObject("FORGE",{type="launcher",icon=icon,label="Hugin",OnClick=open,OnTooltipShow=hint})
     icons:Register("FORGE",o,db.minimap)
    end)
    if ok then return end

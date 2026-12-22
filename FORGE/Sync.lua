@@ -5,7 +5,7 @@ local enabled,fastUntil,lastSent,previous,pending=false,0,-100,nil,false
 local serial=0
 local lastPad=-100
 local queued=false
-local function say(s) print("|cffffc24aFORGE|r   "..s) end
+local function say(s) print("|cffffc24aHugin|r   "..s) end
 local function safe(v)
  if issecretvalue and issecretvalue(v) then error("restricted field") end
  return v

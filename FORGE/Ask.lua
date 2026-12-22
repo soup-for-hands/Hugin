@@ -114,7 +114,7 @@ function F.askList(s)
   if a.title~=b.title then return a.title<b.title end
   return a.kind<b.kind
  end)
- if #out==0 then add("Search the FORGE catalogue",q,"Search",q) end
+ if #out==0 then add("Search the Hugin catalogue",q,"Search",q) end
  return out
 end
 function F.askUI(ui)

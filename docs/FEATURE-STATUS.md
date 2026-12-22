@@ -48,3 +48,6 @@ Automatisk rekommenderad säljbatch i Inventory och direkt sammanfattning på Ma
 
 ## Pass 0011 – Markets konsolidering, ej släppt
 Opportunities/My items/Portfolio, sälj- och köpbeslut på samma huvudvy, Prices & watch, actionable standardlista med held-fallback/sök, expertdata vid behov och bättre Back-state. 104 PASS-rader i mocksvit; visuell och faktisk marknadsvalidering kvar. [Pass 0011](../.hugin/history/0011-2026-12-21/HANDOVER.md).
+
+## Pass 0012 – enklare marknadsbeslut, ej släppt
+Overview visar en aktuell verifierad Sell- eller Buy/Trial-idé i Wealth/Markets. Förslag länkar till Inventory/Markets; Check AH från Markets och säljrad. Smart Watchlist från kända professioner, lager och bokförda affärer inom befintlig querybudget. Visuell Hugin-branding breddad. Gul/röd status tills Forever-speltest. [Pass 0012](../.hugin/history/0012-2026-12-21/HANDOVER.md).

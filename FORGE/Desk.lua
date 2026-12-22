@@ -92,7 +92,7 @@ local function ping(id,label,amount,kind)
  seen[key]=now
  local line=label.."  ·  "..F.money(amount)
  d.lastAlert=line;d.alertAt=now;d.alertID=id
- print("|cffffcf70FORGE|r  "..line)
+ print("|cffffcf70Hugin|r  "..line)
  if now-lastBell>=30 then
   lastBell=now
   F.playBell()

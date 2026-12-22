@@ -237,7 +237,7 @@ function F.searchAuction(rows)
  end
  if #terms==0 then return "No items available to check yet." end
  local ok,result=pcall(api.MultiSearch,"FORGE",terms)
- if ok and result~=false then return "Search sent. Check quantities and prices before buying." end
+ if ok and result~=false then return "Search sent. Check quantities and prices in the AH." end
  return "Search unavailable. Try the Auctionator Shopping tab."
 end
 F.tradePages={Inventory=true,Radar=true,Markets=true,CraftFilters=true,Portfolio=true,Ledger=true,Scanner=true,Accumulate=true,Raids=true,Terminal=true,Depth=true,Timing=true,Restock=true,Hourly=true,Sales=true,Target=true,Profit=true,Shopping=true,Queue=true,Steps=true,Deals=true,Sourcing=true,History=true}

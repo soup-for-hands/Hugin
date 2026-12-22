@@ -36,10 +36,10 @@ local seller=F.vendors22(3857)[1]
 click(seller.name);assert(pins[1]==1458)
 assert(F.askList("Var köper jag Coal?")[1].key==3857)
 click("Ask again");click("What should I do before SFK?");click("Shadowfang Keep");assert(find("Back to upgrades"))
-ForgeQuickSearch("Where can I buy Coal?");click("Coal");assert(has("Ask FORGE"))
+ForgeQuickSearch("Where can I buy Coal?");click("Coal");assert(has("Ask Hugin"))
 cmd("ask realm");click("EU · PvP · Horde");assert(has("Expected"))
 cmd("ask what can i train");click("Training priorities");assert(has("Core + role"))
-print("PASS: Ask FORGE examples, automatic English and Swedish lookup, trainer, prep, TSM and map pin")
+print("PASS: Ask Hugin examples, automatic English and Swedish lookup, trainer, prep, TSM and map pin")
 F.db.plan={label="Test",hold={[2880]=2},n=1,rev=F.pack.revision}
 assert(F.vendorStop().id==2880)
 cmd("ask here");click("Undercity");click("2 × Weak Flux");assert(has("Vendor base"))

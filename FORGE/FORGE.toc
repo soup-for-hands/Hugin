@@ -1,5 +1,5 @@
 ## Interface: 16001
-## Title: |cffffc24aFORGE|r
+## Title: |cffffc24aHugin|r
 ## Notes: Personal adviser for WoW Forever. /forge
 ## Version: 0.25.1
 ## SavedVariablesPerCharacter: ForgeCharacter

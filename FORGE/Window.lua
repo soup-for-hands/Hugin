@@ -297,7 +297,7 @@ function F.prompt()
  local p=panel(UIParent,0,0,398,150)
  F.ask=p
  p:SetScale(fitScale(430,170));p:ClearAllPoints();p:SetPoint("CENTER");p:SetFrameStrata("FULLSCREEN_DIALOG");p:EnableMouse(true)
- text(p,20,12,348,"Welcome to FORGE",gold,true,28)
+ text(p,20,12,348,"Welcome to Hugin",gold,true,28)
  text(p,20,43,360,"Open Overview when you log in on this character? You can change this in Settings.",paper,false,46)
  local function set(v)
   db.options.login=v;p:Hide()
@@ -728,9 +728,9 @@ local function catalogList()
 end
 local econ={tab=1,query="",showAll=false}
 local marketSort={{key="priority"},{key="watched"},{key="name",asc=true}}
-local marketItems,marketNote
+local marketItems,marketNote,saleSearchNote
 local function resetMarket()
- marketItems=nil;offset=1
+ marketItems=nil;offset=1;saleSearchNote=nil
 end
 draw.Inventory=function()
  local sell=econ.tab==1
@@ -806,7 +806,20 @@ draw.Inventory=function()
    tiny(sell and 247 or 334,y+3,sell and 90 or 126,F.money(v)..(sell and v and not it.exact and " *" or ""),paper)
    if sell then
     local actionText=it.decision..(it.listQty and (" "..it.listQty) or "").." · "..it.reason
-    tiny(339,y,144,actionText,it.decision=="Sell" and green or it.decision=="Vendor" and gold or gray,nil,38)
+    local check
+    if it.decision=="Sell" then
+     actionText="Sell "..it.listQty.." · Check AH\n"..it.reason
+     check=function()
+      saleSearchNote="Sale idea changed. Refresh and review the current batch."
+      for _,r in ipairs(F.saleCandidates(true)) do
+       if r.id==it.id and r.decision=="Sell" then
+        saleSearchNote=F.searchAuction({{source="AH",id=r.id,name=r.name}});break
+       end
+      end
+      marketItems=nil;refresh()
+     end
+    end
+    tiny(339,y,144,actionText,it.decision=="Sell" and green or it.decision=="Vendor" and gold or gray,check,38)
     tiny(485,y,108,F.money(it.net)..(it.basisDelta and ("\n+"..F.money(it.basisDelta).." vs cost") or ""),it.net and green or gray,nil,38)
    else tiny(460,y+3,133,F.money(v and n and n>0 and n*v or nil),paper) end
   end
@@ -818,7 +831,7 @@ draw.Inventory=function()
    elseif v.decision=="Vendor" then vendorCount=vendorCount+1 end
   end
   tiny(9,316,585,"Next batch: "..units.." units / "..sellCount.." items   ·   Net est. "..F.money(net).."   ·   Vendor "..vendorCount)
-  tiny(9,337,585,(actionable==0 and "No supported sales; held items shown. " or actionsOnly and "Showing actions only. " or "").."Net includes one lost deposit; cost is recorded avg. * Cached.",gray,nil,43)
+  tiny(9,337,585,saleSearchNote or (actionable==0 and "No supported sales; held items shown. " or actionsOnly and "Showing actions only. " or "").."Net includes one lost deposit; cost is recorded avg. * Cached.",gray,nil,43)
  else tiny(9,326,585,"Gold names = watched. Catalog may include unowned items; prices are listings, not sales.",gray,nil,38) end
 
 end
@@ -1524,19 +1537,19 @@ local function buildIndex()
  end
  for _,name in ipairs({"Professions","Dungeons","Journal","Supplies","Markets","Settings","Recap","Overview","Training","Upgrades","Commands"}) do
   local dest=name
-  if dest~="Journal" or not db.options.hideJournal then add(name,"Open panel",dest=="Training" and "trainer spells" or "",">",function() if dest=="Training" then training(F.personalTraining()) else go(dest) end end) end
+  if dest~="Journal" or not db.options.hideJournal then add(name,"Open panel",dest=="Training" and "trainer spells" or dest=="Markets" and "terminal flips find opportunities" or "",">",function() if dest=="Training" then training(F.personalTraining()) else go(dest) end end) end
  end
  add("Waylaid crates","Professions","crates fill",">",function() go("Crates") end)
  for _,r in ipairs(F.crates) do local a=r;add("Crate: "..a[1],"Fill cost","waylaid "..a[1],">",function() F.openCrate(a,1) end) end
  add("Milestones","Character","progress achievements",">",function() go("Milestones") end)
  add("Dungeon quest log","Dungeons","tracker active turn in",">",function() go("Tracker") end)
- add("FORGE Intelligence","Overview","advice priorities next step notifications",">",function() go("Advice") end)
+ add("Hugin Intelligence","Overview","advice priorities next step notifications",">",function() go("Advice") end)
  local pin=F.byCode[db.pin12]
  if pin then add("Pinned run",pin[2],"planner "..pin[1],">",function() openDungeon(pin[1],"Run") end) end
  add("Compare runs","Dungeons","upgrades slots quests",">",function() go("Picks") end)
  add("Training priorities","Character","spells budget trainer",">",function() go("Study") end)
  add("Live goals","Character","mount savings profession",">",function() go("Goals") end)
- for _,v in ipairs({{"Trades","Ledger","purchases sales"},{"Gold per hour","Hourly","gph farming"},{"Portfolio","Portfolio","positions"},{"Accumulation","Accumulate","cheap"},{"Scanner","Scanner","alerts bell autoscan"},{"Find flips","Markets","terminal flips"},{"Price browser","Radar","radar watch"},{"Worth selling","Inventory","materials bags"},{"Raid watch","Raids","raids potions elixirs flasks"},{"Sales","Sales","receipts"},{"Profit board","Profit","gold"},{"Market settings","MarketSettings","budget auto scan"}}) do
+ for _,v in ipairs({{"Trades","Ledger","purchases sales"},{"Gold per hour","Hourly","gph farming"},{"Portfolio","Portfolio","positions sales receipts"},{"Accumulation","Accumulate","cheap"},{"Scanner","Scanner","alerts bell autoscan"},{"Price browser","Radar","radar watch"},{"Worth selling","Inventory","materials bags"},{"Raid watch","Raids","raids potions elixirs flasks"},{"Profit board","Profit","gold"},{"Market settings","MarketSettings","budget auto scan"}}) do
   local dst=v[2];add(v[1],"Markets",v[3],">",function() go(dst) end)
  end
  local ranks=F.ranks()
@@ -1700,7 +1713,7 @@ local function openQuick(initial)
   box=CreateFrame("EditBox",nil,quick,"InputBoxTemplate")
   box:SetSize(524,32);box:SetPoint("TOPLEFT",quick,"TOPLEFT",25,-38)
   box:SetFontObject(GameFontNormalLarge);box:SetMaxLetters(80);box:SetAutoFocus(false)
-  for i,title in ipairs({"? Ask FORGE","> Guides","@ Prices","# Dungeons","+ Note"}) do
+  for i,title in ipairs({"? Ask Hugin","> Guides","@ Prices","# Dungeons","+ Note"}) do
    local key=title:sub(1,1)
    chips[key]=button(quick,12+(i-1)*112,71,108,27,title,function()
     local q=safeInput(box:GetText())
@@ -2235,7 +2248,7 @@ refresh=function()
  F.beginView()
  root.dashboard.render(page,dungeon)
  root.key:SetText(F.key() or "")
- root.head:SetText(({Ask="Ask FORGE",Advice="FORGE Intelligence",Inventory="My items",Depth="Item intelligence",MarketSettings="Market settings",CraftFilters="Craft filters",Profit="Crafting profit",Radar="Price browser",Fill="Crate planner",Picks="Compare runs",Goals="Live goals",Study="Training priorities",Forecast="Skill route",Worth="Worth it?",Exit="Sell plan",Guide=profession,Smithing="Blacksmithing",Catalogue="Recipes",Sale="Sale estimate",Craft="Crafting plan",History="Price history",Route="Quest route",Run="Run planner",Tracker="Dungeon quests",Quests="Dungeon quests",Quest="Quest details",Loot="Dungeon loot",Gear="Compare gear"})[page] or page)
+ root.head:SetText(({Ask="Ask Hugin",Advice="Hugin Intelligence",Inventory="My items",Depth="Item intelligence",MarketSettings="Market settings",CraftFilters="Craft filters",Profit="Crafting profit",Radar="Price browser",Fill="Crate planner",Picks="Compare runs",Goals="Live goals",Study="Training priorities",Forecast="Skill route",Worth="Worth it?",Exit="Sell plan",Guide=profession,Smithing="Blacksmithing",Catalogue="Recipes",Sale="Sale estimate",Craft="Crafting plan",History="Price history",Route="Quest route",Run="Run planner",Tracker="Dungeon quests",Quests="Dungeon quests",Quest="Quest details",Loot="Dungeon loot",Gear="Compare gear"})[page] or page)
  if #history>0 then root.back:Show() else root.back:Hide() end
  draw[page]()
  if scrollBar and not scrollUsed then scrollBar:Hide();scrollBar:SetScript("OnValueChanged",nil);scrollBar:SetScript("OnMouseWheel",nil) end
@@ -2258,7 +2271,7 @@ go=function(name,restore)
  if name=="Professions" and not restore then offset=1 end
  if F.tradePages[name] then F.invalidateTrade(true) end
  if name=="Inventory" then
-  marketItems=nil;planCache=nil
+  marketItems=nil;planCache=nil;saleSearchNote=nil
   if not restore then econ.tab=1;econ.query="";econ.showAll=false;marketSort[1]={key="priority"};marketSort[2]={key="watched"};offset=1 end
  end
  if name=="Markets" and not restore then offset=1;F.resetMarketLanding() end
@@ -2439,7 +2452,7 @@ do
   local c=v and v.urgent and red or gold
   w.head:SetTextColor(unpack(c))
   if w.rule.SetColorTexture then w.rule:SetColorTexture(c[1],c[2],c[3],1) end
-  w.head:SetText(preview and "FORGE   /   Notification preview" or "FORGE   /   "..F.intelLabel(v))
+  w.head:SetText(preview and "Hugin   /   Notification preview" or "Hugin   /   "..F.intelLabel(v))
   w.msg:SetText(preview and ("All systems ready, "..UnitName("player")..".") or v.title)
   w.left=8
   if w.SetAlpha then w:SetAlpha(1) end
@@ -2465,11 +2478,11 @@ function F.refreshDesk(scanDone)
   if root and root:IsShown() and not InCombatLockdown() and not (editor.HasFocus and editor:HasFocus()) then refresh() end
   return
  end
- if (scanDone and (page=="Overview" or page=="Advice") or page=="Fill" or page=="Crates" or page=="Scanner" or page=="Accumulate" or page=="Portfolio" or page=="Markets" or page=="Depth" or page=="Radar" or page=="Raids") and root and root:IsShown() and not InCombatLockdown() then refresh() end
+ if (page=="Overview" or scanDone and page=="Advice" or page=="Fill" or page=="Crates" or page=="Scanner" or page=="Accumulate" or page=="Portfolio" or page=="Markets" or page=="Depth" or page=="Radar" or page=="Raids") and root and root:IsShown() and not InCombatLockdown() then refresh() end
 end
 function F.refreshSales()
  if page=="Inventory" then marketItems=nil end
- if (page=="Inventory" or page=="Sales" or page=="Profit" or page=="Portfolio" or page=="Ledger" or page=="Markets" or page=="Depth" or page=="Radar") and root and root:IsShown() and not InCombatLockdown() then refresh() end
+ if (page=="Overview" or page=="Inventory" or page=="Sales" or page=="Profit" or page=="Portfolio" or page=="Ledger" or page=="Markets" or page=="Depth" or page=="Radar") and root and root:IsShown() and not InCombatLockdown() then refresh() end
 end
 local function redraw()
  pending=false;if not InCombatLockdown() then refresh() end
@@ -2493,12 +2506,12 @@ events:SetScript("OnEvent",function(self,e)
   SLASH_FORGE1="/forge";SLASH_FORGE2="/fg"
   SlashCmdList.FORGE=function(s)
    local cmd=s:lower():match("^%s*(%S+)")
-   if InCombatLockdown() and cmd~="sync" then print("FORGE: Wait until combat ends.");return end
+   if InCombatLockdown() and cmd~="sync" then print("Hugin: Wait until combat ends.");return end
    if cmd=="sync" then F.sync(s:lower():match("^%s*sync%s*(%S*)"));return end
    if cmd=="data" then
     local arg=s:match("^%s*%S+%s*(.*)$")
-    if arg=="off" then F.db.options.communityData=nil;print("FORGE: Community search off (reload to release memory).");return end
-    local msg,ready=F.communityEnable();print("FORGE Data:",msg)
+    if arg=="off" then F.db.options.communityData=nil;print("Hugin: Community search off (reload to release memory).");return end
+    local msg,ready=F.communityEnable();print("Hugin Data:",msg)
     if ready then ForgeQuickSearch("? "..arg) end
     return
    end
@@ -2529,22 +2542,22 @@ events:SetScript("OnEvent",function(self,e)
    if cmd=="ask" then ForgeQuickSearch("? "..s:match("^%s*%S+%s*(.*)$"));return end
    if cmd=="check" or cmd=="realm" then
     local market,status=F.marketIdentity()
-    print("FORGE market",market,status,"/ Expected EU PvP Horde")
+    print("Hugin market",market,status,"/ Expected EU PvP Horde")
     if cmd=="realm" then return end
     local _,bags=F.crateInventory()
-    print("FORGE 0.25.1",version,build,interface,"Pack",F.pack.revision,"BS",F.skill() or "?", "Bronze bars",F.count(2841) or "?", "AH / bar",F.money(F.quote(2841)))
-    print("FORGE community data",F.communityStatus(false))
-    print("FORGE bags",bags.slots,"slots checked",bags.total,"labelled crates",bags.unidentified,"unidentified")
+    print("Hugin 0.25.1",version,build,interface,"Pack",F.pack.revision,"BS",F.skill() or "?", "Bronze bars",F.count(2841) or "?", "AH / bar",F.money(F.quote(2841)))
+    print("Hugin community data",F.communityStatus(false))
+    print("Hugin bags",bags.slots,"slots checked",bags.total,"labelled crates",bags.unidentified,"unidentified")
     local study=F.trainingPlan(4)
-    print("FORGE training",study.profile,study.source,"unconfirmed costs",study.partial,F.trainingTip() or "No reminder")
+    print("Hugin training",study.profile,study.source,"unconfirmed costs",study.partial,F.trainingTip() or "No reminder")
     local here=F.insideRun()
-    print("FORGE context",here and here[2] or "Open world or unknown instance","pinned",db.pin12 or "none")
+    print("Hugin context",here and here[2] or "Open world or unknown instance","pinned",db.pin12 or "none")
     local pin=F.byCode[db.pin12]
     if pin then
      local _,c=F.questList(pin)
-     print("FORGE run",pin[2],c.active,"in log",c.ready,"ready",c.chain,"chains")
+     print("Hugin run",pin[2],c.active,"in log",c.ready,"ready",c.chain,"chains")
     end
-    if db.plan and db.plan.route then print("FORGE route",db.plan.label,db.plan.rev~=F.pack.revision and "check revision" or db.plan.steps and "adaptive" or "legacy") end
+    if db.plan and db.plan.route then print("Hugin route",db.plan.label,db.plan.rev~=F.pack.revision and "check revision" or db.plan.steps and "adaptive" or "legacy") end
     return
    end
    if cmd=="reset" then db.options.scale=100;root:ClearAllPoints();root:SetPoint("CENTER");go("Overview")

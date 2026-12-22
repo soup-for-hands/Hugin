@@ -568,15 +568,19 @@ function F.flipInfo(id)
  describe(a,cash,known)
  return a
 end
-function F.radar(mode,strategy)
+function F.radar(mode,strategy,liveOnly)
  local sales=F.sales(30)
  local d=state()
  local ids,rows={},{}
+ if not liveOnly then
  for id in pairs(F.db.watch or {}) do ids[id]=true end
  for id in pairs(d.series) do ids[id]=true end
- for id in pairs(books) do ids[id]=true end
+ end
+ for id,b in pairs(books) do
+  if not liveOnly or (not b.invalid and clock()-b.at>=0 and clock()-b.at<=90) then ids[id]=true end
+ end
  if mode=="Hot" and F.nativeHotlist then for id in pairs(F.nativeHotlist()) do ids[id]=true end end
- if mode=="Find" or mode=="Research" or mode=="Leads" then
+ if not liveOnly and (mode=="Find" or mode=="Research" or mode=="Leads") then
   for id in pairs(F.tradeDB().targets) do ids[id]=true end
   for id in pairs(screening() or {}) do ids[id]=true end
  end
@@ -862,4 +866,17 @@ function F.signalGrid()
   end
  end
  return grid,sum,expired
+end
+
+-- Overview shares the supported trade engine, never promotes research or stale asks.
+function F.marketNextAction()
+ local f=AuctionHouseFrame or AuctionFrame
+ if not (F.nativeIsOpen and F.nativeIsOpen()) and not (f and F.safe(f.IsShown,f)) then return end
+ local sale=F.smartSaleSummary().top
+ if sale then return {kind="Sell",id=sale.id,name=sale.name,n=sale.listQty,value=sale.net,page="Inventory"} end
+ local a=F.radar("Find",nil,true)[1]
+ if a then
+  return {kind=a.trial and "Trial buy" or "Buy",id=a.id,name=a.name,n=a.units or a.trial.n,
+   value=a.profit or a.trial.profit,page="Markets"}
+ end
 end

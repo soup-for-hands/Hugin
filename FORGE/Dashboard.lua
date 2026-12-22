@@ -357,6 +357,11 @@ function F.createDashboard(root,ui)
   surface(x,y,416,h,"card",.92)
   surface(x,y,416,1,"line")
   local function info(dy,s,c,size,height) line(x+15,y+dy,386,height or 22,s,c,size) end
+  local function marketTip(at,tip)
+   local b=btn(x+8,y+at,400,24,tip.kind.." "..tip.name.." ×"..tip.n.." · "..F.money(tip.value)..(tip.kind=="Sell" and " net est." or " profit est."),
+    function() ui.go(tip.page) end,false,true)
+   b.t:SetJustifyH("LEFT");ui.font(b.t,13);b.t:SetTextColor(unpack(gold))
+  end
   if id=="Pinned" then
    if big then art(x,y+1,416,112,folder.."Keep.tga") end
    fn=function() showDungeon(d) end
@@ -376,9 +381,17 @@ function F.createDashboard(root,ui)
     end
    end
   elseif id=="Wealth" then
-   info(31,ui.coin(GetMoney()),light,18,31)
-   if sz>1 and db.goals16 and db.goals16.Gold then info(72,"Savings   "..db.goals16.Gold.."g   /   Free   "..F.money(F.spendable()),muted)
-   elseif sz>1 then info(72,"This session    "..(snap.net>0 and "+" or "")..F.money(snap.net),muted) end
+   local _,layout=F.dashboard()
+   local hasMarket=false
+   for _,r in ipairs(layout) do if r.id=="Markets" and r.on then hasMarket=true end end
+   local tip=not hasMarket and F.marketNextAction()
+   if tip then
+    info(23,ui.coin(GetMoney()),light,sz==1 and 14 or 18,24)
+    btn(x,y,416,46,"",fn,false,true);fn=nil
+    marketTip(sz==1 and 46 or 49,tip)
+   else info(31,ui.coin(GetMoney()),light,18,31) end
+   if sz>1 and not tip and db.goals16 and db.goals16.Gold then info(72,"Savings   "..db.goals16.Gold.."g   /   Free   "..F.money(F.spendable()),muted)
+   elseif sz>1 and not tip then info(72,"This session    "..(snap.net>0 and "+" or "")..F.money(snap.net),muted) end
    if big then
     local prev=db.sessions[1]
     info(112,prev and prev.balance and "Last logout    "..F.money(prev.balance) or "No prior balance recorded.",muted)
@@ -441,11 +454,15 @@ function F.createDashboard(root,ui)
    if sz>1 then info(69,snap.xp and snap.mins>0 and math.floor(snap.xp*60/snap.mins).." XP / hour" or "Since login or reload",muted) end
    if big then info(113,"Zone    "..GetZoneText(),muted) end
   elseif id=="Markets" then
-   local deals=F.watchSignals()
-   if #deals==0 then info(33,"Select an item in Markets to watch its price.",muted) end
-   if #deals>0 then fn=function() ui.go("Deals") end end
-   for i=1,math.min(sz,#deals) do
-    local v=deals[i];info(31+38*(i-1),v.name.."    ·    "..F.money(v.price)..(v.hit and "    ·    At target" or ""),v.hit and {.46,.92,.59} or light,14,32)
+   local tip=F.marketNextAction()
+   if tip then
+    btn(x,y,416,28,"",fn,false,true);fn=nil;marketTip(31,tip)
+   else
+    local deals=F.watchSignals()
+    if #deals==0 then info(33,"No supported trade yet. Open Markets.",muted) end
+    for i=1,math.min(sz,#deals) do
+     local v=deals[i];info(31+38*(i-1),v.name.."    ·    "..F.money(v.price)..(v.hit and "    ·    At target" or ""),v.hit and {.46,.92,.59} or light,14,32)
+    end
    end
   elseif id=="Supplies" then
    local p=db.plan
@@ -469,7 +486,7 @@ function F.createDashboard(root,ui)
    if n==0 then info(32,id=="Journal" and "Add a note or goal." or "Your next level or skill milestone will appear here.",muted,13) end
    if id=="Milestones" then fn=function() ui.go("Milestones") end end
   end
-  info(5,id=="Advice" and "FORGE Intelligence" or id,gold,15)
+  info(5,id=="Advice" and "Hugin Intelligence" or id,gold,15)
   if fn then
    local reach=(id=="Professions" or id=="Advice") and 28 or h
    local b=btn(x,y,416,reach,"",fn,false,true)

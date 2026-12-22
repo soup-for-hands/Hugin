@@ -50,6 +50,15 @@ F.db.watch={[2770]="Copper Ore"};d.auto=true;d.minFlip=100;db.budget=100
 -- A non-seed, un-watched, auction-valid bag item is learned opportunistically.
 local bagHint=55555
 F.sellableBagIDs=function() return {[bagHint]=6} end
+local tradeHint,recipeHint,unlearnedHint=55556,55557,55558
+assert(F.bookTrade(tradeHint,"Recent trade","Buy",1,100))
+local myBooks,learned=F.myBooks,F.learned
+F.myBooks=function() return {9999} end
+F.byProf[9999]={{999991,9999,0,0,recipeHint,1,"Known",{[55559]=1}},{999992,9999,0,0,unlearnedHint,1,"Unknown",{[55560]=1}}}
+F.learned=function(r) return r[1]==999991 end
+local smart,score=F.smartWatchCandidates()
+assert(score[tradeHint] and score[recipeHint] and score[55559] and not score[unlearnedHint] and #smart<=40)
+assert(not F.db.watch[tradeHint] and not F.db.watch[recipeHint])
 local function row(id,p,own)
  return {itemKey={itemID=id,itemLevel=0,itemSuffix=0,battlePetSpeciesID=0},minPrice=p,totalQuantity=100,containsOwnerItem=own or false}
 end
@@ -66,9 +75,12 @@ assert(F.nativeStats().prices==3 and #F.scoutState().rounds==1 and F.quote(2770)
 assert(not F.quote(2772) and #F.radar("Flips")==0)
 print("PASS: native open, owned query, browse pagination, readiness, no premature snapshot or own-price recommendation")
 advance(2);F.nativeTick();assert(last()=="keys")
-local asked=calls[#calls][2];local found,bagFound=false,false
-for _,k in ipairs(asked) do if k.itemID==2770 then found=true elseif k.itemID==bagHint then bagFound=true end end
-assert(found and bagFound and #asked<=50 and not F.db.watch[bagHint])
+local asked=calls[#calls][2];local found,bagFound,tradeFound,recipeFound=false,false,false,false
+for _,k in ipairs(asked) do if k.itemID==2770 then found=true elseif k.itemID==bagHint then bagFound=true elseif k.itemID==tradeHint then tradeFound=true elseif k.itemID==recipeHint then recipeFound=true end end
+assert(found and bagFound and tradeFound and recipeFound and #asked<=50 and not F.db.watch[bagHint])
+F.myBooks,F.learned=myBooks,learned
+F.byProf[9999]=nil;F.desk().positions[tradeHint]=nil;F.desk().log={}
+print("PASS: smart watch priority from learned recipes, trade history and bags; no saved watch mutation")
 rows={row(2770,900)};emit("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
 assert(F.quote(2770)==900)
 advance(6);F.nativeTick();assert(last()=="exact")
@@ -135,7 +147,8 @@ db.receipts={{name="Copper Ore",at=now-86400,qty=20,net=20000},{name="Copper Ore
 items={{auctionID=44,quantity=3,unitPrice=300,numOwnerItems=0,timeLeftSeconds=20000}}
 F.captureBook(2770,true);F.captureOwned()
 a=F.flipInfo(2770);assert(a.profit and a.deposit==15 and a.units==3 and a.outlay==900, a.reason or "?")
-advance(91);assert(not F.flipInfo(2770).profit)
+local recommendation=F.marketNextAction();assert(recommendation and recommendation.kind=="Buy" and recommendation.id==2770)
+advance(91);assert(not F.flipInfo(2770).profit and not F.marketNextAction())
 C_AuctionHouse.CalculateCommodityDeposit=function() return nil end
 F.captureBook(2770,true);assert(not F.flipInfo(2770).profit)
 d.auto=false;n=#calls;advance(10);F.nativeTick();assert(#calls==n)
