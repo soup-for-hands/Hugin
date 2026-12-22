@@ -28,3 +28,6 @@ Användaren bad om Overview-råd, direkta AH-genvägar, specifik Smart Watchlist
 
 ## Pass 0013
 Användaren godkände Market Data före Profit Intelligence och begärde speltestrelease. AI-val: EU PvP Horde scope, separata källor, max tre historik-ID/cykel, 29 dygn och ingen extern påverkan på rekommendationsrankning innan validering. [Överlämning](../.hugin/history/0013-2026-12-22/HANDOVER.md).
+
+## Pass 0014 · 0.25.3
+Max vill kunna uppdatera medan spelet körs. Manuell installation då, automatisk när spelet är stängt.

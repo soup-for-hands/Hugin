@@ -11,3 +11,6 @@ Ordningen är rekommendation; beroenden i kod kan motivera ändring, dokumentera
 
 ## Pass 0013
 Nästa: speltest 0.25.2, validera externa källor och Profit Intelligence utifrån personliga receipts och separat marknadsunderlag. [Överlämning](../.hugin/history/0013-2026-12-22/HANDOVER.md).
+
+## Pass 0014 · 0.25.3
+Verifiera 0.25.3 med /fg check efter /reload före nästa marknadspass.

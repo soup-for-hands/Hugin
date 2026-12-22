@@ -1,10 +1,7 @@
-## Hugin 0.25.2 – speltest
+## Hugin 0.25.3 – speltest
 
-- Markets: enklare Opportunities/My items/Portfolio, automatiska säljförslag, AH-genvägar och Smart Watchlist.
-- Overview: aktuellt verifierat köp- eller säljråd. Hugin-namn i fler gränssnitt.
-- Desktop: automatisk marknadsaktivitet för EU PvP Horde från AuctionHouse TK och Forever Gold, kompletterande dagshistorik från Forever AH. Källorna hålls separata; inga automatiska köp/sälj.
-- Speltest: kontrollera AH-genvägar, UI i 1080p/1440p och att Desktop visar aktuell marknadsdata när du väljer en vara. Låt Desktop samla i bakgrunden.
+Packa upp hela Hugin-0.25.3-Windows-x64.zip i en ny mapp och kör Hugin.exe för att få den nya knappen. Behåll gamla mappen tills du verifierat installationen. Privat GitHub-åtkomst krävs för framtida hämtningar via GitHub-Login.bat.
 
-**Från 0.25.1:** starta om Hugin.exe, stäng WoW vid installation och vänta på uppdateringen. Starta om Hugin när raden visar `restart Hugin for 0.25.2`. Kontrollera `/fg check` i spelet.
+Med WoW öppet väljer du Update eller Install i webbläsaren. När installationen bekräftats, skriv /reload och sedan /fg check. Starta om WoW om klienten fortfarande visar den gamla versionen. Detta behöver speltestas i Forever.
 
-**Nyinstallation:** packa upp hela Hugin-0.25.2-Windows-x64.zip och följ START.txt. Uppdateringszippen används automatiskt. Windows-programmet är osignerat.
+Check for updates söker direkt. När WoW är stängt installeras uppdateringar automatiskt. Vid låsta filer, stäng spelet och välj Retry. Starta om Hugin för ny Desktop-kod. Windows-programmet är osignerat.

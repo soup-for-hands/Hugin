@@ -94,7 +94,11 @@ def install(archive,addons,name,*,expected=None,expected_version=None,closed=gam
             backup_dir=addons.parent/"FORGE-backups";backup_dir.mkdir(exist_ok=True)
             backup=backup_dir/f"{name}-{time.strftime('%Y%m%d-%H%M%S')}-{time.time_ns()%1000000}"
             os.replace(target,backup)
-        try:os.replace(stage,target)
+        try:
+            os.replace(stage,target)
+            if name=="FORGE" and version(target/"FORGE.toc")!=new:
+                os.replace(target,stage)
+                raise ValueError("Installed version mismatch")
         except Exception:
             if backup and not target.exists():os.replace(backup,target)
             raise
@@ -114,7 +118,7 @@ def community_update(addons):
     if not 0<asset["size"]<=20<<20:raise ValueError("Unexpected addon ZIP size")
     with tempfile.TemporaryDirectory() as d:
         path=Path(d)/"forever.zip"
-        req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.25.2"})
+        req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.25.3"})
         with urllib.request.urlopen(req,timeout=90) as r:
             if not r.geturl().startswith("https://"):raise ValueError("Unencrypted download")
             data=r.read(asset["size"]+1)

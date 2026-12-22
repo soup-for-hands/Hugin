@@ -36,7 +36,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 STRICT = urllib.request.build_opener(NoRedirect())
 def http_json(url, *, headers=None, data=None, limit=MAX_RESPONSE):
     req = urllib.request.Request(url, data=data, headers={
-        "User-Agent": "FORGE-Desktop/0.25.2 (private WoW market research)",
+        "User-Agent": "FORGE-Desktop/0.25.3 (private WoW market research)",
         "Accept": "application/json", **(headers or {})})
     with STRICT.open(req, timeout=60) as res:
         body = res.read(limit + 1)
@@ -442,7 +442,7 @@ def refresh_knowledge(path):
         previous=db.execute("SELECT v FROM meta WHERE k='community_digest'").fetchone()
         if previous and previous[0]==expected:return db.execute("SELECT count(*) FROM knowledge").fetchone()[0]
     # Public download; no secrets or character data. GitHub redirects to release CDN.
-    req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.25.2"})
+    req=urllib.request.Request(url,headers={"User-Agent":"FORGE-Desktop/0.25.3"})
     tmp=path.parent/("community-"+secrets.token_hex(8)+".gz")
     try:
         with urllib.request.urlopen(req,timeout=90) as r,tmp.open("xb") as f:
@@ -564,6 +564,17 @@ def serve(path,collector,open_browser=True,state=None):
     html=(HERE/"index.html").read_bytes()
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*a):pass
+        def do_POST(self):
+            host=f"127.0.0.1:{self.server.server_port}"
+            if (self.path!=prefix+"update" or self.headers.get("Host")!=host
+                    or self.headers.get("Origin")!="http://"+host
+                    or self.headers.get("X-Forge-Panel")!="1" or not hasattr(state,"request_update")):
+                self.send_error(403)
+                return
+            ok=state.request_update(self.headers.get("X-Hugin-Action"))
+            self.send_response(202 if ok else 409)
+            self.end_headers()
+
         def do_GET(self):
             if self.headers.get("Host")!=f"127.0.0.1:{self.server.server_port}":
                 self.send_error(404);return

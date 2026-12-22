@@ -1,11 +1,12 @@
-HUGIN 0.25.2 • Speltest för Windows 10/11 x64
+HUGIN 0.25.3 • Speltest för Windows 10/11 x64
 
 1. Packa upp hela Windows-zippen i en egen skrivbar mapp utanför WoW.
-2. Stäng WoW. Kör GitHub-Login.bat en gång för uppdateringar från det privata repot.
+2. Kör GitHub-Login.bat en gång för uppdateringar från det privata repot.
    Logga in med ett konto som har läsrättighet. Du kan hoppa över detta för lokalt speltest.
 3. Starta Hugin.exe. Klistra in sökvägen till _forever_ och tryck Enter.
    Exempel C:\Games\World of Warcraft\_forever_
-   Vänta på Hugin 0.25.2 i webbläsaren innan du startar spelet.
+   Välj Update eller Install om WoW körs. Efter bekräftelse, skriv /reload.
+   Starta om spelet om versionen inte ändras. Check for updates söker direkt.
 4. Kör /fg check och sedan /fg sync auto utanför strid. Testa att flytta ett föremål
    eller ändra utrustningen. /fg sync push skickar en ny ögonblicksbild.
    /fg sync off stoppar synken. Stäng konsolen med Ctrl+C när du är klar.

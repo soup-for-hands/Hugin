@@ -4,7 +4,7 @@
 *{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#101411;color:#e5e8e2;font:14px/1.5 system-ui,sans-serif}main{max-width:1300px;padding:24px;margin:auto}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #303a31;padding-bottom:18px;gap:14px;flex-wrap:wrap}strong{font:700 25px Georgia,serif;letter-spacing:5px;color:#edc47a}h1{font-size:25px;margin:12px 0 0;font-weight:600}h2{font-size:16px;margin:0 0 10px;font-weight:600}small,.muted{color:#a5b1a7}a{color:#eac67e}button,input,select{font:inherit;border:1px solid #3c493f;background:#182019;color:#e5e8e2;border-radius:4px;padding:8px 12px}button{cursor:pointer}button:hover,button:focus-visible{border-color:#eac67e}input{width:100%;margin:16px 0;max-width:700px}.filters{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.filters input{width:100px;margin:0}.filters label{color:#a5b1a7}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}.box,.stats>div{border:1px solid #334036;background:#151e18;border-radius:6px;padding:18px}.metric{font-size:21px;font-weight:600;font-variant-numeric:tabular-nums}.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}.box{min-width:0}.scroll{overflow:auto;max-height:520px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid #2d382e;padding:9px 5px;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{position:sticky;top:0;background:#151e18;color:#b9c4ba;font-weight:500}td button{padding:3px 6px;background:none;border-color:transparent;text-align:left}.selected{background:#263426}.good{color:#9ed2ab}.warn{color:#edbd80}.chart{width:100%;height:auto;min-height:180px;display:block;margin:10px 0}.knowledge{margin-top:16px}.krow{display:flex;gap:10px;justify-content:space-between;padding:8px 0;border-bottom:1px solid #303a31;align-items:center}details{margin-top:5px;width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:#c1cbbf}footer{margin-top:18px;color:#a6b0a7;font-size:12px}@media(max-width:850px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr}}
 .syncbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0;color:#edc47a}.syncbar h2{margin:auto 0}summary{cursor:pointer}#player button{margin:3px}button:disabled{opacity:.5;cursor:default}#player .scroll{max-height:180px}#skills{margin-top:5px}#player [hidden]{display:none}</style></head>
 <body><main><header><strong>HUGIN</strong><span>CHARACTER / MARKETS</span><small id="status">Connecting…</small></header>
-<div class="syncbar"><span id="sync">Checking game log…</span><span id="updates"></span></div>
+<div class="syncbar"><span id="sync">Checking game log…</span><div><span id="updates"></span> <button type="button" id="updateAddon" hidden></button></div></div>
 <section class="box" id="player">
 <div class="syncbar"><h2 id="hero">Character sync</h2><button id="copy" hidden>Copy snapshot</button></div>
 <div id="zone" class="muted">Outside combat, type /fg sync auto in WoW. Use /fg sync push for a fresh snapshot.</div>
@@ -103,11 +103,23 @@ function inventory(id){
 el('filterBag').oninput=()=>inventory('bags')
 el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(snapshot));set('copy','Copied')}catch{set('copy','Clipboard blocked')}setTimeout(()=>set('copy','Copy snapshot'),1600)}
 el('funds').onclick=()=>{el('budget').value=Math.floor(Math.max(0,snapshot.money-(snapshot.market?.reserve||0))/100)/100;el('search').value='';el('viewMode').value='deals';load()}
+const updateButton=el('updateAddon')
+updateButton.onclick=async()=>{
+  updateButton.disabled=true
+  try{
+    const response=await fetch('update',{method:'POST',headers:{'X-Forge-Panel':'1','X-Hugin-Action':updateButton.textContent}})
+    if(!response.ok)throw Error()
+    set('updates','Working…')
+  }catch{set('updates','Request failed · refresh and retry')}
+}
 async function sync(){
  try{
   const r=await fetch('state',{headers:{'X-Forge-Panel':'1'}}),d=await r.json(),x=d.character
   const age=x?Math.max(0,Math.floor(Date.now()/1000)-x.stamp):0
   set('updates',d.update||'')
+  updateButton.hidden=!d.action
+  updateButton.disabled=!d.action
+  updateButton.textContent=d.action||''
   set('sync',x?'Last snapshot · '+(age<60?age+'s ago':new Date(x.stamp*1000).toLocaleString()):d.log)
   const m=x?.market,match=m?.status==='Match'&&m.region==='EU'&&m.rules==='PvP'&&m.side==='Horde'&&el('market').textContent==='umbral:eu:113'
   el('funds').disabled=!match||age>300||x.money-(m?.reserve||0)<100

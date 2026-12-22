@@ -58,3 +58,52 @@ class CompanionTests(unittest.TestCase):
                 addons.mkdir(parents=True)
                 c.updater.install(staged,addons,"FORGE",closed=lambda:True)
                 self.assertEqual(c.updater.version(addons/"FORGE/FORGE.toc"),(1,2,3))
+
+
+class UpdateTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.addons = self.root/"_forever_/Interface/AddOns"
+        self.toc = self.addons/"FORGE/FORGE.toc"
+        self.toc.parent.mkdir(parents=True)
+        self.toc.write_text("## Version: 0.25.2\n")
+        self.payload = self.root/"addon.zip"
+        with ZipFile(self.payload, "w") as z:
+            z.writestr("FORGE/FORGE.toc", "## Version: 0.25.3\n")
+            z.writestr("WTF/settings", "bad")
+
+    def test_running(self):
+        c.apply(self.payload,self.addons,(0,25,3))
+        self.assertEqual(c.updater.version(self.toc),(0,25,3))
+        self.assertFalse((self.root/"_forever_/WTF").exists())
+
+    def test_lock(self):
+        with patch.object(c.os,"replace",side_effect=PermissionError):
+            with self.assertRaises(PermissionError):
+                c.apply(self.payload,self.addons,(0,25,3))
+        self.assertEqual(c.updater.version(self.toc),(0,25,2))
+
+    def test_rollback(self):
+        replace = os.replace
+        def fail(src,dst):
+            if dst == self.toc.parent and src.name == "FORGE":
+                raise PermissionError()
+            replace(src,dst)
+        with patch.object(c.os,"replace",fail):
+            with self.assertRaises(PermissionError):
+                c.apply(self.payload,self.addons,(0,25,3))
+        self.assertEqual(c.updater.version(self.toc),(0,25,2))
+
+    def test_mismatch(self):
+        with self.assertRaises(ValueError):
+            c.apply(self.payload,self.addons,(0,25,4))
+        self.assertEqual(c.updater.version(self.toc),(0,25,2))
+
+    def test_panel(self):
+        state = c.Panel()
+        state["action"]="Update"
+        self.assertFalse(state.request_update("Install"))
+        self.assertTrue(state.request_update("Update"))
+        self.assertFalse(state.request_update("Update"))

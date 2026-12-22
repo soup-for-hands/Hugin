@@ -54,3 +54,6 @@ Overview visar en aktuell verifierad Sell- eller Buy/Trial-idé i Wealth/Markets
 
 ## Pass 0013
 Market Data, 0.25.2: TK-/Forever Gold-insamling verifierad live för EU PvP Horde, Forever AH delprov lyckat men helcykel HTTPError. Inga externa estimat i Lua eller trade-ranking ännu. [Överlämning](../.hugin/history/0013-2026-12-22/HANDOVER.md).
+
+## Pass 0014 · 0.25.3
+Desktop har Check for updates, Update och Retry. Lokalt testat, Windows och Forever återstår.
