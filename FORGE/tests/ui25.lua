@@ -10,7 +10,7 @@ local function noCharacterArt()
  for _,w in ipairs(widgets) do
   if w:visible() and type(w.texturePath)=="string" then
    assert(not w.texturePath:find("PortraitTrim.tga",1,true))
-   assert(not w.texturePath:find("Orc.tga",1,true))
+   assert(not w.texturePath:find("Dusk.tga",1,true))
    assert(not w.texturePath:find("Undead.tga",1,true))
   end
  end
@@ -28,7 +28,7 @@ click("Notifications");click("Personal remarks");assert(F.db.options.humor~=old)
 click("Market settings");assert(find("Auto scan") and not find("Card density"));noDungeonRail()
 cmd("prof");noCharacterArt();noDungeonRail()
 assert(not visibleText("PROFESSIONS") and not find("Plan skill") and not find("Recipes"));click("Tools");assert(find("Supplies"))
-click("Supplies");assert(find("Open guide") and visibleText("PROFESSIONS"))
+click("Supplies");assert(not find("Open guide") and not find("Craft queue") and find("Queue") and visibleText("PROFESSIONS"))
 cmd("sfk");noCharacterArt();assert(visibleText("Readiness") and find("Pin here"))
 cmd("settings");click("Help");click("Commands");noCharacterArt();noDungeonRail()
 assert(body.drawWidth==611 and body.drawScale==1.30 and body.parent.drawWidth==842)

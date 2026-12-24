@@ -14,6 +14,26 @@ class Hub(unittest.TestCase):
         f.init(self.path)
     def tearDown(self):
         self.tmp.cleanup()
+    def test_home_layout_and_watch(self):
+        now=1800000000
+        self.assertEqual(h.home_view(self.path,"",now)["panels"],list(h.HOME_PANELS))
+        h.save_layout(self.path,["prices","favorites"])
+        for bad in ([],["prices","prices"],["unknown"],[{}],"roster",None):
+            with self.assertRaises(ValueError):h.save_layout(self.path,bad)
+        h.pin(self.path,dict(kind="market",id="2770",name="Copper Ore"))
+        h.pin(self.path,dict(kind="item",id="2841",name="Bronze Bar"))
+        f.store(self.path,"horde",now,{2770:("Copper Ore",120,110,5,1,1)},now)
+        with sqlite3.connect(self.path) as db:
+            db.executemany("INSERT INTO watch_hour VALUES(?,?,?,?,?,?)",
+                [("horde",2770,now-age,price,110,5) for age,price in ((604800,150),(86400,100),(3600,110))])
+        view=h.home_view(self.path,"",now)
+        self.assertEqual(view["panels"],["prices","favorites"])
+        self.assertEqual(len(view["watches"]),1)
+        w=view["watches"][0]
+        self.assertEqual((w["low"],w["day"],w["week"]),(120,20.0,-20.0))
+        self.assertEqual(w["history"],[[now-86400,100],[now-3600,110]])
+        for key,t in (("other",now),("horde",now+7201),("horde",now-1)):
+            self.assertIsNone(h.home_view(self.path,key,t)["watches"][0]["low"])
     def test_parser(self):
         self.assertEqual(h.parse_table('{a={1,2},b=T[1]}',{"T":["abc"]}),{"a":[1,2],"b":"abc"})
         with self.assertRaises(ValueError):h.parse_table('{x=os.execute("danger")}')

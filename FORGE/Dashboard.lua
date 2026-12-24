@@ -235,7 +235,7 @@ function F.createDashboard(root,ui)
  local theme=F.uiTheme()
  local gold,light,muted=theme.gold,theme.paper,theme.muted
  local frame=CreateFrame("Frame",nil,root)
- frame:SetPoint("TOPLEFT",root,"TOPLEFT",208,-66);frame:SetSize(842,558)
+ frame:SetPoint("TOPLEFT",root,"TOPLEFT",12,-52);frame:SetSize(842,558)
  local pools,counters={},{}
  local function take(kind,make,x,y,w,h)
   local pool=pools[kind] or {};pools[kind]=pool
@@ -267,7 +267,7 @@ function F.createDashboard(root,ui)
   local b=take("button",function() return ui.button(frame,0,0,100,26,"") end,x,y,w,h)
   if b.hoverFill and b.hoverFill.SetAlpha then b.hoverFill:SetAlpha(1) end
   if b.hoverFill and b.hoverFill.SetColorTexture then b.hoverFill:SetColorTexture(gold[1],gold[2],gold[3],.12) end
-  ui.font(b.t,14);b.t:SetJustifyH("CENTER");b:RegisterForDrag();b.t:SetSize(w-14,h);b.t:SetText(s);b.t:SetTextColor(unpack(on and gold or light))
+  ui.font(b.t,14);if b.t.SetWordWrap then b.t:SetWordWrap(h>=38) end;b.t:SetJustifyH("CENTER");b:RegisterForDrag();b.t:SetSize(w-14,h);b.t:SetText(s);b.t:SetTextColor(unpack(on and gold or light))
   local c=on and theme.active or theme.button
   b:SetBackdropColor(c[1],c[2],c[3],plain and 0 or on and .96 or .44)
   b:SetBackdropBorderColor(0,0,0,0)
@@ -281,6 +281,16 @@ function F.createDashboard(root,ui)
  local previewSheet=1
  local function repaint() ui.refresh() end
  local function edit(v) editing=v;sheet=1;previewSheet=1;reset=false;drag=nil;repaint() end
+ local function compact(preview)
+  if (editing and not preview) or F.overviewDensity()~="Standard" then return false end
+  local d,rows=F.dashboard()
+  if d.profile~="Default" then return false end
+  for i,r in ipairs(rows) do
+   local key=defs.Default[i]
+   if key and (not r.on or r.id..r.size~=key) or not key and r.on then return false end
+  end
+  return true
+ end
  local function layout(d,rows)
   line(15,1,430,36,"Customize Overview",light,23)
   btn(453,3,232,31,"Density: "..F.overviewDensity(),function() F.cycleDensity();previewSheet=1;repaint() end,false,true)
@@ -314,7 +324,14 @@ function F.createDashboard(root,ui)
    else btn(410,y,96,31,r.on and "Visible" or "Hidden",function() r.on=not r.on;reset=false;repaint() end,r.on) end
   end
   local pages=F.arrange(rows,F.db.options.hideJournal)
-  -- A live schematic uses the exact same arrangement as the real Overview.
+  -- Standardprofilens sex rader ersätts av modulplaceringen vid första ändringen.
+  local standard=compact(true)
+  if standard then
+   pages={{}}
+   for i,id in ipairs({"Wealth","Training","Professions","Pinned","Intelligence / Quest","Readiness"}) do
+    pages[1][i]={x=i<=3 and 0 or 426,y=((i-1)%3)*70,h=69,r={id=id}}
+   end
+  end
   previewSheet=math.min(previewSheet,#pages)
   surface(520,115,312,395,"root",.96)
   line(532,120,286,25,"Live layout preview",gold,15)
@@ -325,6 +342,10 @@ function F.createDashboard(root,ui)
    local y=203+pos.y*.72
    surface(x,y,139,pos.h*.72-3,"card",.95)
    line(x+3,y+3,133,math.min(24,pos.h*.72-6),pos.r.id=="Advice" and "Intelligence" or pos.r.id,light,12,"CENTER")
+  end
+  if standard then
+   surface(532,358,281,28,"card",.95)
+   line(535,358,275,28,"Session recap",gold,12,"CENTER")
   end
   if #pages[previewSheet]==0 then line(538,237,276,24,"No visible modules",muted,12,"CENTER") end
   if #pages>1 then
@@ -338,28 +359,28 @@ function F.createDashboard(root,ui)
   end)
  end
  local function header(h,db)
-  local name,realm=UnitName("player")
-  if realm and realm~="" and realm~=F.safe(GetRealmName) and not name:find(" ",1,true) then name=name.." "..realm end
+  local name=UnitName("player")
   local scene=F.homeArt()
-  surface(0,0,842,h,"root",.96)
-  if scene then
-   -- De översta 155 raderna i 512 × 256 innehåller motivet.
-   local sceneHeight=h
-   local w=512*sceneHeight/155
-   local backdrop=art(842-w,0,w,sceneHeight,folder..scene..".tga")
+  surface(0,0,842,h,"root",1)
+  if scene=="Orc" then
+   -- Kvällsmotivet har egen toning. Hela bilden visas i originalets proportioner.
+   art(842-h*768/210,0,h*768/210,h,folder.."Dusk.tga")
+  elseif scene then
+   local w=512*h/155
+   local backdrop=art(842-w,0,w,h,folder..scene..".tga")
    if backdrop.SetTexCoord then backdrop:SetTexCoord(0,1,0,155/256) end
   end
-  local sz=82
-  local portrait=art(22,16,sz,sz,nil);F.safe(SetPortraitTexture,portrait,"player")
-  art(18,12,sz+8,sz+8,folder.."PortraitTrim.tga")
+  local sz=88
+  local portrait=art(16,26,sz,sz,nil);F.safe(SetPortraitTexture,portrait,"player")
+  art(12,22,sz+8,sz+8,folder.."PortraitTrim.tga")
   local spec,profiles,known=F.upSpec()
   local cls=known and profiles[spec][1].." " or ""
-  local x=sz+40
-  local width=scene and 208 or 680
-  line(x,9,width,37,name,light,23)
-  line(x,47,scene and 336 or width,38,"Level "..UnitLevel("player").."   ·   "..UnitRace("player").." "..cls..UnitClass("player"),light,14)
+  local x=sz+35
+  local width=scene and 325 or 680
+  line(x,18,width,37,name,light,24)
+  line(x,53,scene and 322 or width,34,"Level "..UnitLevel("player").."   ·   "..UnitRace("player").." "..cls..UnitClass("player"),light,14)
   local guild=F.safe(GetGuildInfo,"player")
-  line(x,86,scene and 336 or width,25,GetZoneText()..(guild and "   ·   "..guild or ""),muted,13)
+  line(x,88,scene and 320 or width,26,GetZoneText()..(guild and "   ·   "..guild or ""),muted,13)
   if h>130 then
    if db.options.humor then
     local msg=F.remark()
@@ -369,7 +390,7 @@ function F.createDashboard(root,ui)
      for _,r in ipairs(rows) do if r.on and (r.id=="Markets" or r.id=="Wealth") then economy=true end end
      if not economy then msg="Whenever you're ready, "..UnitName("player").."." end
     end
-    line(24,112,scene and 350 or 790,39,msg,muted,14)
+    line(14,117,scene and 413 or 790,34,msg,muted,13)
    end
   end
   surface(0,h,842,1,"line")
@@ -385,8 +406,7 @@ function F.createDashboard(root,ui)
   local d=F.byCode[db.pin12]
   local dest=({Wealth="Recap",Session="Recap"})[id] or id
   local fn=function() ui.go(dest) end
-  surface(x,y,416,h,"card",.92)
-  surface(x,y,416,1,"line")
+  surface(x+9,y+h-1,398,1,"line",.68)
   local function info(dy,s,c,size,height) line(x+15,y+dy,386,height or 22,s,c,size) end
   local function marketTip(at,tip)
    local b=btn(x+8,y+at,400,24,tip.kind.." "..tip.name.." ×"..tip.n.." · "..F.money(tip.value)..(tip.kind=="Sell" and " net est." or " profit est."),
@@ -524,7 +544,7 @@ function F.createDashboard(root,ui)
    if b.hoverFill and b.hoverFill.SetAlpha then b.hoverFill:SetAlpha(.44) end
    b:SetScript("OnEnter",function(self) self:SetBackdropBorderColor(gold[1],gold[2],gold[3],.8) end)
    b:SetScript("OnLeave",function(self) self:SetBackdropBorderColor(0,0,0,0) end)
-   line(x+378,y+5,23,20,">",gold,14,"RIGHT")
+
   end
  end
  local function rail(page,code)
@@ -604,6 +624,90 @@ function F.createDashboard(root,ui)
    btn(x+12,495,191,31,"Open dungeon",function() showDungeon(pin) end)
   end
  end
+ -- Den orörda standardprofilen får en sammanhållen översikt. Egna val använder layoutmotorn.
+ local function recap(y,snap,full)
+  surface(0,y,842,1,"line")
+  local b=btn(2,y+3,141,full and 34 or 29,"Session recap",function() ui.go("Recap") end,false,true)
+  b.t:SetJustifyH("LEFT");b.t:SetTextColor(unpack(gold))
+  local delta=snap.net or 0
+  local text=snap.mins.." min     ·     "..(snap.xp and snap.xp.." XP" or "XP unavailable").."     ·     "..(delta>0 and "+" or "")..F.money(delta)
+  if not full then text=snap.mins.." min    ·    "..F.money(delta) end
+  line(151,y+3,full and 502 or 246,full and 34 or 29,text,light,13)
+ end
+ local function summary(db,ranks,snap,visible)
+  local function rule(x,y) surface(x,y,398,1,"line",.70) end
+  surface(421,176,1,184,"line")
+  for _,x in ipairs({10,435}) do rule(x,230);rule(x,300) end
+  local function heading(x,y,title,icon,fn)
+   art(x+2,y+20,23,23,"Interface\\Icons\\"..icon)
+   line(x+34,y,121,64,title,gold,#title>14 and 13 or 15)
+   if fn then btn(x,y,154,64,"",fn,false,true) end
+  end
+  local function value(x,y,msg,fn)
+   if fn then
+    local b=btn(x-7,y+6,250,52,msg,fn,false,true)
+    b.t:SetJustifyH("LEFT");if b.t.SetWordWrap then b.t:SetWordWrap(true) end
+   else line(x,y,239,64,msg,light,15) end
+  end
+  heading(10,163,"Wealth","INV_Misc_Coin_01",function() ui.go("Recap") end)
+  local market=F.marketNextAction()
+  if market then
+   line(172,165,240,26,ui.coin(GetMoney()),light,15)
+   local b=btn(165,190,250,39,market.kind.." "..market.name.." ×"..market.n.." · "..F.money(market.value)..(market.kind=="Sell" and " net est." or " profit est."),function() ui.go(market.page) end,false,true)
+   b.t:SetJustifyH("LEFT");ui.font(b.t,12)
+  else value(172,163,ui.coin(GetMoney())) end
+  heading(10,233,"Next trainer","INV_Misc_Book_11",ui.training)
+  value(172,233,F.trainingTip(false) or "Class training",ui.training)
+  heading(10,303,"Professions","Trade_BlackSmithing",function() ui.go("Professions") end)
+  local n=0
+  for _,skill in ipairs(F.specs) do
+   local name=skill[2];local rank=ranks[name]
+   if rank and n<2 then
+    local y=306+n*30
+    local b=btn(165,y,250,24,name.."    "..rank[1].." / "..(rank[2] or "?"),function() ui.skill(name) end,false,true)
+    b.t:SetJustifyH("LEFT");ui.font(b.t,13)
+    if rank[2] and rank[2]>0 then surface(172,y+24,222,2,"line");if rank[1]>0 then surface(172,y+24,222*math.min(1,rank[1]/rank[2]),2,"gold") end end
+    n=n+1
+   end
+  end
+  if n==0 then value(172,303,"Open a profession in WoW") end
+  local pin=F.byCode[db.pin12]
+  local function dungeon() showDungeon(pin) end
+  heading(435,163,"Dungeon","INV_Shield_04",dungeon)
+  local tip=F.advice(ranks,visible)[1]
+  local quest=visible.quest
+  local function advice() ui.go("Advice") end
+  if quest and tip and tip.urgent then
+   local run=btn(590,164,250,27,pin[2],dungeon,false,true)
+   run.t:SetJustifyH("LEFT")
+   local q=btn(590,192,250,37,quest.q[3],function() ui.quest(quest.q) end,false,true)
+   q.t:SetJustifyH("LEFT");ui.font(q.t,12)
+   if q.t.SetWordWrap then q.t:SetWordWrap(true) end
+  else value(597,163,pin and pin[2] or "Choose a dungeon",dungeon) end
+  if tip and (tip.urgent or not quest) then
+   heading(435,233,"Hugin Intelligence","INV_Misc_Feather_03",advice)
+   value(597,233,tip.title,function() ui.follow(tip) end)
+  elseif quest then
+   local function visit() ui.quest(quest.q) end
+   heading(435,233,"Quests","INV_Scroll_03",visit)
+   value(597,233,quest.state.."  ·  "..quest.q[3],visit)
+  else
+   heading(435,233,"Quests","INV_Scroll_03",function() ui.go("Tracker") end)
+   value(597,233,"Dungeon quest log",function() ui.go("Tracker") end)
+  end
+  local durability,space=F.readiness()
+  heading(435,303,"Durability","INV_Chest_Chain_05")
+  line(573,303,57,64,durability,light,14)
+  line(639,303,129,64,"Free bag slots",gold,14)
+  line(770,303,54,64,space,light,14,"RIGHT")
+  recap(374,snap,true)
+  btn(672,379,159,34,"All tips",advice,false,true)
+ end
+ local function resize(height)
+  frame:ClearAllPoints()
+  frame:SetPoint("TOPLEFT",root,"TOPLEFT",12,height==662 and -92 or -52)
+  frame:SetSize(842,height==486 and 422 or 558)
+ end
  local function render(page,code)
   theme=F.uiTheme();gold,light,muted=theme.gold,theme.paper,theme.muted
   if drag and page=="Overview" then return end
@@ -623,9 +727,10 @@ function F.createDashboard(root,ui)
    visible.run=F.runInfo(F.byCode[db.pin12])
    visible.quest=F.runAction(visible.run)
   end
+  if compact() then summary(db,ranks,snap,visible);return end
   for _,pos in ipairs(pages[sheet]) do module(pos,db,ranks,snap,visible) end
   if #pages[sheet]==0 then line(20,215,800,48,"Choose Edit layout in Settings to show a module.",muted,16) end
-  btn(6,529,182,26,"Session recap",function() ui.go("Recap") end,false,true)
+  recap(525,snap,false)
   if not visible.Advice then
    btn(403,529,206,26,"Intelligence  >",function() ui.go("Advice") end,false,true)
   end
@@ -635,5 +740,5 @@ function F.createDashboard(root,ui)
    btn(775,529,63,26,"Next",function() sheet=math.min(#pages,sheet+1);repaint() end)
   end
  end
- return {render=render,edit=edit,close=function() drag=nil;editing=false;reset=false end}
+ return {render=render,edit=edit,compact=compact,resize=resize,close=function() drag=nil;editing=false;reset=false end}
 end

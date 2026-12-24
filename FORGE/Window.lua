@@ -113,7 +113,7 @@ local function slot(x,y,w,h,click)
  b:SetPoint("TOPLEFT",body,"TOPLEFT",math.max(7,x),-math.max(6,y))
  local width=math.max(1,math.min(w,bodyWidth-7-math.max(7,x)))
  b:SetSize(width,h)
- if b.t.SetWordWrap then b.t:SetWordWrap(true) end
+ if b.t.SetWordWrap then b.t:SetWordWrap(h>=36) end
  if b.meta then b.meta:Hide();b.lootArt:Hide() end
  b.t:ClearAllPoints();b.t:SetPoint("TOPLEFT",b,"TOPLEFT",8,0)
  b.t:SetSize(math.max(1,width-16),h)
@@ -391,7 +391,7 @@ draw.Supplies=function()
  else
   local last=F.finishedRoute
   heading(25,last and last.name.."   ·   "..last.stop.." reached" or "No materials reserved")
-  label(0,83,540,last and "Route complete. Materials released. Your craft queue is unchanged." or "Choose a recipe in the guide, adjust the amount and select Reserve materials. Your shopping list will appear here.",paper,70)
+  label(0,83,540,last and "Route complete. Materials released. Your craft queue is unchanged." or "Select a profession, then choose a recipe or skill route to track its materials here.",paper,70)
   if last then action(0,173,212,"Plan next steps",function()
    book=last.book;planGoal=last.goal and last.goal>last.stop and last.goal or nil;planMode=last.mode or "cash";planCache=nil;go("Planner")
   end,true) end
@@ -402,7 +402,7 @@ draw.Supplies=function()
   tiny(7,p and 316 or 245,580,table.concat(alerts,"    /    "),gold)
   if not p then tiny(7,275,580,"Visit a repair vendor for damage. Only general bag slots count here.",gray) end
  end
- action(390,345,195,"Craft queue",function() go("Queue") end)
+ if not p then return end
  action(195,345,180,"Open guide",function()
   if p and p.route then book=p.route;planGoal=p.goal;planMode=p.mode;go("Forecast");return end
   if p and p.spell and F.bySpell[p.spell] then openRecipe(F.bySpell[p.spell],p.n);return end
@@ -1732,7 +1732,7 @@ local function openQuick(initial)
   quick=panel(UIParent,0,0,580,372)
   quick:ClearAllPoints();quick:SetPoint("CENTER",UIParent,"CENTER",0,70)
   quick:SetFrameStrata("FULLSCREEN_DIALOG");quick:EnableMouse(true)
-  text(quick,20,10,530,"F O R G E     /     Quick Search",gold)
+  text(quick,20,10,530,"H U G I N     /     Quick Search",gold)
   button(quick,534,7,34,26,"X",function() quick:Hide() end)
   box=CreateFrame("EditBox",nil,quick,"InputBoxTemplate")
   box:SetSize(524,32);box:SetPoint("TOPLEFT",quick,"TOPLEFT",25,-38)
@@ -2135,6 +2135,7 @@ do
   local b=rowAction(221,y,350,37,name,change)
   local v=rowAction(572,y,236,37,value,change)
   v.t:SetJustifyH("RIGHT");v.t:SetTextColor(unpack(color or gold))
+  if value~=">" then v:SetBackdropColor(ink[1],ink[2],ink[3],.65) end
   return b
  end
  local function toggle(y,name,on,change)
@@ -2209,9 +2210,13 @@ do
    slider(225,"opacity","Background opacity",range(65,100,5),o.opacity,percent,function(n) o.opacity=n end)
    choice(276,"Center window",">",function() root:ClearAllPoints();root:SetPoint("CENTER") end)
    title(344,"Overview")
-   choice(393,"Card density",F.overviewDensity(),function() F.cycleDensity();refresh() end)
+   label(221,393,176,"Card density",paper,34)
+   for i,mode in ipairs({"Compact","Standard","Expanded"}) do
+    local density=mode
+    action(401+(i-1)*137,395,132,density,function() o.density=density;refresh() end,density==F.overviewDensity())
+   end
    choice(439,"Edit layout",">",function() go("Overview");root.dashboard.edit(true) end)
-   note(483,"Arrange cards and preview the layout. Changes are saved for this character.")
+   note(483,"Preview module order, size and visibility. Changes are saved for this character.")
   elseif current=="General" then
    toggle(75,"Show Overview on login",o.login,function() o.login=not o.login;if F.ask then F.ask:Hide() end end)
    toggle(122,"Show journal",not o.hideJournal,function()
@@ -2304,20 +2309,25 @@ refresh=function()
  for name,b in pairs(nav) do
   local on=name==page or name==F.workspaceContext(page) or name=="Training" and page=="Study"
    or name=="Journal" and page=="Goals" or name=="Settings" and (page=="MarketSettings" or page=="Commands" or page=="About")
-  style(b,on and active or ink)
-  if not on then b:SetBackdropBorderColor(0,0,0,0);b:SetBackdropColor(0,0,0,0) end
+  b:SetBackdropColor(active[1],active[2],active[3],on and .46 or 0)
+  b:SetBackdropBorderColor(0,0,0,0)
   if on then b.marker:Show() else b.marker:Hide() end
   b.t:SetTextColor(unpack(on and gold or paper))
  end
  if db.options.hideJournal then nav.Journal:Hide() else nav.Journal:Show() end
- local scale=fitScale(1086,658)
- root:SetWidth(1068)
+ local front=page=="Overview"
+ local compact=front and root.dashboard.compact()
+ local height=compact and 486 or front and 622 or 662
+ local scale=fitScale(888,height+18)
+ root:SetSize(866,height)
+ root.dashboard.resize(height)
+ if front then root.head:Hide() else root.head:Show() end
  root:SetScale(scale)
  local alpha=db.options.opacity/100
  local c=theme.line;root:SetBackdropBorderColor(c[1],c[2],c[3],alpha);body:SetBackdropBorderColor(c[1],c[2],c[3],alpha)
  c=theme.root;root:SetBackdropColor(c[1],c[2],c[3],alpha)
  c=theme.body;body:SetBackdropColor(c[1],c[2],c[3],alpha)
- c=theme.side;sidebar:SetBackdropColor(c[1],c[2],c[3],alpha);sidebar:SetBackdropBorderColor(border[1],border[2],border[3],.85)
+ c=theme.side;sidebar:SetBackdropColor(c[1],c[2],c[3],alpha);sidebar:SetBackdropBorderColor(0,0,0,0)
  if searchButton then searchButton:SetBackdropColor(ink[1],ink[2],ink[3],.55) end
  root.indexBase:Hide();root.indexFill:Hide()
  -- Overview is the only full character canvas. Other pages either have a
@@ -2334,12 +2344,12 @@ refresh=function()
  if page=="Overview" then body:Hide() else body:Show() end
  F.beginView()
  root.dashboard.render(page,dungeon)
- root.key:SetText(F.key() or "")
+ root.key:SetText("Search   "..((F.key() or ""):gsub("ALT%-SPACE","Alt+Space"):gsub("Unbound","")))
  root.head:SetText(({Ask="Ask Hugin",Advice="Hugin Intelligence",Inventory="My items",Depth="Item intelligence",MarketSettings="Settings",CraftFilters="Craft filters",Profit="Crafting profit",Radar="Price browser",Fill="Crate planner",Picks="Compare runs",Goals="Live goals",Study="Training priorities",Forecast="Skill route",Worth="Worth it?",Exit="Sell plan",Guide=profession,Smithing="Blacksmithing",Catalogue="Recipes",Sale="Sale estimate",Craft="Crafting plan",History="Price history",Route="Quest route",Run="Run planner",Tracker="Dungeon quests",Quests="Dungeon quests",Quest="Quest details",Loot="Dungeon loot",Gear="Compare gear"})[page] or page)
- local nested=#history>0 and page~="Overview" and not nav[page] and not (page=="MarketSettings" and history[#history].page=="Settings")
+ local nested=#history>0 and page~="Overview" and page~="Recap" and not nav[page] and not (page=="MarketSettings" and history[#history].page=="Settings")
  if nested then root.back:Show() else root.back:Hide() end
  root.head:ClearAllPoints()
- root.head:SetPoint("TOPLEFT",root,"TOPLEFT",nested and 325 or 216,-14)
+ root.head:SetPoint("TOPLEFT",root,"TOPLEFT",nested and 104 or 21,-57)
  draw[page]()
  if scrollBar and not scrollUsed then scrollBar:Hide();scrollBar:SetScript("OnValueChanged",nil);scrollBar:SetScript("OnMouseWheel",nil) end
  F.view20=nil
@@ -2402,7 +2412,7 @@ refresh=function()
  if root and root:IsShown() then last=view() end
 end
 local function create()
- root=panel(UIParent,0,0,1068,640)
+ root=panel(UIParent,0,0,866,622)
  _G.FORGE_MainPanel=root
  if UISpecialFrames then table.insert(UISpecialFrames,"FORGE_MainPanel") end
  root:ClearAllPoints();root:SetPoint("CENTER")
@@ -2410,64 +2420,51 @@ local function create()
  root:SetMovable(true);root:EnableMouse(true);root:RegisterForDrag("LeftButton")
  root:SetScript("OnDragStart",root.StartMoving);root:SetScript("OnDragStop",root.StopMovingOrSizing)
  root:SetScript("OnHide",function() root.dashboard.close();root.capture:Hide();editor:ClearFocus();GameTooltip:Hide() end)
- local raven=root:CreateTexture(nil,"ARTWORK")
- raven:SetTexture(F.mark);raven:SetSize(28,28);raven:SetPoint("TOPLEFT",root,"TOPLEFT",23,-14)
- logo=text(root,60,12,138,"H U G I N",gold,false,33)
- registerFont(logo,21)
- root.head=text(root,325,14,355,"",paper,false,30);registerFont(root.head,19)
- root.back=button(root,216,12,97,33,"< Back",back)
- local search=button(root,707,12,297,33,"Quick Search",function() openQuick("") end)
- searchButton=search
- search.t:SetJustifyH("LEFT")
- search.t:SetTextColor(unpack(gray))
- root.key=text(search,159,1,122,F.key(),gold,false,30);root.key:SetJustifyH("RIGHT")
- button(root,1015,12,36,33,"X",function() root:Hide() end)
- local side=panel(root,15,66,180,557);sidebar=side
- side:SetBackdropColor(.082,.074,.067,.96)
- side:SetBackdropBorderColor(.26,.205,.135,.85)
- local groups={
-  {"CHARACTER",{"Overview","INV_Misc_Rune_01"},{"Upgrades","INV_Chest_Chain_05"},{"Training","INV_Misc_Book_11"}},
-  {"ACTIVITIES",{"Professions","Trade_BlackSmithing"},{"Dungeons","INV_Shield_04"},{"Markets","INV_Misc_Coin_01"}},
-  
-  {"",{"Settings","Trade_Engineering"}}
- }
- local y=10
- for _,g in ipairs(groups) do
-  if g[1]~="" then
-   local title=text(side,15,y,148,g[1],gold,false,20);registerFont(title,12)
-   chromeTitles[#chromeTitles+1]=title;y=y+25
-  else y=507;edge(side,15,498,150,1,.28,.22,.14) end
-  for i=2,#g do
-   local name=g[i][1]
-   local b=button(side,5,y,170,38,name,function()
-    if name=="Training" then training(F.personalTraining()) else go(name) end
-   end)
-   b.t:ClearAllPoints();b.t:SetPoint("TOPLEFT",b,"TOPLEFT",43,0);b.t:SetSize(124,38)
-   b.t:SetJustifyH("LEFT");registerFont(b.t,15)
-   local ico=b:CreateTexture(nil,"ARTWORK")
-   ico:SetPoint("LEFT",b,"LEFT",10,0);ico:SetSize(22,22)
-   ico:SetTexture("Interface\\Icons\\"..g[i][2])
-   if ico.SetVertexColor then ico:SetVertexColor(.83,.79,.69) end
-   b:SetScript("OnEnter",function(self) self.t:SetTextColor(unpack(gold)) end)
-   b:SetScript("OnLeave",function(self) self.t:SetTextColor(unpack(self.marker:IsShown() and gold or paper)) end)
-   b.marker=edge(b,0,4,2,30,.93,.69,.32);b.marker.role="gold";chromeEdges[#chromeEdges+1]=b.marker
-   nav[name]=b;y=y+39
+ local side=panel(root,1,1,864,50);sidebar=side
+ local raven=side:CreateTexture(nil,"ARTWORK")
+ raven:SetTexture(F.mark);raven:SetSize(28,28);raven:SetPoint("TOPLEFT",side,"TOPLEFT",11,-10)
+ logo=text(side,44,8,96,"H U G I N",gold,false,33)
+ registerFont(logo,17)
+ root.head=text(root,104,57,712,"",paper,false,30);registerFont(root.head,18)
+ root.back=button(root,13,57,82,30,"< Back",back)
+ local rule=edge(side,0,49,864,1,unpack(border));rule.role="line";chromeEdges[#chromeEdges+1]=rule
+ local function tab(name,x,w,icon)
+  local b=button(side,x,4,w,42,name,function()
+   if name=="Training" then training(F.personalTraining()) else go(name) end
+  end)
+  b.marker=edge(b,6,40,w-12,2,unpack(gold));b.marker.role="gold";chromeEdges[#chromeEdges+1]=b.marker
+  b.t:ClearAllPoints();b.t:SetPoint("TOPLEFT",b,"TOPLEFT",2,0);b.t:SetSize(w-4,42)
+  if b.t.SetWordWrap then b.t:SetWordWrap(false) end
+  if icon then
+   b.t:Hide();b.accessibleLabel=name
+   local tex=b:CreateTexture(nil,"ARTWORK")
+   tex:SetPoint("CENTER",b,"CENTER");tex:SetSize(18,18);tex:SetTexture("Interface\\Icons\\"..icon)
+   if tex.SetTexCoord then tex:SetTexCoord(.08,.92,.08,.92) end
   end
-  y=y+9
- end
- for i,entry in ipairs({{"Recap","INV_Scroll_03"},{"Journal","INV_Misc_Book_09"},{"Milestones","Achievement_Level_10"}}) do
-  local name=entry[1]
-  local b=button(side,11+(i-1)*54,451,50,38,"",function() go(name) end)
-  b.t:Hide();b.accessibleLabel=name
-  local tex=b:CreateTexture(nil,"ARTWORK")
-  tex:SetPoint("CENTER",b,"CENTER");tex:SetSize(22,22);tex:SetTexture("Interface\\Icons\\"..entry[2])
-  b.marker=edge(b,9,36,32,2,.93,.69,.32)
-  b:SetScript("OnEnter",function(self) GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:AddLine(name);GameTooltip:Show() end)
-  b:SetScript("OnLeave",function() GameTooltip:Hide() end)
+  b:SetScript("OnEnter",function(self)
+   self.t:SetTextColor(unpack(gold))
+   if icon then GameTooltip:SetOwner(self,"ANCHOR_BOTTOM");GameTooltip:AddLine(name);GameTooltip:Show() end
+  end)
+  b:SetScript("OnLeave",function(self) self.t:SetTextColor(unpack(self.marker:IsShown() and gold or paper));GameTooltip:Hide() end)
   nav[name]=b
  end
+ local x=135
+ for _,v in ipairs({{"Overview",77},{"Upgrades",79},{"Training",69},{"Professions",94},{"Dungeons",82},{"Markets",71}}) do
+  tab(v[1],x,v[2]);x=x+v[2]
+ end
+ local search=button(side,612,10,124,30,"Quick Search",function() openQuick("") end)
+ searchButton=search
+ search.t:Hide()
+ root.key=text(search,3,0,118,"",gold,false,30);root.key:SetJustifyH("CENTER");registerFont(root.key,12)
+ search:SetScript("OnEnter",function(self) GameTooltip:SetOwner(self,"ANCHOR_BOTTOM");GameTooltip:AddLine("Quick Search");GameTooltip:AddLine(F.key() or "");GameTooltip:Show() end)
+ search:SetScript("OnLeave",function() GameTooltip:Hide() end)
+ tab("Journal",738,30,"INV_Misc_Book_09")
+ tab("Milestones",768,30,"Achievement_Level_10")
+ tab("Settings",798,30,"Trade_Engineering")
+ local close=button(side,831,10,29,30,"×",function() root:Hide() end)
+ close:SetBackdropColor(0,0,0,0)
  workspace=CreateFrame("Frame",nil,root)
- workspace:SetPoint("TOPLEFT",root,"TOPLEFT",208,-66);workspace:SetSize(842,558)
+ workspace:SetPoint("TOPLEFT",root,"TOPLEFT",12,-92);workspace:SetSize(842,558)
  body=panel(workspace,0,0,611,416)
  root.dashboard=F.createDashboard(root,{button=button,text=text,font=registerFont,
   follow=follow,quest=openQuest,refresh=function() refresh() end,go=go,coin=coin,skill=openSkill,dungeon=openDungeon,

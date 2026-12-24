@@ -108,3 +108,6 @@ WinError 5 hanteras per version. Faktiska filrättigheter och Windows-skalet beh
 ## [0018](../.hugin/history/0018-2026-12-22/HANDOVER.md) – DESK-018
 
 Register och ny Windows-dialog kräver speltest. Osignerat program kan ge SmartScreen-varning.
+
+## [0026](../.hugin/history/0026-2026-12-24/TEST-RESULTS.md) – 0.27.0
+UI-001–007. Testa verklig textbredd, porträtt, bildkanter, ikonernas tooltips och skalning med både standardprofil och egna profiler i Forever. Desktop behöver prov vid olika DPI, på äldre profiler och efter omstart från systemfältet. Saknade historikpunkter på Markets visas som streck.

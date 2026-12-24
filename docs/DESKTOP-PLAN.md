@@ -16,7 +16,8 @@ Beslut 2026-12-22. Desktop är ett lokalt program för kontoöversikt, offline-A
 - [ ] Bevisad tvåvägssynk. Först export/import av guidekod, sedan validerat addon-datautbyte med /reload om nödvändigt. Ingen automatisk spelinput.
 
 ## Etapp 2 – skrivbordsgränssnitt
-- [x] Horisontell meny med Overview, Characters, Markets, Guides, Database, Settings. Obsidian/charcoal/antique gold/ivory, diskret korp och mindre fönster.
+- [x] 0.27.0 ger en responsiv kontoöversikt med karaktärer, bevakade utropspriser, favoriter och material från sparade yrkesguider. Ordning och synlighet sparas lokalt. Se [bilder och testjournal](../.hugin/history/0026-2026-12-24/TEST-RESULTS.md).
+- [x] Horisontell meny med Overview, Characters, Markets, Guides, Database och kugghjul för Settings. Obsidian/charcoal/antique gold/ivory, diskret korp och mindre fönster.
 - [x] Ctrl+K söker guider, kunskapsindex, marknadsnoteringar, karaktärer och väskinnehåll. Sökning i lämplig lokal källa.
 - [x] Klass- och specbläddring, målbyggen per level, rotationsprioritet, sparade favoriter.
 - [x] Kontoregister med guld, väskor och bank, delvis prissatt värde med täckning i enheter. Sökresultat summerar samma item-ID över karaktärer; visar plats och avläsningstid.
@@ -45,7 +46,8 @@ Beslut 2026-12-22. Desktop är ett lokalt program för kontoöversikt, offline-A
 
 ## Etapp 4 – addon, overlay, AI
 - [x] /hg och /hugin öppnar alltid Overview; gamla kommandon bevaras.
-- [ ] In-game overhaul: spelarporträtt, heltäckande rashemstad-banner vid kvällstid, minimera flikdjup och dubbla knappar. Professions följer valda guider från aktuell skill, materialtracker, dungeonquests och aktiviteter i valfri tracker. Settings med Compact/Standard/Expanded och tydlig preview. Milestones/journal som små funktioner, Recap i Overview.
+- [x] 0.27.0 har toppmeny, porträtt och rasstyrd banner i Overview, sessionsrad, små ikoner för Journal, Milestones och Settings, direktval av täthet och förhandsvisning i Edit layout. Testat i Lua med simulerad klient.
+- [ ] Speltest av Orc och Undead, textbrytningar och övriga underflikar. Fortsätt med valfri tracker för material, dungeonquests och aktiviteter samt koppling till vald Desktop-guide.
 - [ ] Overlay: valfri keybind, endast Hustomten och relevanta svar, ingen spelinjektion, låg resursanvändning. Utvärdera vad native addon redan löser.
 - [ ] AI sist. Desktop-konfiguration med GitHub-konto, AI-anslutning och notiser. GPT-koppling och kostnad utreds separat.
 

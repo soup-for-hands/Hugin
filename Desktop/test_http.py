@@ -26,6 +26,13 @@ with tempfile.TemporaryDirectory() as d:
             if route.startswith("catalog"):assert x["rows"][0]["id"]=="profession:test"
             else:assert x["plan"]["skill"] is None
         request=lambda route,**kw:urllib.request.Request(url+route,headers={"X-Forge-Panel":"1","Origin":url.split("/",3)[0]+"//"+url.split("/",3)[2]},**kw)
+        assert urllib.request.urlopen(request("layout",data=b'["prices","roster"]'),timeout=5).status==204
+        assert json.load(urllib.request.urlopen(request("home"),timeout=5))["panels"]==["prices","roster"]
+        for code in (400,403):
+            bad=request("layout",data=b'["prices","prices"]')
+            if code==403:bad.add_header("Origin","https://example.invalid")
+            try:urllib.request.urlopen(bad,timeout=5);raise AssertionError("Not denied")
+            except urllib.error.HTTPError as e:assert e.code==code
         assert json.load(urllib.request.urlopen(request("notifications"),timeout=5))["unread"]==1
         assert urllib.request.urlopen(request("notification-read",data=b"all",method="POST"),timeout=5).status==204
         assert json.load(urllib.request.urlopen(request("notifications"),timeout=5))["unread"]==0

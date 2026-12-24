@@ -715,3 +715,39 @@ def alerts(path,market):
             LEFT JOIN pins p ON p.kind='market' AND p.id=cast(a.id AS TEXT)
             LEFT JOIN quote q ON q.market=a.market AND q.id=a.id
             WHERE a.market=? ORDER BY a.stamp DESC LIMIT 50""",(market,))]
+
+# Layouten hör till installationen och följer med vid databasbackup.
+HOME_PANELS = ("roster", "prices", "favorites", "materials")
+def save_layout(path, panels):
+    if (not isinstance(panels, list) or not panels or len(panels)>len(HOME_PANELS)
+            or any(p not in HOME_PANELS for p in panels) or len(set(panels))!=len(panels)):
+        raise ValueError("Invalid layout")
+    with sqlite3.connect(path) as db:
+        db.execute("INSERT OR REPLACE INTO meta VALUES('home_layout',?)",(json.dumps(panels),))
+
+def home_view(path, market, now):
+    """Visa enbart befintliga bevakningar. Döljer föråldrade och osäkra jämförelser."""
+    with sqlite3.connect(path) as db:
+        layout=db.execute("SELECT v FROM meta WHERE k='home_layout'").fetchone()
+        if not market:
+            latest=db.execute("SELECT market FROM snapshots ORDER BY stamp DESC LIMIT 1").fetchone()
+            market=latest[0] if latest else ""
+        watches=[]
+        for item,name,low,stamp,qty in db.execute("""SELECT p.id,p.name,q.low,q.stamp,q.qty FROM pins p
+               LEFT JOIN quote q ON q.market=? AND q.id=CAST(p.id AS INTEGER)
+               WHERE p.kind='market' ORDER BY p.name COLLATE NOCASE LIMIT 6""",(market,)):
+            if not item.isascii() or not item.isdigit() or len(item)>11:continue
+            if not stamp or not 0<=now-stamp<=7200 or not qty or not low:
+                watches.append(dict(id=int(item),name=name,low=None,history=[]))
+                continue
+            history=db.execute("""SELECT stamp,low FROM watch_hour WHERE market=? AND id=?
+                      AND stamp BETWEEN ? AND ? AND low>0 AND qty>0 ORDER BY stamp""",
+                      (market,int(item),stamp-7*86400-3600,stamp)).fetchall()
+            def delta(days):
+                target=stamp-days*86400
+                if not history:return None
+                t,price=min(history,key=lambda r:abs(r[0]-target))
+                return round((low/price-1)*100,1) if abs(t-target)<=3600 else None
+            watches.append(dict(id=int(item),name=name,low=low,stamp=stamp,day=delta(1),
+                                week=delta(7),history=[[t,v] for t,v in history if t>=stamp-86400]))
+        return dict(panels=json.loads(layout[0]) if layout else list(HOME_PANELS),watches=watches,market=market)

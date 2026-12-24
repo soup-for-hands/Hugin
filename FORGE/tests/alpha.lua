@@ -99,8 +99,8 @@ print("PASS: 29 dungeon tabs, 340 distinct quests, 1367 gear records")
 local function checkScene(race,height)
  for _,w in ipairs(widgets) do
   if w.shown and w.texturePath and tostring(w.texturePath):find(race..".tga",1,true) and w.uv then
-   assert(w.drawHeight==height and math.abs(w.drawWidth/height-512/155)<.001)
-   assert(w.uv[4]==155/256);return
+   assert(w.drawHeight==height and math.abs(w.drawWidth/height-(race=="Dusk" and 768/210 or 512/155))<.001)
+   assert(w.uv[4]==(race=="Dusk" and 1 or 155/256));return
   end
  end
  error("Saknar bakgrund för "..race)
@@ -112,9 +112,9 @@ checkScene("Undead",155)
 function UnitRace() return "Tauren","Tauren",6 end
 assert(not F.homeArt());s("home")
 UnitRace=oldRace;assert(F.homeArt()=="Orc")
-s("home");checkScene("Orc",155);s("markets")
+s("home");checkScene("Dusk",155);s("markets")
 for _,w in ipairs(widgets) do
- assert(not (w:visible() and w.texturePath and tostring(w.texturePath):find("Orc.tga",1,true)))
+ assert(not (w:visible() and w.texturePath and tostring(w.texturePath):find("Dusk.tga",1,true)))
  assert(not (w:visible() and w.texturePath and tostring(w.texturePath):find("PortraitTrim.tga",1,true)))
 end
 s("settings");click("Appearance");click("IBM Plex Sans");click("WoW")

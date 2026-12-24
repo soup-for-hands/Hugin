@@ -1,4 +1,4 @@
 # Senaste arbetspass
-[0025 – Karaktärsblad och attribut](0025-2026-12-22/HANDOVER.md) · [Testjournal](0025-2026-12-22/TEST-RESULTS.md)
+[0026 – Nya gränssnitt i Desktop och addonet](0026-2026-12-24/HANDOVER.md) · [Testjournal och bilder](0026-2026-12-24/TEST-RESULTS.md)
 
-Föregående [0024](0024-2026-12-22/HANDOVER.md)
+Föregående [0025](0025-2026-12-22/HANDOVER.md)

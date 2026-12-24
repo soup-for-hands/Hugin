@@ -14,7 +14,7 @@ import bridge
 import forge_desktop
 import update_addons as updater
 
-VERSION = "0.26.8"
+VERSION = "0.27.0"
 REPO = "repos/soup-for-hands/Hugin"
 MODULES = ("companion.py", "bridge.py", "forge_desktop.py", "update_addons.py", "index.html")
 
@@ -231,7 +231,7 @@ def updates(root, addons, state):
                     action = "Update" if installed else "Install"
             current = ".".join(map(str, installed)) if installed else "Not installed"
             if action == "Check for updates" and (manual or time.monotonic() >= check):
-                state["update"] = "FORGE " + current + notice + " · Checking GitHub…"
+                state["update"] = "Hugin " + current + notice + " · Checking GitHub…"
                 check = time.monotonic() + 3600
                 try:
                     new = github(root, desired)
@@ -250,7 +250,7 @@ def updates(root, addons, state):
             if action in ("Update", "Install"):
                 status = tag + " available"
             restart = " · Restart Hugin Desktop for " + tag if tag != VERSION else ""
-            message = "FORGE " + current + " · " + status + notice + restart
+            message = "Hugin " + current + " · " + status + notice + restart
         except Exception as exc:
             action = "Retry"
             message = "Install failed · " + ("File locked or access denied" if isinstance(exc, PermissionError) else type(exc).__name__)

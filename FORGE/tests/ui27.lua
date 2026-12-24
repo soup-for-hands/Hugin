@@ -1,4 +1,6 @@
 -- UI-001/003/006/007: appearance, density and non-destructive branding.
+local portrait
+function SetPortraitTexture(t,unit) if unit=="player" then portrait=t end end
 event("PLAYER_LOGIN")
 function UnitRace() return "Orc","Orc",2 end
 local cmd=SlashCmdList.FORGE
@@ -19,7 +21,7 @@ local function signature()
 end
 local saved=signature()
 local theme,name=F.uiTheme();assert(name=="Classic" and same(root.bg,theme.root))
-assert(visible("H U G I N") and visible("H U G I N").fontSize==21)
+assert(visible("H U G I N") and visible("H U G I N").fontSize==17)
 click("Classic");theme,name=F.uiTheme()
 assert(name=="Slate" and F.db.options.theme=="Slate" and same(root.bg,theme.root) and same(body.bg,theme.body))
 assert(same(visible("H U G I N").color,theme.gold))
@@ -44,8 +46,8 @@ local function checkDensity(expected)
  return pages
 end
 checkDensity("Standard")
-click("Standard");assert(F.overviewDensity()=="Expanded");checkDensity("Expanded")
-click("Expanded");assert(F.overviewDensity()=="Compact");checkDensity("Compact")
+click("Expanded");assert(F.overviewDensity()=="Expanded");checkDensity("Expanded")
+click("Compact");assert(F.overviewDensity()=="Compact");checkDensity("Compact")
 click("Edit layout");assert(find("Density: Compact") and visible("Live layout preview"))
 local function preview()
  local pages=F.arrange(rows,false)
@@ -61,11 +63,13 @@ local function preview()
  end
 end
 preview()
-click("Density: Compact");assert(F.overviewDensity()=="Standard");checkDensity("Standard");preview()
+click("Density: Compact");assert(F.overviewDensity()=="Standard");checkDensity("Standard")
+assert(visible("Session recap") and visible("Intelligence / Quest"))
+assert(root.drawHeight==622)
 click("Done")
 local function scene()
  for _,w in ipairs(widgets) do
-  if w:visible() and type(w.texturePath)=="string" and w.texturePath:find("Orc.tga",1,true) then return w end
+  if w:visible() and type(w.texturePath)=="string" and w.texturePath:find("Dusk.tga",1,true) then return w end
  end
 end
 assert(F.raven and F.raven:find("Hugin.tga",1,true))
@@ -75,12 +79,15 @@ for _,w in ipairs(widgets) do
  if w:visible() and w.texturePath==F.mark and w.drawWidth==28 then branded=true end
 end
 assert(branded and not find("< Back"))
+assert(root.drawWidth==866 and root.drawHeight==486)
+assert(portrait and portrait:visible() and portrait.drawWidth==88 and portrait.drawHeight==88)
+assert(find("Session recap") and find("All tips"))
 local art=assert(scene())
-assert(art.drawHeight==155 and math.abs(art.drawWidth/art.drawHeight-512/155)<.001)
-assert(art.anchor[4]==330 and art.uv[4]==155/256)
+assert(art.drawHeight==155 and math.abs(art.drawWidth/art.drawHeight-768/210)<.001)
+assert(math.abs(art.anchor[4]+art.drawWidth-842)<.01 and art.uv[4]==1)
 local name=assert(visible(UnitName("player")))
-assert(name.anchor[4]+name.drawWidth<=art.anchor[4])
-cmd("markets");assert(not scene())
+assert(name.anchor[4]+name.drawWidth<=450)
+cmd("markets");assert(not scene() and root.drawHeight==662 and not portrait:visible())
 cmd("settings");click("Classic");local slate=F.uiTheme()
 cmd("markets");assert(same(root.bg,slate.root) and same(body.bg,slate.body))
 cmd("home");assert(scene() and signature()==saved and F.dashboard()==d)

@@ -33,7 +33,7 @@ cmd("note");enter("Save for mount");click("[  ]   Save for mount")
 assert(F.db.notes[1].done)
 cmd("settings");dragSetting("scale",7);assert(F.db.options.scale==105);assert(not find("< Back"));cmd("recap")
 event("BAG_UPDATE_DELAYED");cmd("reset")
-for _,n in ipairs({"Overview","Training","Professions","Blacksmithing","Supplies","Markets","Dungeons","Journal","Recap"}) do
+for _,n in ipairs({"Overview","Training","Professions","Blacksmithing","Supplies","Markets","Dungeons","Journal","Overview","Session recap"}) do
  if n=="Blacksmithing" then cmd("bs") else click(n) end
  for _,w in ipairs(widgets) do
   if w:visible() and w.scripts.OnEnter then w.scripts.OnEnter(w);w.scripts.OnLeave(w) end

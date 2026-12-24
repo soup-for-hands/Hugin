@@ -73,3 +73,6 @@ Nytt Windows-skal, meddelandefält, lokal karaktärscache, fem vyer och valfria 
 ## [0018](../.hugin/history/0018-2026-12-22/HANDOVER.md) – DESK-018
 
 Automatisk sökning, inklistring och val av spelmapp i Overview.
+
+## [0026](../.hugin/history/0026-2026-12-24/HANDOVER.md) – 0.27.0
+UI-001–007. Addonets huvudmeny ligger överst. Overview visar porträtt, sessionsrad och genvägar. Egna profiler bevaras och Appearance har direktval för täthet. Desktop har en redigerbar kontoöversikt och smal layout. Visuell kontroll i WoW och Windows återstår.

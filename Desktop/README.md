@@ -1,4 +1,4 @@
-# Hugin Desktop 0.26.8
+# Hugin Desktop 0.27.0
 
 Nya Windows-skalet använder Edge i appläge och en ikon vid klockan. Den första installationen behöver hela Windows-paketet. Valfria föremålsikoner skickar föremåls-ID och ikonnamn till Wowhead och Zamimg. Senaste karaktär sparas lokalt mellan starter.
 
@@ -67,3 +67,9 @@ Säljkvittots netto, matchad bokförd vinst (vägd anskaffningskostnad, kan inne
 ## Karaktärsblad (0.26.8)
 
 Characters visar den aktiva eller valda tidigare synkade karaktären med namn exakt som klienten returnerade, ras, klass, level, realm och avläsningstid. Utrustningen visas per utrustningsplats, med kvalitetsfärg och faktiskt item level när API:n ger detta. Attributes visar avlästa värden (inklusive eventuella tillfälliga buffs vid snapshot). Saknade eller begränsade värden utelämnas; inga fabricerade stats eller 3D-modeller. Förhandsvisningen är testad vid smal och bred fönsterstorlek. Uppdatera addonet, /reload och /hg sync push för nya fält. Forever-klientens faktiska API-stöd och fullständiga namn behöver verifieras i speltest.
+
+## Anpassa Overview i 0.27.0
+
+Pennan visar ett utkast med kryssrutor och pilar. Save layout sparar ordningen lokalt för installationen. Cancel ångrar, Reset återställer standarden i utkastet. Minst ett avsnitt måste visas. I smala fönster hamnar avsnitten under varandra.
+
+Characters visar upp till fyra karaktärer och summerar hela kontolistan. View all öppnar karaktärsbladet. Market watch visar upp till sex sparade bevakningar. Jämförelserna bygger på lägsta listade styckpris inom samma marknad. Den senaste noteringen måste vara högst två timmar gammal och jämförelsepunkten ligga inom en timme från målet. Streck betyder att underlag saknas. Trendlinjen avser upp till 24 timmar. Tracked materials använder en sparad yrkesguide och senast synkade väskor. Detaljer finns under Guides.

@@ -47,3 +47,6 @@ Karaktären först, ursprunglig färgpalett och AI sist. Använd Edge i appläge
 ## [0018](../.hugin/history/0018-2026-12-22/HANDOVER.md) – DESK-018
 
 Föreslå WoW-mapp i Overview och invänta bekräftelse första gången.
+
+## 0026 – 2026-12-24
+Spelaren vill ha två olika gränssnitt med gemensamma färger och liten korp. I spelet prioriteras nästa handling för aktuell karaktär. Desktop samlar kontot, sparade guider och bevakningar. För speltestet används kvällsmotiv från skisserna och befintligt Undead-motiv. Vi behåller anpassade profiler, Edge i appläge och interna FORGE-namn. Arrangemanget i Desktop är gemensamt för installationen.
