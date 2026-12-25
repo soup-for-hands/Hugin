@@ -54,3 +54,7 @@ Spelaren vill ha två olika gränssnitt med gemensamma färger och liten korp. I
 ## [0027](../.hugin/history/0027-2026-12-25/HANDOVER.md) – 2026-12-25
 
 Max prioriterar addonet före Desktop. Om det är oklart vad en kontroll visar eller hjälper till med ska vi först pröva om den behövs i vyn. Behåll fungerande direktval, exempelvis All sources, Next step och transaktionshistoriken. Önskemålet om material gäller spårning ute i spelet. Antalet 90 Heavy Stone stämmer. Lösningsförslagen i genomgången väntar på diskussion.
+
+## [0028](../.hugin/history/0028-2026-12-25/HANDOVER.md) – 2026-12-25
+
+Max förtydligar att FlareUI är en visuell förebild för en möjlig tracker i addonet. Listan ska kunna rullas och hela trackern minimeras. Se närbilden i passet. Ingen implementation ännu.

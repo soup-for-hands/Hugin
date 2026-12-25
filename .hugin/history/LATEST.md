@@ -1,5 +1,5 @@
 # Senaste arbetspass
 
-[0027 – Speltest av 0.27.0](0027-2026-12-25/HANDOVER.md) · [Del 1](0027-2026-12-25/DEL-1.md) · [Del 2](0027-2026-12-25/DEL-2.md)
+[0028 – FlareUI som stilreferens för spårning i spelet](0028-2026-12-25/HANDOVER.md)
 
-Endast dokumentation. Föregående [0026](0026-2026-12-24/HANDOVER.md).
+Endast dokumentation. Läs också [0027 – speltestet med båda videodelarna](0027-2026-12-25/HANDOVER.md) och [0026 – implementationen](0026-2026-12-24/HANDOVER.md).

@@ -9,3 +9,7 @@ Minimera underflikar och handpåläggning. Nya funktioner ska i första hand fö
 
 ## Pass 0011 – konsoliderad Markets-navigation
 Opportunities, My items och Portfolio är tre primära destinationsknappar i Markets-railen; Market settings sekundär. Hugin visar ägda Sell/Vendor och prioriterade Buy ideas tillsammans på standardytan. Strategiklassificering automatiskt, research och prisbrowser öppnas vid behov. In bags fokuserar på kvalificerade åtgärder, All items/sök gör övrigt synligt. Prices & watch samlar material och personliga watches. Back återställer kontext; explicit Opportunities visar rekommendationer. Behåll expertfunktioners kompatibilitet men undvik att presentera dem som primära flikar. 
+
+## [0028 – spårning i spelet](../.hugin/history/0028-2026-12-25/HANDOVER.md)
+
+Max vill att en framtida Hugin-tracker ska likna [FlareUI:s questlista på bilden](../.hugin/history/0028-2026-12-25/bilder/flareui.webp). Utgå från den smala, mörka och halvgenomskinliga panelen med tunn ram, låg rubrikrad, grupper och indragna mål. Innehållet ska gå att rulla inom panelen. Hela panelen ska gå att minimera. Använd bilden för proportioner och läsordning. Egna färger, text och detaljer följer Hugin.
