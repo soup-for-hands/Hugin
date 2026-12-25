@@ -15,7 +15,7 @@ for _,q in ipairs(F.byCode.SFK.quests) do
  if F.relevant(q) then quests=quests+1;assert(q[2]==1013 or q[2]==1014 or q[2]==1098) end
 end
 assert(quests==3)
-s("dungeons");click("Shadowfang Keep");click("Arugal Must Die")
+s("dungeons");click("Shadowfang Keep");click("Quests");click("Arugal Must Die")
 assert(F.status(F.byCode.SFK.quests[4])=="Check pickup");log[1014]=true;event("BAG_UPDATE_DELAYED");assert(F.status(F.byCode.SFK.quests[4])=="In log")
 click("Seal of Sylvanas");click("Quest source");click("Dungeon quests")
 complete[1014]=true;event("QUEST_LOG_UPDATE");click("Hide completed");assert(not find("Arugal Must Die"))
@@ -85,7 +85,7 @@ assert(F.snapshot().xp==nil)
 print("PASS: quote comparison, settings pages, pre-logout last reading and negative XP guard")
 for _,d in ipairs(F.instances) do
  search("# "..d[1])
- if #d.loot>0 then assert(find("Loot"),d[1]);click("Loot");click("Quests") else assert(not find("Loot")) end;click("Dungeons")
+ if #d.loot>0 then assert(find(d.bosses[1].name),d[1]);click("Quests");assert(find("Loot")) else assert(not find("Loot")) end;click("Dungeons")
 end
 local seen={}
 for _,q in ipairs(F.quests) do
@@ -99,8 +99,9 @@ print("PASS: 29 dungeon tabs, 340 distinct quests, 1367 gear records")
 local function checkScene(race,height)
  for _,w in ipairs(widgets) do
   if w.shown and w.texturePath and tostring(w.texturePath):find(race..".tga",1,true) and w.uv then
-   assert(w.drawHeight==height and math.abs(w.drawWidth/height-(race=="Dusk" and 768/210 or 512/155))<.001)
-   assert(w.uv[4]==(race=="Dusk" and 1 or 155/256));return
+   assert(w.drawHeight==height and w.drawWidth==842)
+   local expected=(race=="Dusk" and 768/210 or 512/256)*height/842
+   assert(w.uv[3]>0 and math.abs(w.uv[4]-w.uv[3]-expected)<.001);return
   end
  end
  error("Saknar bakgrund för "..race)

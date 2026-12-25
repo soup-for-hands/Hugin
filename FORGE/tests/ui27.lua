@@ -62,7 +62,11 @@ local function preview()
   assert(found,"preview does not match layout for "..v.r.id)
  end
 end
-preview()
+assert(visible("Session recap") and visible("Intelligence / Quest"))
+local old=rows[1].size
+rows[1].size=2
+cmd("settings");click("Edit layout");preview()
+rows[1].size=old
 click("Density: Compact");assert(F.overviewDensity()=="Standard");checkDensity("Standard")
 assert(visible("Session recap") and visible("Intelligence / Quest"))
 assert(root.drawHeight==622)
@@ -83,8 +87,8 @@ assert(root.drawWidth==866 and root.drawHeight==486)
 assert(portrait and portrait:visible() and portrait.drawWidth==88 and portrait.drawHeight==88)
 assert(find("Session recap") and find("All tips"))
 local art=assert(scene())
-assert(art.drawHeight==155 and math.abs(art.drawWidth/art.drawHeight-768/210)<.001)
-assert(math.abs(art.anchor[4]+art.drawWidth-842)<.01 and art.uv[4]==1)
+assert(art.drawHeight==155 and art.drawWidth==842)
+assert(math.abs(art.anchor[4]+art.drawWidth-842)<.01 and art.uv[3]>0 and art.uv[4]<1)
 local name=assert(visible(UnitName("player")))
 assert(name.anchor[4]+name.drawWidth<=450)
 cmd("markets");assert(not scene() and root.drawHeight==662 and not portrait:visible())

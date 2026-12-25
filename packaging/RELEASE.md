@@ -1,8 +1,11 @@
-## Hugin 0.27.0 – nya gränssnitt för speltest
+## Hugin 0.28.0 · Speltest av levling och dungeonvyer
 
-- **I spelet** öppnar `/hg` Overview med porträtt, namn, kvällsmotiv för Orc, sessionsrad och direktlänkar. Toppmenyn ersätter den gamla vänsterspalten. Journal, Milestones och Settings har egna ikoner. Den som redan anpassat profilen behåller sina inställningar.
-- **I Desktop** samlar Overview karaktärer, guld, bevakade utropspriser, favoriter och material. Pennan låter dig flytta och dölja avsnitt. Smala fönster får en kolumn. Markets laddar redan vid start.
-- **Uppdatera** genom att välja Check for updates och sedan Update om knappen visas. Vänta på bekräftelse innan du skriver `/reload` i WoW. Stäng fönstret, välj Exit Hugin via korpen vid klockan och starta Hugin.exe igen. Kontrollera med `/hg check` och synka med `/hg sync push` utanför strid.
-- **Ny installation** kräver Windows-x64-paketet. Se START.txt. Uppdateringsfilen används av den befintliga appen.
+- Öppna `/hg`. Prova Compact med din sparade skala. Kvällsbilden för Orc och Undead fyller hela bannern. Hugin läser hela namnet när klienten lämnar ut det.
+- Välj **Professions → Blacksmithing → Track materials**. Guiden följer din skill och räknar om material när väskorna ändras. Vid 101 med tomma väskor visas 30 tillverkningar × 3 Heavy Stone.
+- Dra Hugin-listan i rubriken, klicka där för att minimera, använd mushjulet för att rulla och högerklicka på ett mål för att ta bort det. Du kan dölja listan under **Settings → General**.
+- **Training** visar relevanta förmågor och grundpriser. Vid kompatibla tränare kan du hålla pekaren över ett observerat pris för att jämföra tidigare besök.
+- Välj en dungeon för att se bossar, ikoner och loot direkt. Välj **Quests** för att följa uppdrag. **Upgrades** visar skillnader i attribut och går att rulla.
 
-Detta är en osignerad testversion. Kontrollera särskilt bannern, långa namn och fönsterskalning i WoW Forever och Windows. Desktop använder fortfarande Edge i appläge.
+Uppdatera via Hugin Desktop. Vänta på bekräftelse före `/reload`. Avsluta Desktop via korpen i systemfältet och öppna igen för att läsa in paketets versionsnummer. Nyinstallation använder Windows-x64-paketet.
+
+Osignerad speltestversion. Kontrollera särskilt porträtt i BFD, trainerpriser, långa namn och listans placering i Forever. Bossar utan porträttdata får en reservikon. Yrkesguider utanför smide räknar med en skillpoäng per tillverkning när recept finns. Inga ändringar av Markets eller Desktop-vyerna.

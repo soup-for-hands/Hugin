@@ -33,7 +33,7 @@ cmd("note");enter("Save for mount");click("[  ]   Save for mount")
 assert(F.db.notes[1].done)
 cmd("settings");dragSetting("scale",7);assert(F.db.options.scale==105);assert(not find("< Back"));cmd("recap")
 event("BAG_UPDATE_DELAYED");cmd("reset")
-for _,n in ipairs({"Overview","Training","Professions","Blacksmithing","Supplies","Markets","Dungeons","Journal","Overview","Session recap"}) do
+for _,n in ipairs({"Overview","Training","Professions","Blacksmithing","Professions","Tools","Supplies","Markets","Dungeons","Journal","Overview","Session recap"}) do
  if n=="Blacksmithing" then cmd("bs") else click(n) end
  for _,w in ipairs(widgets) do
   if w:visible() and w.scripts.OnEnter then w.scripts.OnEnter(w);w.scripts.OnLeave(w) end
@@ -100,7 +100,7 @@ local function search(q)
 end
 search("> bs");assert(find("Craft 1 x Rough Bronze Leggings"))
 search("@ copper ore");assert(find("Copper Ore"))
-search("# sfk");assert(find("Arugal Must Die"))
+search("# sfk");click("Quests");assert(find("Arugal Must Die"))
 search("+ save for mount");assert(F.db.notes[1].text=="save for mount")
 print("PASS: Bengt professions, skill lookup, four quick search prefixes")
 C_Log={LogMessage=function() end}

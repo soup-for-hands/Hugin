@@ -186,3 +186,11 @@ for name in Path('FORGE.toc').read_text().splitlines():
 market30.execute(Path('tests/market30.lua').read_text())
 
 LuaRuntime().execute(Path("tests/sync_snapshot.lua").read_text())
+
+# Independent leveling fixture, including the player's saved layout settings.
+leveling = LuaRuntime()
+leveling.execute(Path('tests/mock.lua').read_text())
+for name in Path('FORGE.toc').read_text().splitlines():
+    if name.endswith('.lua'):
+        leveling.execute(Path(name).read_text(), 'FORGE', leveling.globals().F)
+leveling.execute(Path('tests/leveling31.lua').read_text())

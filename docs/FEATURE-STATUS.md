@@ -76,3 +76,7 @@ Automatisk sökning, inklistring och val av spelmapp i Overview.
 
 ## [0026](../.hugin/history/0026-2026-12-24/HANDOVER.md) – 0.27.0
 UI-001–007. Addonets huvudmeny ligger överst. Overview visar porträtt, sessionsrad och genvägar. Egna profiler bevaras och Appearance har direktval för täthet. Desktop har en redigerbar kontoöversikt och smal layout. Visuell kontroll i WoW och Windows återstår.
+
+## [0031](../.hugin/history/0031-2026-12-25/HANDOVER.md) · 0.28.0 för speltest
+
+Gul status på UI-001/003/006, PROF-002–004, TRN-001–003, DNG-001 och GEAR-001. Nya flöden för Overview, yrkesguider, fristående mål, träning, bossloot och utrustningsjämförelser. Se överlämningen för testutfall. Tabellen överst är historisk.

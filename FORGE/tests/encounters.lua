@@ -16,17 +16,18 @@ local function quick(query)
 end
 local sources,links,empty,distinct=0,0,0,{}
 for _,d in ipairs(F.instances) do
- quick(d[1]);press("Loot")
+ quick(d[1])
  assert(#d.bosses>0 and #d.loot>0,d[2])
  local total=0
  for i,b in ipairs(d.bosses) do
   assert(b.index==i)
-  if i>1 and i%8==1 then press(">") end
+  if i>8 then local w=assert(activeButton(d.bosses[i-1].name));w.scripts.OnMouseWheel(w,-1) end
+  assert(activeButton(b.name).bossArt:visible())
   press(b.name);sources=sources+1
   if #b.items==0 then empty=empty+1 end
   local seen={}
   for j,r in ipairs(b.items) do
-   if j>1 and j%4==1 then press("Next") end
+   if j>4 then local w=assert(activeButton(b.items[j-1][2])).parent;w.scripts.OnMouseWheel(w,-1) end
    assert(not seen[r[1]] and not r[8] and r[5]==b.name and r[10]==d[1] and r[4]>0 and r[4]<=18)
    assert(activeButton(r[2]),d[1].." "..b.name.." "..r[2])
    assert(F.visuals[r[1]])
@@ -47,6 +48,6 @@ press("Magmatus");assert(activeButton("Flamefist Grips") and not activeButton("E
 press("Plunder");assert(activeButton("Golemheart Stave"))
 press("Durgen Dirgehammer");assert(activeButton("Direhammer Leggings"))
 quick("General Drakkisath");press("All levels")
-assert(activeButton("Level & shield filter") and not activeButton("Next"))
-press("Level & shield filter");assert(activeButton("Next"))
+assert(activeButton("Level & shield filter") and not activeButton("Level & shield filter").parent.wheel)
+press("Level & shield filter");assert(activeButton("All levels").parent.wheel)
 print("PASS: 29 instances, 276 sources, 3 missing gear lists, 1366 links, 1174 unique items, return, paging, filters and boss lookup")

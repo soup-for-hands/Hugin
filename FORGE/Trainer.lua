@@ -32,12 +32,12 @@ function F.trainingTip(icons)
  if not level or level<1 then return end
  local i,list,ok=F.upSpec()
  local profile=ok and list[i]
- local state=F.spellStates(key,level,level-4,level)
+ local state=F.spellStates(key,level,1,level)
  local now,later,upcoming={},{}
  local weights={Core=1,Role=2,Review=3}
  local priority={}
  for _,r in ipairs(F.training[key] or {}) do
-  if r[1]>=level-4 and r[4]=="trainer" then
+  if r[4]=="trainer" then
    local p=F.trainPriority(key,r,profile)
    priority[r]=weights[p]
    if weights[p] then
@@ -53,7 +53,7 @@ function F.trainingTip(icons)
  if #rows==0 then return end
  table.sort(rows,function(a,b)
   if priority[a]~=priority[b] then return priority[a]<priority[b] end
-  if a[1]~=b[1] then return a[1]<b[1] end
+  if a[1]~=b[1] then return a[1]>b[1] end
   return a[2]<b[2]
  end)
  local names={}

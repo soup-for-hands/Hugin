@@ -9,3 +9,11 @@
 - UI-001–007: Orc/Undead, olika skalor, långa itemnamn, scroll, live layout, inga irrelevanta paneler; Overview vid start. Ingen branding som stör spel.
 - DESK/DATA/PERF: AH öppet/stängt, desktop offline, karaktärsbyte, stale cache, uppdatering från 0.25.1, SavedVariables, rollback, CPU/RAM, synk och versionskompatibilitet.
 - Release: automatiska tester plus faktiskt speltest. Redovisa testkommando, resultat och vad som inte testats. Inga gröna markeringar enbart för att en vy existerar.
+
+## [0031](../.hugin/history/0031-2026-12-25/HANDOVER.md) · 0.28.0 för speltest
+
+1. Kör /hg check. Bekräfta 0.28.0 i spelet. Kör /hg med Classic, IBM Plex Sans, 80 % och 65 %. Kontrollera Bengt Hoven, eget porträtt, banner från kant till kant och en sessionsrad. Byt täthet och prova sparad layout. Öppna Upgrades → källa och spec. En bakåtknapp, fri rubrik.
+2. Vid Blacksmithing 101 och tomma väskor, välj Track materials. Följ Heavy Stone från 0/90. Samla 21, tillverka en Heavy Grinding Stone och kontrollera 18/87 om skill är kvar i steget. Vid 115 ska nästa recept ta över. Testa även First Aid och Mining.
+3. Lägg till flera questmål och utrustning. Stäng /hg. Rulla listan över nio rader, dra, minimera, byt zon och kör /reload. Kontrollera återställning, högerklick, inlämning och utrustning samt Settings → General. Kontrollera att listan fungerar med AH och FlareUI öppna.
+4. Verifiera Training med två tränare för samma rang, med och utan pris-API. Kontrollera observationer, baspris, gamla missade ranker, inlärning och automatiskt sparade talents.
+5. Klicka på Blackfathom Deeps och direkt på Lorgus Jett. Kontrollera porträtt och loot. Prova långa listor och ett saknat porträtt. Kontrollera att rullning följer rätt kolumn. Följ ett quest. Jämför armbanden från filmen och se om förlorad Armor samt ökade attribut stämmer mot tooltip.

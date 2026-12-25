@@ -119,3 +119,11 @@ UI-001–007. Testa verklig textbredd, porträtt, bildkanter, ikonernas tooltips
 - GEAR-001. Index ändras från 100 till 63 när antalet platser ändras. +116 % för läder med 29 mindre armor är en poängskillnad som lätt misstolkas.
 - MKT-003–006. Innehav, bokförda köp, uppskattad och realiserad vinst blandas ihop av spelaren. Kontrollera mängdpris över flera prisnivåer.
 - DESK-001. Desktop 0.27.0 syns i filmen. Automatisk uppdatering efter omstart återstår att bekräfta.
+
+## [0031](../.hugin/history/0031-2026-12-25/HANDOVER.md) · 0.28.0 för speltest
+
+- UI-001/003/006. Kontrollera beskärning, efternamn, långa texter och faktisk läsbarhet vid låg skala. Egna profiler använder fortfarande modullayout.
+- PROF-002–004. Utanför smide är en tillverkning per poäng en uppskattning. Alla steg har inte ett matchat recept. Trackern varken reserverar varor eller sammanför orderkön med guiden. Kontrollera uppdatering vid nya skilltak.
+- TRN-001–003. Priser kan vara gamla och lagras endast när klienten ger tillgänglig tjänst, namn, rank och kostnad som kan kopplas till en förmåga. Resväg och aktuell reputationsrabatt hos obesökta tränare saknas. Kontrollera talent-API i Forever.
+- DNG-001. Journalbild eller modell när det går. Annars visas en lootikon eller generisk symbol. Tre källor saknar fortfarande utrustningslista. Verifiera särskilt alla sju porträtt i BFD.
+- GEAR-001. Kortlistan visar utvalda skillnader. Rollvikter, vapenskada, set och procs måste fortfarande bedömas i spelet. Testa utrustning som saknar kompletta data.

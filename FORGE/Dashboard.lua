@@ -17,6 +17,9 @@ function F.overviewDensity()
  local o=F.db and F.db.options or {}
  return o.density=="Compact" and "Compact" or o.density=="Expanded" and "Expanded" or "Standard"
 end
+function F.summarySpacing()
+ return ({Compact=-5,Expanded=16})[F.overviewDensity()] or 0
+end
 local function nextChoice(list,current)
  for i,v in ipairs(list) do if v==current then return list[i%#list+1] end end
  return list[1]
@@ -227,7 +230,7 @@ function F.workspaceContext(page)
 end
 
 function F.hasRail(page)
- if page=="Professions" or page=="Quests" then return nil end
+ if page=="Professions" or page=="Quests" or page=="Dungeons" or page=="Guide" or page=="Smithing" then return nil end
  return F.workspaceContext(page)
 end
 
@@ -282,7 +285,7 @@ function F.createDashboard(root,ui)
  local function repaint() ui.refresh() end
  local function edit(v) editing=v;sheet=1;previewSheet=1;reset=false;drag=nil;repaint() end
  local function compact(preview)
-  if (editing and not preview) or F.overviewDensity()~="Standard" then return false end
+  if editing and not preview then return false end
   local d,rows=F.dashboard()
   if d.profile~="Default" then return false end
   for i,r in ipairs(rows) do
@@ -328,8 +331,9 @@ function F.createDashboard(root,ui)
   local standard=compact(true)
   if standard then
    pages={{}}
+   local pitch=70+F.summarySpacing()
    for i,id in ipairs({"Wealth","Training","Professions","Pinned","Intelligence / Quest","Readiness"}) do
-    pages[1][i]={x=i<=3 and 0 or 426,y=((i-1)%3)*70,h=69,r={id=id}}
+    pages[1][i]={x=i<=3 and 0 or 426,y=((i-1)%3)*pitch,h=pitch-1,r={id=id}}
    end
   end
   previewSheet=math.min(previewSheet,#pages)
@@ -344,8 +348,9 @@ function F.createDashboard(root,ui)
    line(x+3,y+3,133,math.min(24,pos.h*.72-6),pos.r.id=="Advice" and "Intelligence" or pos.r.id,light,12,"CENTER")
   end
   if standard then
-   surface(532,358,281,28,"card",.95)
-   line(535,358,275,28,"Session recap",gold,12,"CENTER")
+   local footer=358+F.summarySpacing()*3*.72
+   surface(532,footer,281,28,"card",.95)
+   line(535,footer,275,28,"Session recap",gold,12,"CENTER")
   end
   if #pages[previewSheet]==0 then line(538,237,276,24,"No visible modules",muted,12,"CENTER") end
   if #pages>1 then
@@ -359,16 +364,26 @@ function F.createDashboard(root,ui)
   end)
  end
  local function header(h,db)
-  local name=UnitName("player")
+  local first,surname=UnitName("player")
+  local name=F.safe(GetUnitName,"player") or first
+  if name==first and type(surname)=="string" and surname~="" and surname~=F.safe(GetRealmName) then
+   name=first.." "..surname
+  end
   local scene=F.homeArt()
   surface(0,0,842,h,"root",1)
-  if scene=="Orc" then
-   -- Kvällsmotivet har egen toning. Hela bilden visas i originalets proportioner.
-   art(842-h*768/210,0,h*768/210,h,folder.."Dusk.tga")
-  elseif scene then
-   local w=512*h/155
-   local backdrop=art(842-w,0,w,h,folder..scene..".tga")
-   if backdrop.SetTexCoord then backdrop:SetTexCoord(0,1,0,155/256) end
+  if scene then
+   local orc=scene=="Orc"
+   local backdrop=take("scene",function() return frame:CreateTexture(nil,"BACKGROUND",nil,2) end,0,0,842,h)
+   backdrop:SetTexture(folder..(orc and "Dusk" or scene)..".tga")
+   -- Fill the header without stretching. The undead canvas has unused space below.
+   local full=orc and 1 or 155/256
+   local span=full*h*(orc and 768/210 or 512/155)/842
+   if backdrop.SetTexCoord then backdrop:SetTexCoord(0,1,(full-span)/2,(full+span)/2) end
+   local shade=take("shade",function() return frame:CreateTexture(nil,"BORDER") end,0,0,842,h)
+   if shade.SetGradient and CreateColor then
+    shade:SetColorTexture(.04,.035,.03,1)
+    shade:SetGradient("HORIZONTAL",CreateColor(1,1,1,.91),CreateColor(1,1,1,.03))
+   elseif shade.SetColorTexture then shade:SetColorTexture(.04,.035,.03,.35) end
   end
   local sz=88
   local portrait=art(16,26,sz,sz,nil);F.safe(SetPortraitTexture,portrait,"player")
@@ -396,12 +411,11 @@ function F.createDashboard(root,ui)
   surface(0,h,842,1,"line")
  end
  local function showDungeon(d)
-  if d then ui.dungeon(d[1],"Run") else ui.go("Dungeons") end
+  if d then ui.dungeon(d[1],"Loot") else ui.go("Dungeons") end
  end
  local function module(pos,db,ranks,snap,visible)
   local x,y,h=pos.x,167+pos.y,pos.h
   local id,sz=pos.r.id,pos.size
-  if id=="Pinned" and not F.byCode[db.pin12] and not visible.Session then id="Session" end
   local big=sz==3
   local d=F.byCode[db.pin12]
   local dest=({Wealth="Recap",Session="Recap"})[id] or id
@@ -421,14 +435,14 @@ function F.createDashboard(root,ui)
     local run=visible.run
     local v=visible.quest
     if v then
-     -- Separate hit areas keep the dungeon title linked to the planner.
+     -- Separate hit areas keep the dungeon title linked to boss loot.
      local top=big and 81 or 66
      btn(x,y,416,top,"",fn,false,true);fn=nil
      local b=btn(x+8,y+top,400,40,v.state.."  ·  "..v.q[3],function() ui.quest(v.q) end,false,true)
      b.t:SetJustifyH("LEFT");ui.font(b.t,13)
     end
     if big or not v then
-     info(big and 126 or 72,run and (run.c.active.." in log   ·   "..run.c.ready.." ready   ·   "..run.slots.." upgrade slots") or "Open Quests or Loot and select Pin here.",muted,13)
+     info(big and 126 or 72,run and (run.c.active.." in log   ·   "..run.c.ready.." ready   ·   "..run.slots.." upgrade slots") or "Select a dungeon and choose Pin here.",muted,13)
     end
    end
   elseif id=="Wealth" then
@@ -602,7 +616,7 @@ function F.createDashboard(root,ui)
     if db.pin12==code then db.pin12=nil else db.pin12=code end
     repaint()
    end,true)
-  else btn(x+12,218,191,30,pin and "Run planner" or "Browse dungeons",function() showDungeon(pin) end,true) end
+  else btn(x+12,218,191,30,pin and "Bosses & loot" or "Browse dungeons",function() showDungeon(pin) end,true) end
   local durability,space,hearth,broken=F.readiness()
   if broken>0 then durability=broken.." broken" end
   line(x+15,271,180,22,"Readiness",gold,16)
@@ -635,9 +649,10 @@ function F.createDashboard(root,ui)
   line(151,y+3,full and 502 or 246,full and 34 or 29,text,light,13)
  end
  local function summary(db,ranks,snap,visible)
+  local gap=F.summarySpacing()
   local function rule(x,y) surface(x,y,398,1,"line",.70) end
-  surface(421,176,1,184,"line")
-  for _,x in ipairs({10,435}) do rule(x,230);rule(x,300) end
+  surface(421,176,1,184+2*gap,"line")
+  for _,x in ipairs({10,435}) do rule(x,230+gap*.5);rule(x,300+gap*1.5) end
   local function heading(x,y,title,icon,fn)
    art(x+2,y+20,23,23,"Interface\\Icons\\"..icon)
    line(x+34,y,121,64,title,gold,#title>14 and 13 or 15)
@@ -656,21 +671,21 @@ function F.createDashboard(root,ui)
    local b=btn(165,190,250,39,market.kind.." "..market.name.." ×"..market.n.." · "..F.money(market.value)..(market.kind=="Sell" and " net est." or " profit est."),function() ui.go(market.page) end,false,true)
    b.t:SetJustifyH("LEFT");ui.font(b.t,12)
   else value(172,163,ui.coin(GetMoney())) end
-  heading(10,233,"Next trainer","INV_Misc_Book_11",ui.training)
-  value(172,233,F.trainingTip(false) or "Class training",ui.training)
-  heading(10,303,"Professions","Trade_BlackSmithing",function() ui.go("Professions") end)
+  heading(10,233+gap,"Next trainer","INV_Misc_Book_11",ui.training)
+  value(172,233+gap,F.trainingTip(false) or "Class training",ui.training)
+  heading(10,303+2*gap,"Professions","Trade_BlackSmithing",function() ui.go("Professions") end)
   local n=0
   for _,skill in ipairs(F.specs) do
    local name=skill[2];local rank=ranks[name]
    if rank and n<2 then
-    local y=306+n*30
+    local y=306+2*gap+n*30
     local b=btn(165,y,250,24,name.."    "..rank[1].." / "..(rank[2] or "?"),function() ui.skill(name) end,false,true)
     b.t:SetJustifyH("LEFT");ui.font(b.t,13)
     if rank[2] and rank[2]>0 then surface(172,y+24,222,2,"line");if rank[1]>0 then surface(172,y+24,222*math.min(1,rank[1]/rank[2]),2,"gold") end end
     n=n+1
    end
   end
-  if n==0 then value(172,303,"Open a profession in WoW") end
+  if n==0 then value(172,303+2*gap,"Open a profession in WoW") end
   local pin=F.byCode[db.pin12]
   local function dungeon() showDungeon(pin) end
   heading(435,163,"Dungeon","INV_Shield_04",dungeon)
@@ -685,28 +700,28 @@ function F.createDashboard(root,ui)
    if q.t.SetWordWrap then q.t:SetWordWrap(true) end
   else value(597,163,pin and pin[2] or "Choose a dungeon",dungeon) end
   if tip and (tip.urgent or not quest) then
-   heading(435,233,"Hugin Intelligence","INV_Misc_Feather_03",advice)
-   value(597,233,tip.title,function() ui.follow(tip) end)
+   heading(435,233+gap,"Hugin Intelligence","INV_Misc_Feather_03",advice)
+   value(597,233+gap,tip.title,function() ui.follow(tip) end)
   elseif quest then
    local function visit() ui.quest(quest.q) end
-   heading(435,233,"Quests","INV_Scroll_03",visit)
-   value(597,233,quest.state.."  ·  "..quest.q[3],visit)
+   heading(435,233+gap,"Quests","INV_Scroll_03",visit)
+   value(597,233+gap,quest.state.."  ·  "..quest.q[3],visit)
   else
-   heading(435,233,"Quests","INV_Scroll_03",function() ui.go("Tracker") end)
-   value(597,233,"Dungeon quest log",function() ui.go("Tracker") end)
+   heading(435,233+gap,"Quests","INV_Scroll_03",function() ui.go("Tracker") end)
+   value(597,233+gap,"Dungeon quest log",function() ui.go("Tracker") end)
   end
   local durability,space=F.readiness()
-  heading(435,303,"Durability","INV_Chest_Chain_05")
-  line(573,303,57,64,durability,light,14)
-  line(639,303,129,64,"Free bag slots",gold,14)
-  line(770,303,54,64,space,light,14,"RIGHT")
-  recap(374,snap,true)
-  btn(672,379,159,34,"All tips",advice,false,true)
+  heading(435,303+2*gap,"Durability","INV_Chest_Chain_05")
+  line(573,303+2*gap,57,64,durability,light,14)
+  line(639,303+2*gap,129,64,"Free bag slots",gold,14)
+  line(770,303+2*gap,54,64,space,light,14,"RIGHT")
+  recap(374+3*gap,snap,true)
+  btn(672,379+3*gap,159,34,"All tips",advice,false,true)
  end
  local function resize(height)
   frame:ClearAllPoints()
   frame:SetPoint("TOPLEFT",root,"TOPLEFT",12,height==662 and -92 or -52)
-  frame:SetSize(842,height==486 and 422 or 558)
+  frame:SetSize(842,height<622 and height-64 or 558)
  end
  local function render(page,code)
   theme=F.uiTheme();gold,light,muted=theme.gold,theme.paper,theme.muted
@@ -723,14 +738,14 @@ function F.createDashboard(root,ui)
   local ranks=F.ranks();local snap=F.snapshot()
   local visible={}
   for _,pos in ipairs(pages[sheet]) do visible[pos.r.id]=pos.size end
-  if (visible.Pinned or 0)>1 and F.byCode[db.pin12] then
+  if (compact() or (visible.Pinned or 0)>1) and F.byCode[db.pin12] then
    visible.run=F.runInfo(F.byCode[db.pin12])
    visible.quest=F.runAction(visible.run)
   end
   if compact() then summary(db,ranks,snap,visible);return end
   for _,pos in ipairs(pages[sheet]) do module(pos,db,ranks,snap,visible) end
   if #pages[sheet]==0 then line(20,215,800,48,"Choose Edit layout in Settings to show a module.",muted,16) end
-  recap(525,snap,false)
+  if not visible.Session then recap(525,snap,false) end
   if not visible.Advice then
    btn(403,529,206,26,"Intelligence  >",function() ui.go("Advice") end,false,true)
   end

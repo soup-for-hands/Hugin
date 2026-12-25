@@ -60,8 +60,8 @@ db.gearSource=2
 cmd("gear")
 local first=F.gearIndex(2).rows[1].list[1]
 click(first.f[2]);click("Why this item?")
-assert(has("Top score changes") and find("Back to item"))
-click("Back to item");assert(find("Why this item?"))
+assert(has("Top score changes") and find("< Back"))
+click("< Back");assert(find("Why this item?"))
 print("PASS: upgrade explanation and return to selected gear")
 local brd=F.byCode.BRD
 assert(#brd.byName["Ring of Law"].items==25)

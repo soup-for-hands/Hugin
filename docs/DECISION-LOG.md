@@ -62,3 +62,7 @@ Max förtydligar att FlareUI är en visuell förebild för en möjlig tracker i 
 ## [0029](../.hugin/history/0029-2026-12-25/HANDOVER.md) – 2026-12-25
 
 Max parkerar vidare arbete på Markets. Nästa fokus är ett enklare gränssnitt i spelet och praktisk hjälp vid levling. Marknadsreferenserna finns kvar i överlämningen för senare bruk.
+
+## [0031](../.hugin/history/0031-2026-12-25/HANDOVER.md) · 0.28.0 för speltest
+
+Max vill nu se implementation. Första versionen av trackern är en del av addonet. Den följer frivilligt valda mål utan en extra overlay. Egna reservationer lämnas orörda. Föredra observerade priser framför antagna rabatter och visa poängskillnad separat från attribut. Bekräfta med Max efter speltest.

@@ -43,10 +43,10 @@ function F.trainingPlan(span)
  local level=UnitLevel("player")
  local t={profile=profile and profile[1] or "Class only",level=math.min(60,level+span),rows={},due=0,future=0,partial=0}
  t.source=profile and (F.db.gearProfile==i and "Manual" or "Auto") or "No spec"
- local states=F.spellStates(cls,level,level-4,t.level)
+ local states=F.spellStates(cls,level,1,t.level)
  local order={Core=1,Role=2,Review=3,Later=4}
  for _,r in ipairs(F.training[cls] or {}) do
-  if r[4]=="trainer" and r[1]<=t.level and r[1]>=level-4 then
+  if r[4]=="trainer" and r[1]<=t.level and (r[1]>=level-4 or states[r]==false) then
    local known=states[r]
    if not known then
     local priority,key=F.trainPriority(cls,r,profile)

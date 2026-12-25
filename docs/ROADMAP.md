@@ -35,3 +35,7 @@ Windows-test, startprogramsuppdatering, yrkesplanering, marknadssignaler och ove
 ## [0018](../.hugin/history/0018-2026-12-22/HANDOVER.md) – DESK-018
 
 Verifiera första start på Windows och ordna betrodd kodsignering inför publik release.
+
+## [0031](../.hugin/history/0031-2026-12-25/HANDOVER.md) · 0.28.0 för speltest
+
+Speltesta först 0.28.0 enligt ACCEPTANCE-TESTS. Prioritera fel i UI, materialspårning, Training och bossar. Återkom därefter till datakvalitet, yrkesplanering och gear. Markets väntar och Desktop ligger sist.

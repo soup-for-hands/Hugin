@@ -127,7 +127,7 @@ for cls,rows in pairs(F.training) do
   local t=F.trainingPlan(4)
   local _,key,r=F.trainingTip()
   if r then
-   assert(key==cls and r[1]>=lv-4 and r[4]=="trainer")
+   assert(key==cls and r[1]>=1 and r[4]=="trainer")
    if r[1]<lv then
     local ix,profiles=F.upSpec()
     local priority=F.trainPriority(key,r,profiles[ix])

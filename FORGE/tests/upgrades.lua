@@ -49,8 +49,8 @@ SlashCmdList.FORGE("gear")
 assert(find("Herod's Shoulder"))
 click("Herod's Shoulder");click("Track");assert(F.db.trackedGear[7718])
 click("Tracked");click("Herod's Shoulder");click("Dismiss");assert(F.db.hidden[7718])
-click("Dungeon loot  >");click("Dismissed items");click("Restore");click("Back")
-click("Runs");click("Herod's Shoulder");assert(find("Loot"))
+click("Dungeon loot  >");click("Dismissed items");click("Restore");click("< Back");click("< Back")
+click("Herod's Shoulder");assert(find("Loot"))
 click("< Back");assert(not find("Loot"));click("Herod's Shoulder")
 local oldMap,oldPoint=C_Map,UiMapPoint
 local point
@@ -59,7 +59,7 @@ C_Map={CanSetUserWaypointOnMap=function(id) return id==1420 end,SetUserWaypoint=
 click("Map");assert(point and point[1]==1420)
 C_Map,UiMapPoint=oldMap,oldPoint
 click("Loot");assert(find("Herod's Shoulder"));click("< Back")
-click("Dungeon loot  >");click("Blacksmithing");click("Slots");assert(find("Blacksmithing  >"))
+click("Dungeon loot  >");click("Blacksmithing");assert(find("Blacksmithing  >"))
 F.gear=real
 print("PASS: gear UI, track, dismiss, restore, run, boss, return, filters")
 F.db.lookAhead=0
