@@ -1,11 +1,11 @@
-## Hugin 0.28.0 · Speltest av levling och dungeonvyer
+## Hugin 0.28.1 · Speltest av utrustning, yrken och mål
 
-- Öppna `/hg`. Prova Compact med din sparade skala. Kvällsbilden för Orc och Undead fyller hela bannern. Hugin läser hela namnet när klienten lämnar ut det.
-- Välj **Professions → Blacksmithing → Track materials**. Guiden följer din skill och räknar om material när väskorna ändras. Vid 101 med tomma väskor visas 30 tillverkningar × 3 Heavy Stone.
-- Dra Hugin-listan i rubriken, klicka där för att minimera, använd mushjulet för att rulla och högerklicka på ett mål för att ta bort det. Du kan dölja listan under **Settings → General**.
-- **Training** visar relevanta förmågor och grundpriser. Vid kompatibla tränare kan du hålla pekaren över ett observerat pris för att jämföra tidigare besök.
-- Välj en dungeon för att se bossar, ikoner och loot direkt. Välj **Quests** för att följa uppdrag. **Upgrades** visar skillnader i attribut och går att rulla.
+- Högerklicka på ett uppdrag, ett föremål i bosslistan eller ett förslag i Upgrades för att följa det. Högerklicka igen för att ta bort det. Trackern kommer ihåg vald källa även när huvudfönstret är stängt.
+- Öppna **Dungeons** och välj **Map entrance** direkt från bossvyn.
+- Byt källa eller spec i **Upgrades** med utrustningslistan kvar. För tankar markeras lägre armor som en avvägning. Kontrollera gärna Barbaric Bracers med Protection.
+- **Fishing** visar när nästa Cooking-steg behöver rå fisk. Klicka på raden för att se recept och material. Nio steg i Enchanting har fått materialåtgång.
+- **Spend less now** räknar även med material du redan har men saknar pris på. Planen förutsätter ingen gratis påfyllning.
 
-Uppdatera via Hugin Desktop. Vänta på bekräftelse före `/reload`. Avsluta Desktop via korpen i systemfältet och öppna igen för att läsa in paketets versionsnummer. Nyinstallation använder Windows-x64-paketet.
+Uppdatera via Hugin Desktop. Vänta på bekräftelsen och kör sedan /reload och /hg check. Förväntad addonversion är 0.28.1. Starta om Desktop från systemfältet för att läsa in det nya paketet.
 
-Osignerad speltestversion. Kontrollera särskilt porträtt i BFD, trainerpriser, långa namn och listans placering i Forever. Bossar utan porträttdata får en reservikon. Yrkesguider utanför smide räknar med en skillpoäng per tillverkning när recept finns. Inga ändringar av Markets eller Desktop-vyerna.
+Osignerad speltestversion. Bekräfta mängder och skillkrav i Forever innan du köper material. Uppskattade skillökningar kan variera. Markets och Desktop-vyerna är oförändrade.

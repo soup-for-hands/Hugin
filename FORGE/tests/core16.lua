@@ -29,7 +29,11 @@ assert(p.stop==5 and p.cash==50 and p.cost==100 and p.hold[10]==2 and not p.hold
 assert(#p.steps==2 and p.steps[1].n==2 and p.steps[2].n==2)
 prices[10]=nil
 assert(F.skillRoute(999,1,5,"value").cash==480)
-prices[11]=nil;assert(#F.skillRoute(999,1,5,"cash").steps==0)
+prices[11]=nil
+local free=F.skillRoute(999,1,5,"cash")
+assert(free.stop==3 and free.cash==0 and free.cost==nil and free.hold[10]==1 and not free.hold[11])
+bags[10]=0;assert(#F.skillRoute(999,1,5,"cash").steps==0)
+bags[10]=1
 F.byProf[999]=nil
 F.learned=function(r) return r[1]==2668 or r[1]==2659 end
 F.ranks=function() return {Blacksmithing={94,150},Mining={110,150},Alchemy={90,150}} end

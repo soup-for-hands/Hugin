@@ -66,3 +66,7 @@ Max parkerar vidare arbete på Markets. Nästa fokus är ett enklare gränssnitt
 ## [0031](../.hugin/history/0031-2026-12-25/HANDOVER.md) · 0.28.0 för speltest
 
 Max vill nu se implementation. Första versionen av trackern är en del av addonet. Den följer frivilligt valda mål utan en extra overlay. Egna reservationer lämnas orörda. Föredra observerade priser framför antagna rabatter och visa poängskillnad separat från attribut. Bekräfta med Max efter speltest.
+
+## [0032](../.hugin/history/0032-2026-12-25/HANDOVER.md) · 0.28.1 för speltest
+
+Jag valde högerklick för att fästa eller ta bort mål direkt från listor. Håll kvar vänsterklick för detaljer eller förhandsvisning. Visa förlorad rustning för tankar även i tooltip. Ge inget generellt förbud mot lättare rustning. Låt kontantplanen använda befintligt lager utan pris men avstå från att värdera det som gratis.

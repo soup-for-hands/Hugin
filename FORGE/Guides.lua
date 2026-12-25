@@ -56,7 +56,7 @@ F.guides={
  {50,"Longjaw Mud Snapper","Use the raw fish. Rainbow Fin Albacore also works."},
  {100,"Bristle Whisker Catfish","Use Raw Bristle Whisker Catfish."},
  {150,"Goblin Deviled Clams","Each craft takes Tangy Clam Meat and Hot Spices."},
- {175,"Mithril Headed Trout","Cook Raw Mithril Head Trout, or use Raptor Flesh and Hot Spices for Roast Raptor."},
+ {175,"Mithril Head Trout","Cook Raw Mithril Head Trout, or use Raptor Flesh and Hot Spices for Roast Raptor."},
  {225,"Spotted Yellowtail","Check Artisan training first. Gikkix in Tanaris sells the recipe. Filet of Redgill is another option."},
  {285,"Nightfin Soup","Combine Raw Nightfin Snapper and Refreshing Spring Water."}}
 }

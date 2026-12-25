@@ -127,3 +127,9 @@ UI-001–007. Testa verklig textbredd, porträtt, bildkanter, ikonernas tooltips
 - TRN-001–003. Priser kan vara gamla och lagras endast när klienten ger tillgänglig tjänst, namn, rank och kostnad som kan kopplas till en förmåga. Resväg och aktuell reputationsrabatt hos obesökta tränare saknas. Kontrollera talent-API i Forever.
 - DNG-001. Journalbild eller modell när det går. Annars visas en lootikon eller generisk symbol. Tre källor saknar fortfarande utrustningslista. Verifiera särskilt alla sju porträtt i BFD.
 - GEAR-001. Kortlistan visar utvalda skillnader. Rollvikter, vapenskada, set och procs måste fortfarande bedömas i spelet. Testa utrustning som saknar kompletta data.
+
+## [0032](../.hugin/history/0032-2026-12-25/HANDOVER.md) · 0.28.1 för speltest
+
+- PROF-005 är rättat i simulerade tester. Kontrollera delvis lager, mellanprodukter och saknade prisuppgifter i Forever. Varje plan använder sitt eget underlag. Guiden reserverar fortfarande inget automatiskt.
+- PROF-002–004. Ett komplett materialunderlag för ett steg garanterar varken skillpoäng eller tillgång till formel, spö eller tränare. Kontrollera särskilt förtrollningarna. Fishing visar ett behov i Cooking, ingen garanti om fångst.
+- UI-003, DNG-001, GEAR-001. Kontrollera textrader med långa namn och högerklick med FlareUI. Föremål utan jämförelsestatistik går att spåra. Varningen om rustning förutsätter läsbara attribut. Lättare rustning kan fortfarande vara ett alternativ.

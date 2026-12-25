@@ -76,7 +76,10 @@ function F.assess(cls,a,b,w)
   if base>0 and points[j]>0 and not (w and w.off and s[1]=="Protection") then
    local pct=math.floor(100*points[j]/base+.5)
    if pct>0 then
-    parts[#parts+1]={"|TInterface\\Icons\\"..art[cls][j]..":15:15:0:0:64:64:4:60:4:60:210:205:194|t  "..s[1],"+"..pct.."%  Upgrade",{.25,1,.34}}
+    local loss=stat(b,8)-stat(a,8)
+    local trade=(s[2]=="tank" or s[2]=="bear") and loss>0
+    local verdict=trade and ("-"..loss.." Armor  ·  Trade-off") or ("+"..pct.."%  Upgrade")
+    parts[#parts+1]={"|TInterface\\Icons\\"..art[cls][j]..":15:15:0:0:64:64:4:60:4:60:210:205:194|t  "..s[1],verdict,trade and {1,.79,.34} or {.25,1,.34}}
    end
   end
  end

@@ -70,7 +70,10 @@ function F.deltas(id,slot)
  local t={}
  for _,k in ipairs({"STAMINA","STRENGTH","AGILITY","INTELLECT","SPIRIT","DEFENSE_SKILL_RATING","ATTACK_POWER","CRIT_RATING","HIT_RATING","DODGE_RATING","PARRY_RATING","BLOCK_RATING","SPELL_POWER","ARMOR"}) do
   local key="ITEM_MOD_"..k.."_SHORT"
-  local diff=(a[key] or 0)-(b[key] or 0)
+  local function value(stats)
+   return stats[key] or stats["ITEM_MOD_"..k] or (k=="ARMOR" and (stats.RESISTANCE0_NAME or stats.ARMOR)) or 0
+  end
+  local diff=value(a)-value(b)
   if diff~=0 then t[#t+1]=string.format("%+d %s",diff,_G[key] or k:lower():gsub("_"," ")) end
  end
  return #t>0 and table.concat(t,", ") or "No change in tracked stats"

@@ -17,3 +17,11 @@
 3. Lägg till flera questmål och utrustning. Stäng /hg. Rulla listan över nio rader, dra, minimera, byt zon och kör /reload. Kontrollera återställning, högerklick, inlämning och utrustning samt Settings → General. Kontrollera att listan fungerar med AH och FlareUI öppna.
 4. Verifiera Training med två tränare för samma rang, med och utan pris-API. Kontrollera observationer, baspris, gamla missade ranker, inlärning och automatiskt sparade talents.
 5. Klicka på Blackfathom Deeps och direkt på Lorgus Jett. Kontrollera porträtt och loot. Prova långa listor och ett saknat porträtt. Kontrollera att rullning följer rätt kolumn. Följ ett quest. Jämför armbanden från filmen och se om förlorad Armor samt ökade attribut stämmer mot tooltip.
+
+## [0032](../.hugin/history/0032-2026-12-25/HANDOVER.md) · 0.28.1 för speltest
+
+1. Bekräfta 0.28.1 med /hg check. Upprepa även 0031 på denna version. Kontrollera Compact, 80 % skala och 65 % bakgrund.
+2. Välj en plats en bit ned i Upgrades. Växla All sources, Leatherworking och Protection. Kontrollera att listan finns kvar och att samma plats förblir vald när den finns i resultatet. Leta efter Barbaric Bracers. Jämför mot filmens 76 armor, 3 Str och 3 Agi. Förväntat −29 Armor, +6 Sta, +1 Str, +1 Agi och en varning i Protection-raden.
+3. I SFK, högerklicka på Silverlaine's Family Seal och Worgenbane Talisman hos respektive boss. Prova också Arugal Must Die. Stäng huvudfönstret. Verifiera källorna, avfästning, vanligt vänsterklick, Alt-klick och Map entrance. Byt sida och kontrollera att återanvända knappar fungerar normalt.
+4. Vid Cooking 175 med tak 225 och Fishing inlärt, prova 17 Raw Mithril Head Trout. Följ länken från Fishing till Cooking. Kontrollera 17 av 50 och 33 i brist. Vid Enchanting 271 med tak 300 ska fyra försök med Enchant Shield - Greater Stamina ge ett uppskattat behov av 24 Dream Dust.
+5. Ta bort priser för ett ägt material och en mellanprodukt i ett testunderlag. Spend less now ska kunna använda lagret och det egna mellansteget en gång. Stoppa före ett oprissatt köp. Kontrollera att okänt lagervärde inte visas som noll.

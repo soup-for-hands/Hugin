@@ -80,3 +80,7 @@ UI-001–007. Addonets huvudmeny ligger överst. Overview visar porträtt, sessi
 ## [0031](../.hugin/history/0031-2026-12-25/HANDOVER.md) · 0.28.0 för speltest
 
 Gul status på UI-001/003/006, PROF-002–004, TRN-001–003, DNG-001 och GEAR-001. Nya flöden för Overview, yrkesguider, fristående mål, träning, bossloot och utrustningsjämförelser. Se överlämningen för testutfall. Tabellen överst är historisk.
+
+## [0032](../.hugin/history/0032-2026-12-25/HANDOVER.md) · 0.28.1 för speltest
+
+Gul status. UI-003 och GEAR-001 behåller utrustningslistan vid val av källa eller spec och varnar för sänkt rustning hos tankar. DNG-001 har direktspårning och entrélänk. PROF-002–005 kopplar Fishing till Cooking, lägger till material i Enchanting och använder oprissatt lager i kontantplanen. Automatiska tester godkända lokalt. Verifiering i Forever återstår.

@@ -1,4 +1,5 @@
 # Utvecklingshistorik
+- [0032 – 2026-12-25 – Utrustning, spårning och yrken i 0.28.1](0032-2026-12-25/HANDOVER.md)
 - [0031 – 2026-12-25 – Levling i spelet och bossar i 0.28.0](0031-2026-12-25/HANDOVER.md)
 - [0030 – 2026-12-25 – Bossikoner i dungeonlistan](0030-2026-12-25/HANDOVER.md)
 - [0029 – 2026-12-25 – Prioritera spelgränssnitt och levling, spara Markets till senare](0029-2026-12-25/HANDOVER.md)

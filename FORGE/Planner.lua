@@ -61,14 +61,14 @@ function F.skillRoute(prof,skill,target,mode)
  local candidates,values,stock={},{},{}
  for _,r in ipairs(F.byProf[prof] or {}) do
   if r[3] and r[3]>skill and r[4] and r[4]>r[3] and r[6]>0 and next(r[8]) and F.learned(r)==true then
-   local cost=0
+   local cost,readable=0,true
    for id,n in pairs(r[8]) do
     if values[id]==nil then values[id]=F.quote(id) or false;stock[id]=F.count(id) or false end
-    if not values[id] or not stock[id] then cost=nil;break end
-    cost=cost+n*values[id]
+    if not stock[id] then readable=false;break end
+    cost=cost and values[id] and cost+n*values[id] or nil
    end
    local sell=not F.bound15[r[5]] and F.quote(r[5])
-   if cost and (mode~="sale" or sell) then
+   if readable and (cost or mode=="cash") and (mode~="sale" or sell) then
     candidates[#candidates+1]={r=r,cost=cost,net=F.margin(cost,sell,r[6],F.db.options.fee)}
    else t.skip=t.skip+1 end
   end
@@ -80,11 +80,19 @@ function F.skillRoute(prof,skill,target,mode)
   local win,best,cash
   for _,a in ipairs(candidates) do
    local r=a.r
-   if r[3]>=point then
+   if r[3]>=point and (mode=="cash" or a.cost) then
     local buy=0
-    for id,n in pairs(r[8]) do buy=buy+math.max(0,n-stock[id]-(produced[id] or 0))*values[id] end
+    for id,n in pairs(r[8]) do
+     local missing=n-stock[id]-(produced[id] or 0)
+     if missing>0 then
+      if not values[id] then buy=nil;break end
+      buy=buy+missing*values[id]
+     end
+    end
     local key=mode=="sale" and -a.net or mode=="value" and a.cost or buy
-    if not win or key<best or key==best and (a.cost<win.cost or a.cost==win.cost and r[1]<win.r[1]) then
+    local cost=a.cost or math.huge
+    local other=win and (win.cost or math.huge)
+    if key and (not win or key<best or key==best and (cost<other or cost==other and r[1]<win.r[1])) then
      win,best,cash=a,key,buy
     end
    end
@@ -100,7 +108,8 @@ function F.skillRoute(prof,skill,target,mode)
    local need=n-used
    if need>0 then
     t.hold[id]=(t.hold[id] or 0)+need
-    t.cost=t.cost+need*values[id];stock[id]=math.max(0,stock[id]-need)
+    t.cost=t.cost and values[id] and t.cost+need*values[id] or nil
+    stock[id]=math.max(0,stock[id]-need)
    end
   end
   produced[r[5]]=(produced[r[5]] or 0)+r[6]
@@ -115,7 +124,7 @@ function F.skillRoute(prof,skill,target,mode)
  if mode=="sale" then return a end
  local b=project(mode=="value" and "cash" or "value",stock)
  local key=mode=="value" and "cost" or "cash"
- if b.stop==a.stop and (b[key]<a[key] or b[key]==a[key] and #b.steps<#a.steps) then return b end
+ if b.stop>a.stop or b.stop==a.stop and (b[key]<a[key] or b[key]==a[key] and #b.steps<#a.steps) then return b end
  return a
 end
 

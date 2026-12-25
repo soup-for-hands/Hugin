@@ -115,6 +115,7 @@ local function slot(x,y,w,h,click)
  b:SetSize(width,h)
  if b.t.SetWordWrap then b.t:SetWordWrap(h>=36) end
  if b.bossArt then b.bossArt:Hide() end
+ if b.trackClick then b:RegisterForClicks("LeftButtonUp");b.trackClick=nil end
  if b.wheelList then b:EnableMouseWheel(false);b:SetScript("OnMouseWheel",nil);b.wheelList=nil end
  if b.meta then b.meta:Hide();b.lootArt:Hide() end
  b.t:ClearAllPoints();b.t:SetPoint("TOPLEFT",b,"TOPLEFT",8,0)
@@ -633,10 +634,10 @@ draw.Forecast=function()
  tiny(7,44,586,({cash="Spend less now",value="Lowest input cost",sale="Best listed margin"})[planMode].."   ·   Learned orange recipes   ·   One point per craft")
  if #t.steps==0 then
   label(7,102,580,"No priced orange recipe for this target. Open your profession and scan prices. For yellow recipes, craft one and check your skill.",paper,74)
-  action(7,222,230,"Back to planner",back);return
+  return
  end
  label(7,71,280,"Buy now   "..F.money(t.cash),t.cash>GetMoney() and red or gold)
- label(290,71,300,"Total inputs   "..F.money(t.cost))
+ label(290,71,300,t.cost and "Total inputs   "..F.money(t.cost) or "Input value unknown")
  if offset>#t.steps then offset=1 end
  for j=0,3 do
   local s=t.steps[offset+j]
@@ -647,7 +648,7 @@ draw.Forecast=function()
    tiny(450,y+6,145,F.money(s.cash))
   end
  end
- tiny(7,273,587,t.stop<goal and ("Stops at "..t.stop..". Train or check skill colours there. "..t.skip.." incomplete quotes.") or ("Target covered. "..t.skip.." recipes omitted for missing data."),gold)
+ tiny(7,273,587,t.stop<goal and ("Stops at "..t.stop..". Check recipes, skill colours and missing prices.") or ("Target covered. "..t.skip.." recipes omitted for missing data."),gold)
  tiny(7,304,585,"Uses bags and earlier outputs once. Your reserve follows skill gains until "..t.stop..". Prices exclude training. Replaces the previous reserve.",gray,nil,43)
  pager(#t.steps,4,356)
  action(127,356,338,db.plan and "Replace reserve with route" or "Reserve route",function()
@@ -699,7 +700,8 @@ draw.Professions=function()
  end
 end
 draw.Guide=function()
- local p=F.ranks()[profession]
+ local ranks=F.ranks()
+ local p=ranks[profession]
  local list=F.guides[profession]
  heading(4,profession.."     "..(p and (p[1].." / "..(p[2] or "?")) or "Preview"))
  if not list then
@@ -718,7 +720,7 @@ draw.Guide=function()
  local t=active and F.levelStep(profession,p[1],p[2])
  local recipe=r.recipe or t and t.recipe
  label(7,43,371,r[2],gold,37)
- tiny(381,48,210,(active and "Target " or "Preview  ·  ")..finish,gray)
+ tiny(381,48,210,(active and "Target " or "Preview  ·  ")..(t and t.target or finish),gray)
  label(7,80,572,r[3],paper,53)
  if t and t.hold then
   tiny(7,139,560,"Estimate for "..t.n.." crafts   ·   One skill point per craft, actual gains vary.",gray)
@@ -735,6 +737,13 @@ draw.Guide=function()
   end
  elseif active and p[2] and p[1]>=p[2] then label(7,150,570,"Train the next profession rank.",gold)
  elseif list[step+1] then label(7,150,566,"Next at "..finish.."    /    "..list[step+1][2],gray,48) end
+ if active and profession=="Fishing" then
+  local catch=F.catchPlan(ranks)
+  if catch then
+   tiny(7,203,566,"COOKING    ·    "..ranks.Cooking[1].."    /    "..(catch.known and "Learned" or catch.known==false and "Recipe not learned" or "Check recipe"),gold)
+   rowAction(7,230,573,38,icon(catch.id)..catch.fish.."   "..(catch.have or "?").." / "..catch.need.."    →    "..catch.dish,function() openSkill("Cooking") end)
+  end
+ end
  if recipe then
   local known=F.learned(recipe)
   rowAction(7,302,284,30,known and "Learned   /   View materials" or known==false and "Not learned   /   Preview" or "Check recipe   /   Preview",function() openRecipe(recipe,1) end)
@@ -1245,14 +1254,14 @@ draw.Run=function()
   if v then
    local it,src=v.item,v.src
    local y=152+i*52
-   local b=action(0,y,465,icon(it.id)..it.f[2].."   "..(it.gain and "+"..it.gain.."%" or "Empty slot"),function()
+   local b=action(0,y,465,icon(it.id)..it.f[2].."   "..(it.tankTradeoff and "Armor trade-off" or it.gain and "+"..it.gain.."%" or "Empty slot"),function()
     if src.quest then openQuest(src.quest) else openGear(src.gear) end
    end)
    b.t:SetJustifyH("LEFT");tooltip(b,it.id)
    action(472,y,113,db.trackedGear[it.id] and "Untrack" or "Track",function()
-    db.trackedGear[it.id]=not db.trackedGear[it.id] or nil;F.dropContext();F.resetUpgrades();F.updateTracker();refresh()
+    F.toggleGear(it.id,dungeon.."  ·  "..src.title);F.resetUpgrades();refresh()
    end)
-   local tag=it.breaks and "Set loss  ·  " or it.review and "Review effects  ·  " or ""
+   local tag=it.breaks and "Set loss  ·  " or it.tankTradeoff and "" or it.review and "Review effects  ·  " or ""
    tiny(0,y+30,580,tag..(src.quest and (src.choice and "Choice" or "Quest").."  ·  "..F.status(src.quest) or "Drop").."  ·  "..(src.gear and src.gear[12] or src.title),it.breaks and gold or gray)
   end
  end
@@ -1315,6 +1324,20 @@ draw.Dungeons=function()
  end
 end
 
+-- Pool reuse resets click registration in slot(). Preserve left-click and item modifiers.
+local function rightClick(b,fn,hint)
+ if not b.RegisterForClicks then return end
+ local click,enter=b:GetScript("OnClick"),b:GetScript("OnEnter")
+ b:RegisterForClicks("LeftButtonUp","RightButtonUp");b.trackClick=true
+ b:SetScript("OnClick",function(self,key)
+  if key=="RightButton" then GameTooltip:Hide();fn();refresh() else click(self,key) end
+ end)
+ b:SetScript("OnEnter",function(self)
+  if enter then enter(self) end
+  if not enter then GameTooltip:SetOwner(self,"ANCHOR_RIGHT") end
+  GameTooltip:AddLine("Right-click to "..hint);GameTooltip:Show()
+ end)
+end
 local function questRows(list,global)
  local top=global and 77 or (questMode~="All" or hideDone) and 77 or 45
  if not global then for _,v in ipairs(list) do if v.rank==7 then top=77;break end end end
@@ -1324,8 +1347,12 @@ local function questRows(list,global)
   if v then
    local q=v.q
    local y=top+i*56
-   rowAction(7,y,411,32,q[3],function() openQuest(q) end,v.focus)
-   label(420,y+2,172,(v.focus and "* " or "")..v.state,v.rank==1 and green or v.rank==7 and gray or gold)
+   local tracked=db.watchQuests and db.watchQuests[q[2]]
+   local b=rowAction(7,y,411,32,q[3],function() openQuest(q) end,v.focus or tracked)
+   if v.state~="Complete" then
+    rightClick(b,function() F.toggleQuest(q[2]) end,tracked and "stop tracking" or "track quest")
+   end
+   label(420,y+2,172,(tracked and "✓ " or v.focus and "* " or "")..v.state,v.rank==1 and green or v.rank==7 and gray or gold)
    tiny(7,y+32,585,(global and q[1].."  ·  " or "")..F.questHint(q,v.state),gray,nil,23)
   end
  end
@@ -1502,7 +1529,7 @@ local function lootRow(r,y,opt)
  b.lootArt:Show();b.meta:Show()
  local have=owned(r)
  local parts={r[3]}
- if opt then parts[#parts+1]=opt.breaks and "Set loss" or opt.review and "Review" or opt.gain and "+"..opt.gain.."% score" or "Empty slot" end
+ if opt then parts[#parts+1]=opt.tankTradeoff and "Armor trade-off" or opt.breaks and "Set loss" or opt.review and "Review" or opt.gain and "+"..opt.gain.."% score" or "Empty slot" end
  if r[12] and r[12]~=r[5] then parts[#parts+1]=r[12]
  elseif not opt and v[4] and v[4]~=r[3] then parts[#parts+1]=v[4] end
  if r[9] then parts[#parts+1]="Lv "..r[9] end
@@ -1512,11 +1539,18 @@ local function lootRow(r,y,opt)
  b.meta:SetText(table.concat(parts,"  ·  "))
  b.meta:SetTextColor(unpack(opt and opt.review and gold or (have or opt) and green or gray))
  gearTip(b,r)
+ if db.trackedGear[id] or not (have or db.hidden[id]) then
+  rightClick(b,function()
+   F.toggleGear(id,dungeon.."  ·  "..(r[12] or r[5]));F.resetUpgrades()
+  end,db.trackedGear[id] and "stop tracking" or "track drop")
+ end
 end
 draw.Loot=function()
  tabs()
  local d=F.byCode[dungeon]
  local upgrades=F.runInfo(d).loot
+ local door=F.entryPoints(d)[doorChoice[dungeon] or 1]
+ if door then tiny(460,10,136,"Map entrance",gold,function() doorNotice=F.mapPoint(door);refresh() end) end
  local boss=bossChoice[dungeon] or d.bosses[1]
  if not boss then label(8,68,580,"No encounters recorded.");return end
  local first=bossTop[dungeon] or 1
@@ -1554,12 +1588,12 @@ draw.Loot=function()
  scrollList(#list,4,77,232)
  label(239,41,354,boss.name,gold,28)
  if #list==0 then
-  label(239,81,352,#boss.items==0 and "No confirmed equipment listed for this encounter." or "No matches. Check the level filter or show dismissed items.",gray,70)
+  label(239,81,352,doorNotice or (#boss.items==0 and "No confirmed equipment listed for this encounter." or "No matches. Check the level filter or show dismissed items."),gray,70)
  else
   for i=0,3 do
    local r=list[offset+i];if r then lootRow(r,77+i*59,upgrades[r[1]]) end
   end
-  tiny(239,317,352,(#list>4 and offset.."–"..math.min(offset+3,#list).." / "..#list.."    ·    " or "").."Alt-click for details",gray,nil,37)
+  tiny(239,317,352,doorNotice or (#list>4 and offset.."–"..math.min(offset+3,#list).." / "..#list.."    ·    " or "").."Right-click to track  ·  Alt-click for details",gray,nil,37)
  end
  tiny(1,364,228,#d.bosses>8 and (first.." - "..math.min(first+7,#d.bosses).." of "..#d.bosses.." sources") or ("Levels "..d[3].." - "..d[4].."   ·   "..#d.bosses.." sources"))
  action(239,360,158,levelOnly and "Level & shield filter" or "All levels",function() levelOnly=not levelOnly;offset=1;refresh() end,levelOnly)
@@ -1587,7 +1621,9 @@ draw.Gear=function()
  else action(0,352,180,"Wowhead item",function() copy("item",r[1]) end) end
  action(190,352,179,"Dungeon loot",function() openBoss(dungeon,F.byCode[dungeon].byName[r[5]]) end)
  if not r[8] then action(380,352,200,db.hidden[r[1]] and "Restore" or "Dismiss",function()
-  db.hidden[r[1]]=not db.hidden[r[1]];F.invalidateRuns();openBoss(dungeon,F.byCode[dungeon].byName[r[5]])
+  db.hidden[r[1]]=not db.hidden[r[1]] or nil
+  if db.hidden[r[1]] and db.trackedGear[r[1]] then F.toggleGear(r[1]) end
+  F.resetUpgrades();F.invalidateRuns();openBoss(dungeon,F.byCode[dungeon].byName[r[5]])
  end) end
  if r[8] then action(380,352,200,"Quest source",function() for _,q in ipairs(F.byCode[dungeon].quests) do if q[2]==r[8] then openQuest(q);return end end end) end
 end
@@ -1874,12 +1910,12 @@ local function openQuick(initial)
 end
 
 do
- local data,mode,left,right,choice,detail,srcPage,filters,note
+ local data,mode,left,right,choice,detail,srcPage,filters,note,currentSlot,restoreSlot,restoreRow
  local function reset()
   left,right,choice,detail,srcPage,note=1,1,nil,nil,1,nil
  end
  function F.resetUpgrades()
-  data=nil;mode="Slots";filters=false;reset()
+  data=nil;mode="Slots";filters=false;currentSlot=nil;restoreSlot=nil;reset()
  end
  F.resetUpgrades()
  function F.inspectOwned(id)
@@ -1897,6 +1933,7 @@ do
  end
  local function update()
   if mode=="Tracked" and not next(db.trackedGear) then mode="Slots" end
+  restoreSlot=currentSlot;restoreRow=math.max(0,math.min(6,(choice or left)-left))
   F.dropContext();F.updateTracker();data=nil;filters=false;reset();refresh()
  end
  local function linkButton(x,y,w,name,id,fn,color)
@@ -1904,6 +1941,7 @@ do
   b.t:SetJustifyH("LEFT");b.t:SetTextColor(unpack(color or paper))
   if b.t.SetWordWrap then b.t:SetWordWrap(false) end
   tooltip(b,id)
+  return b
  end
  local function pin(p)
   note=F.mapPoint(p);refresh()
@@ -1920,7 +1958,7 @@ do
   local a=data.slots[opt.slot]
   local s=opt.sources[srcPage]
   linkButton(205,86,394,f[2],opt.id,function() F.safe(DressUpItemLink,"item:"..opt.id) end,qualityTint[f[11]])
-  tiny(205,120,392,a.title.."    "..(opt.gain and "+"..opt.gain.."% score" or "Empty slot").."   /   "..(a.link or "Nothing equipped"),gold,nil,27)
+  tiny(205,120,392,a.title.."    "..(opt.tankTradeoff and "Armor trade-off" or opt.gain and "+"..opt.gain.."% score" or "Empty slot").."   /   "..(a.link or "Nothing equipped"),gold,nil,27)
   tiny(205,149,392,F.gearChange(f[12],opt.values,f[13],opt.dps),paper,nil,37)
   local info=s.area or ""
   local more=""
@@ -1957,25 +1995,33 @@ do
   action(205,338,126,target,fn,true)
   if p then action(337,338,116,"Map",function() pin(p) end) end
   action(459,338,140,db.trackedGear[opt.id] and "Untrack" or "Track",function()
-   db.trackedGear[opt.id]=not db.trackedGear[opt.id] or nil;F.dropContext();F.updateTracker()
+   F.toggleGear(opt.id,s.kind==6 and "Auction House" or srcText(s))
    if mode=="Tracked" then update() else
     data=F.gearIndex(db.gearSource or 1);note=db.trackedGear[opt.id] and "Tracked until equipped." or "Removed from Tracked.";refresh()
    end
   end)
-  action(205,373,126,"Dismiss",function() db.hidden[opt.id]=true;db.trackedGear[opt.id]=nil;update() end)
+  action(205,373,126,"Dismiss",function() db.hidden[opt.id]=true;if db.trackedGear[opt.id] then F.toggleGear(opt.id) end;update() end)
   action(337,373,262,opt.breaks and "Review lost set bonus" or "Why this item?",function() F.compareLine=1;filters="compare";refresh() end,opt.breaks)
  end
- local function filterPanel()
-  heading(7,"Where to look")
+ local function choices(source)
+  if filters=="spec" then
+   local function choose(i)
+    db.gearProfile=i;F.invalidateRuns();update()
+   end
+   rowAction(205,86,390,34,"Auto spec",function() choose(nil) end,not db.gearProfile)
+   for i,profile in ipairs(data.profiles) do
+    local ix=i
+    rowAction(205,86+i*37,390,34,profile[1],function() choose(ix) end,db.gearProfile==ix)
+   end
+   tiny(205,284,390,"Applies to gear, dungeon comparisons and training.",gray,nil,46)
+   return
+  end
   for i,s in ipairs(F.sources) do
    local ix=i
-   action(9+((i-1)%3)*198,49+math.floor((i-1)/3)*35,192,s[1],function() db.gearSource=ix;update() end,(db.gearSource or 1)==i)
+   rowAction(205+((i-1)%2)*196,86+math.floor((i-1)/2)*35,193,33,s[1],function() db.gearSource=ix;update() end,source==ix)
   end
-  action(9,229,290,db.gearBudget and "AH: within budget" or "AH: any price",function() db.gearBudget=not db.gearBudget;update() end)
-  action(307,229,290,"Dismissed items",function() filters="hidden";right=1;refresh() end)
-  tiny(10,267,586,"Scores estimate base stats for your spec. Check armor, weapon damage and set effects. Select Auction House separately for cached Auctionator prices.",gray,nil,60)
-  action(9,332,187,"Auto spec",function() db.gearProfile=nil;F.invalidateRuns();update() end)
-  action(204,332,190,"Refresh",update)
+  if next(db.hidden) then rowAction(401,296,193,33,"Dismissed items",function() filters="hidden";right=1;refresh() end) end
+  if source==11 then rowAction(205,334,390,33,db.gearBudget and "AH: within budget" or "AH: any price",function() db.gearBudget=not db.gearBudget;update() end) end
  end
  local function dismissed()
   heading(6,"Dismissed items")
@@ -2020,8 +2066,7 @@ do
      tiny(6,y+67,585,table.concat(F.itemNotes(id,a.id,off),"  /  "),gray,nil,58)
     end
    end
-   action(7,355,182,"Back to upgrades",function() filters=false;refresh() end)
-   action(402,355,185,"Untrack",function() db.trackedGear[id]=nil;update() end)
+   action(402,355,185,"Untrack",function() if db.trackedGear[id] then F.toggleGear(id) end;update() end)
    return
   end
   if filters=="compare" and detail then
@@ -2045,37 +2090,18 @@ do
    if #notes>4 then action(6,355,180,"More effects",function() F.compareLine=start==1 and 5 or 1;refresh() end) end
    return
   end
-  if filters=="spec" then
-   local spec,profiles,known=F.upSpec()
-   if profiles then
-    heading(7,"Specialization")
-    tiny(8,48,585,"Used by Upgrades, dungeon comparisons and training priorities.")
-    local function choose(i)
-     db.gearProfile=i;F.invalidateRuns();update()
-    end
-    action(8,91,279,"Auto spec",function() choose(nil) end,not db.gearProfile)
-    tiny(300,94,292,db.gearProfile and "Manual selection" or known and profiles[spec][1] or "No clear talent tree",gray)
-    for i,profile in ipairs(profiles) do
-     local ix=i
-     action(8,92+i*42,279,profile[1],function() choose(ix) end,db.gearProfile==ix)
-    end
-    return
-   end
-   filters=false
-  end
-  if filters then filterPanel();return end
   local source=db.gearSource or 1
   data=data or F.gearIndex(source)
   if data.unsupported then label(10,30,580,"Class unavailable. Reopen Upgrades after login.",gray);return end
   label(7,6,171,"Equipment",gold,30)
-  action(182,6,144,(data.detected and "" or "? ")..data.profiles[data.spec][1].."  >",function() filters="spec";refresh() end)
-  action(331,6,164,F.sources[source][1].."  >",function() filters=true;refresh() end)
+  action(182,6,144,(data.detected and "" or "? ")..data.profiles[data.spec][1].."  >",function() filters=filters~="spec" and "spec" or false;refresh() end,filters=="spec")
+  action(331,6,164,F.sources[source][1].."  >",function() filters=filters~=true;refresh() end,filters==true)
   local ahead=db.lookAhead or 0
   action(500,6,100,ahead==0 and "Now" or "+"..ahead.." lvls",function() db.lookAhead=({[0]=5,[5]=15,[15]=0})[ahead] or 0;update() end)
   if mode=="Tracked" or next(db.trackedGear) then
    tiny(8,47,181,mode=="Tracked" and "All slots" or "Tracked",gold,function() mode=mode=="Slots" and "Tracked" or "Slots";reset();refresh() end)
   else tiny(8,47,181,"SLOT    /    OPTIONS",gray) end
-  if source==11 then action(378,44,217,db.gearSort16 and "Sort: gain / gold" or "Sort: score",function() db.gearSort16=not db.gearSort16;update() end) else tiny(378,48,222,data.detected and data.count.." slots  ·  Est. stats" or "Select spec above",gray) end
+  if source==11 and not filters then action(378,44,217,db.gearSort16 and "Sort: gain / gold" or "Sort: score",function() db.gearSort16=not db.gearSort16;update() end) else tiny(378,48,222,data.detected and data.count.." slots  ·  Est. stats" or "Select spec above",gray) end
   local rows=data.rows
   if mode=="Tracked" then
    rows={}
@@ -2085,9 +2111,17 @@ do
     if #r.list>0 then rows[#rows+1]=r end
    end
   end
+  if restoreSlot then
+   for ix,r in ipairs(rows) do
+    if r.slot==restoreSlot then choice=ix;left=math.max(1,math.min(#rows-6,ix-restoreRow));break end
+   end
+   restoreSlot=nil
+  end
   if left>#rows or (choice and choice>#rows) then reset() end
   local row=rows[choice or left]
+  currentSlot=row and row.slot
   if not row then
+   if filters then choices(source);return end
    label(10,113,585,mode=="Tracked" and "No tracked upgrades match these filters. Open a gain and choose Track." or "No upgrades match. Try All sources, another spec or a higher level.",gray,70)
    action(10,216,197,"All sources",function() db.gearSource=1;mode="Slots";update() end)
    return
@@ -2097,7 +2131,7 @@ do
    local a=rows[ix]
    if a then
     local title=a.code and a.code.."   ·   "..a.count.." slots" or a.title.."    "..#a.list
-    local b=action(9,86+n*39,187,title,function() choice=ix;right=1;detail=nil;note=nil;refresh() end,row==a)
+    local b=action(9,86+n*39,187,title,function() choice=ix;right=1;detail=nil;note=nil;filters=false;refresh() end,row==a)
     b.t:SetJustifyH("LEFT")
     if a.id then tooltip(b,a.id) end
     if #rows>7 then listWheel(b,function(_,delta)
@@ -2106,20 +2140,17 @@ do
    end
   end
   if #rows>7 then tiny(9,363,187,left.."–"..math.min(#rows,left+6).." / "..#rows.." slots",gray) end
+  if filters then choices(source);return end
   if detail then rightPanel(detail);return end
+  right=math.max(1,math.min(right,#row.list-2))
   local title=row.title
   label(205,84,396,title.."   ·   "..#row.list..(#row.list==1 and " option" or " options"),gold,27)
   tiny(205,110,396,row.code and (row.count.." slots   ·   "..row.tracked.." tracked") or data.slots[row.slot].link or "Empty slot",gray,nil,31)
   if #row.list==0 then
    label(205,152,385,"No higher score for this slot through level "..math.min(60,UnitLevel("player")+ahead).." with these filters.",gray,55)
    local function widen(all)
-    local slot=row.slot
     if all then db.gearSource=1 else db.lookAhead=ahead==0 and 5 or 15 end
-    data=F.gearIndex(db.gearSource or 1);reset()
-    for i,r in ipairs(data.rows) do
-     if r.slot==slot then choice=i;left=1+7*math.floor((i-1)/7);break end
-    end
-    refresh()
+    update()
    end
    if source~=1 then action(205,222,184,"All sources",function() widen(true) end) end
    if ahead<15 and UnitLevel("player")+ahead<60 then
@@ -2133,9 +2164,14 @@ do
     local pos=1
     if row.code then for j,s in ipairs(opt.sources) do if s.code==row.code then pos=j;break end end end
     local s=opt.sources[pos]
-    linkButton(205,y,394,opt.f[2],opt.id,function() detail=opt;srcPage=pos;note=nil;refresh() end,qualityTint[opt.f[11]])
-    tiny(205,y+29,390,F.swapSummary(opt),paper,nil,23)
-    local tag=(opt.breaks and "Set loss  " or opt.review and "Review  " or "")..(db.trackedGear[opt.id] and "* " or "")..(s.level>UnitLevel("player") and ("Lv "..s.level.."  ") or "")
+    local b=linkButton(205,y,394,opt.f[2],opt.id,function() detail=opt;srcPage=pos;note=nil;refresh() end,qualityTint[opt.f[11]])
+    rightClick(b,function()
+     local added=F.toggleGear(opt.id,s.kind==6 and "Auction House" or srcText(s))
+     if not added and mode=="Tracked" and not next(db.trackedGear) then mode="Slots";reset() end
+     F.dropContext();data=nil
+    end,db.trackedGear[opt.id] and "stop tracking" or "track item")
+    tiny(205,y+29,390,F.swapSummary(opt),opt.tankTradeoff and gold or paper,nil,23)
+    local tag=(opt.tankTradeoff and "Armor trade-off  " or opt.breaks and "Set loss  " or opt.review and "Review  " or "")..(db.trackedGear[opt.id] and "* " or "")..(s.level>UnitLevel("player") and ("Lv "..s.level.."  ") or "")
     if s.questLevel and s.questLevel>UnitLevel("player") then tag=tag.."Q"..s.questLevel.."  " end
     tiny(205,y+51,390,tag..srcText(s),gray,nil,24)
    end

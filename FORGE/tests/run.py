@@ -194,3 +194,11 @@ for name in Path('FORGE.toc').read_text().splitlines():
     if name.endswith('.lua'):
         leveling.execute(Path(name).read_text(), 'FORGE', leveling.globals().F)
 leveling.execute(Path('tests/leveling31.lua').read_text())
+
+# Independent leveling fixture, including right-click and pooled button reuse.
+leveling = LuaRuntime()
+leveling.execute(Path('tests/mock.lua').read_text())
+for name in Path('FORGE.toc').read_text().splitlines():
+    if name.endswith('.lua'):
+        leveling.execute(Path(name).read_text(), 'FORGE', leveling.globals().F)
+leveling.execute(Path('tests/leveling32.lua').read_text())

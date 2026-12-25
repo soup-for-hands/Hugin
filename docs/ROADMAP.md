@@ -39,3 +39,7 @@ Verifiera första start på Windows och ordna betrodd kodsignering inför publik
 ## [0031](../.hugin/history/0031-2026-12-25/HANDOVER.md) · 0.28.0 för speltest
 
 Speltesta först 0.28.0 enligt ACCEPTANCE-TESTS. Prioritera fel i UI, materialspårning, Training och bossar. Återkom därefter till datakvalitet, yrkesplanering och gear. Markets väntar och Desktop ligger sist.
+
+## [0032](../.hugin/history/0032-2026-12-25/HANDOVER.md) · 0.28.1 för speltest
+
+Speltesta 0032 och 0031 tillsammans. Prioritera återkoppling om utrustningsval, tracker, läsbarhet i Compact och yrkesguider. Därefter återstår verkliga skillgränser, materialbehov över flera steg och återkoppling på den tidigare UI-ändringen. Markets och Desktop behåller sin senare plats.

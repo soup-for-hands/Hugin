@@ -73,6 +73,7 @@ local function current(k,cls,spec)
 end
 local function sortGain(a,b)
  if a.levelOK~=b.levelOK then return a.levelOK end
+ if a.tankTradeoff~=b.tankTradeoff then return not a.tankTradeoff end
  if a.score~=b.score then return a.score>b.score end
  return a.id<b.id
 end
@@ -200,9 +201,10 @@ function F.gearIndex(source,dungeonOnly)
    if #srcs>0 and (not gain or gain>0) and not db.hidden[id] then
     local _,loss=F.setChanges(id,slot.id,removed,ctx.sets)
     local alone=k==16 and it.f[8]~=4 and slots[16].hand==4
-    local review=loss or (slot.slot==17 and it.f[13]>0 and slot.id and slot.dps==0) or F.effectInfo[slot.id] or F.effectInfo[removed] or F.effectInfo[id] or F.setFor[slot.id] or F.setFor[removed] or F.setFor[id]
+    local trade=(ctx.role=="tank" or ctx.role=="bear") and (it.f[12][8] or 0)<(values[8] or 0)
+    local review=trade or loss or (slot.slot==17 and it.f[13]>0 and slot.id and slot.dps==0) or F.effectInfo[slot.id] or F.effectInfo[removed] or F.effectInfo[id] or F.setFor[slot.id] or F.setFor[removed] or F.setFor[id]
     slot.list[#slot.list+1]={id=id,f=it.f,score=it.score,sources=srcs,levelOK=srcs[1].level<=level,gain=gain,slot=slot.slot,can=it.can,
-     base=base,old=slot.id,off=removed,values=values,dps=dps,breaks=loss,alone=alone,review=not not review}
+     base=base,tankTradeoff=trade,old=slot.id,off=removed,values=values,dps=dps,breaks=loss,alone=alone,review=not not review}
    end
   end
  end

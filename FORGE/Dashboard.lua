@@ -182,6 +182,7 @@ function F.observeEquipment(initial)
   for id in pairs(now) do
    if tracked[id] and not worn[id] then
     tracked[id]=nil
+    if F.db.gearHints then F.db.gearHints[id]=nil end
     p.equipped=p.equipped or {}
     if not p.equipped[id] then
      p.equipped[id]=true

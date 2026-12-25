@@ -79,3 +79,26 @@ path(393,{
  {150,"Hillsbrad Foothills","Start outside Foothill Caverns, then move inside for yetis around 160."},
  {225,"Feralas","Train Artisan. Compare the yeti cave with hippogryphs to its south."},
  {250,"Un'Goro Crater","Start on raptors. Add dinosaurs around 280 if your character can handle them."}})
+
+-- Direct enchants have reagents but no item output in the crafting catalog.
+-- Unit costs checked against wow-professions.com/forever/enchanting-leveling-guide.
+local reagents={
+ ["Enchant Bracer - Inferior Stamina"]={[247786]=1},
+ ["Enchant Chest - Inferior Stamina"]={[10940]=1},
+ ["Enchant Chest - Minor Absorption"]={[10938]=1},
+ ["Enchant 2H Weapon - Lesser Intellect"]={[10938]=4},
+ ["Enchant Boots - Lesser Agility"]={[11083]=1},
+ ["Enchant Cloak - Greater Defense"]={[11137]=1},
+ ["Enchant Gloves - Agility"]={[11137]=1},
+ ["Enchant Shield - Greater Stamina"]={[11176]=6}
+}
+for _,row in ipairs(F.guides.Enchanting) do
+ local mats=reagents[row[2]]
+ if mats and not row.recipe then
+  row.reagents=mats
+  if row[3]:find("Check your enchanting window",1,true) then
+   local id,n=next(mats)
+   row[3]="Each enchant takes "..n.." "..F.materials[id]..". Check your rod and formula before buying."
+  end
+ end
+end

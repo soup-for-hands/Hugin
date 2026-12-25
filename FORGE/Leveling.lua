@@ -26,10 +26,26 @@ function F.levelStep(name,rank,cap)
  local recipe=r.recipe or (catalog[name] or {})[r[2]:lower()]
  local stop=math.min(target,cap and cap>0 and cap or target)
  t.target=stop>rank and stop or target
- if recipe and next(recipe[8]) and stop>rank then
-  t.n=stop-rank;t.recipe=recipe;t.hold=F.plan(recipe,t.n).hold
+ local inputs=recipe and recipe[8] or r.reagents
+ if inputs and next(inputs) and stop>rank then
+  t.n=stop-rank;t.recipe=recipe;t.hold={}
+  for id,n in pairs(inputs) do t.hold[id]=n*t.n end
  end
  return t
+end
+
+-- Use the current cooking step, never infer a fishing location or a learned recipe.
+function F.catchPlan(ranks)
+ local cook=ranks.Cooking
+ if not cook or not ranks.Fishing then return end
+ local step=F.levelStep("Cooking",cook[1],cook[2])
+ if not step or not step.recipe then return end
+ for id,n in pairs(step.hold) do
+  local fish=F.materials[id]
+  if fish and fish:find("^Raw ") then
+   return {id=id,fish=fish,dish=step.title,have=F.count(id),need=n,known=F.learned(step.recipe)}
+  end
+ end
 end
 
 -- Keep only guide names, never a frozen copy of quantities or the bags.
@@ -48,6 +64,19 @@ local function sortedKeys(t)
  table.sort(list)
  return list
 end
+-- Persist the source selected by the player. A different drop for the same
+-- item must not silently replace the boss, quest or recipe that was pinned.
+function F.toggleGear(id,source)
+ local db=F.db
+ db.trackedGear=db.trackedGear or {}
+ db.gearHints=db.gearHints or {}
+ local on=not db.trackedGear[id]
+ db.trackedGear[id]=on or nil
+ db.gearHints[id]=on and source or nil
+ F.invalidateRuns()
+ F.updateTracker()
+ return on
+end
 local quests={}
 for _,q in ipairs(F.quests) do quests[q[2]]=q end
 function F.toggleQuest(id)
@@ -56,10 +85,14 @@ function F.toggleQuest(id)
  db.watchQuests[id]=not db.watchQuests[id] or nil
  F.updateTracker()
 end
+-- Some drops have a name and a boss but no comparison stats.
+local drops={}
+for _,r in ipairs(F.gear) do drops[r[1]]=drops[r[1]] or r end
 function F.trackerLines()
  local lines,db={},F.db
- local function add(title,value,kind,remove)
-  lines[#lines+1]={title=title,value=value,kind=kind,remove=remove}
+ local used={}
+ local function add(title,value,kind,remove,hint)
+  lines[#lines+1]={title=title,value=value,kind=kind,remove=remove,hint=hint}
  end
  if db.followSkills and next(db.followSkills) then
   local ranks=F.ranks()
@@ -73,10 +106,15 @@ function F.trackerLines()
     elseif not t then add("End of available guide")
     else
      if p[2] and p[1]>=p[2] then add("Train the next rank") end
-     add(t.title,t.n and ("× "..t.n) or "","step")
+     add(t.title,t.n and ("× "..t.n) or nil,"step")
      for _,id in ipairs(sortedKeys(t.hold)) do
       local n=F.count(id)
-      add(F.materials[id] or ("Item "..id),(n or "?").." / "..t.hold[id],n and n>=t.hold[id] and "done")
+      local prior=used[id] or 0
+      local free=n and math.max(0,n-prior)
+      used[id]=prior+t.hold[id]
+      local title=(F.materials[id] or ("Item "..id))..(prior>0 and " left" or "")
+      add(title,(free or "?").." / "..t.hold[id],free and free>=t.hold[id] and "done",nil,
+       free and (math.max(0,t.hold[id]-free).." missing") or "Bag count unknown")
      end
     end
    end
@@ -96,13 +134,16 @@ function F.trackerLines()
  for _,id in ipairs(sortedKeys(db.watchQuests)) do questLine(id) end
  for _,key in ipairs(sortedKeys(db.trackedGear)) do
   local id=key
-  local item=F.gearFacts[id]
+  local item=F.gearFacts[id] or drops[id]
   if item then
    add(item[2],nil,"heading",function()
-    db.trackedGear[id]=nil;F.invalidateRuns();F.resetUpgrades();F.updateTracker()
+    F.toggleGear(id);F.resetUpgrades()
    end)
-   for _,r in ipairs(F.gear) do
-    if r[1]==id then add((r[10] and r[10].." · " or "")..r[5]);break end
+   local hint=db.gearHints and db.gearHints[id]
+   if hint then add(hint)
+   elseif drops[id] then
+    local r=drops[id]
+    add((r[10] and r[10].." · " or "")..r[5])
    end
   end
  end
@@ -139,7 +180,7 @@ local function paint()
    local height=F.safe(b.label.GetStringHeight,b.label) or 16
    h=height>17 and 32 or header and 26 or 20
    b:SetSize(250,h);b.label:SetSize(w,h);b.value:SetSize(74,h)
-   b.remove=r.remove;b:Show()
+   b.remove=r.remove;b.hint=r.hint;b:Show()
    y=y+h
   else b.remove=nil;b:Hide() end
  end
@@ -182,6 +223,7 @@ local function create()
   end)
   b:SetScript("OnEnter",function(self)
    GameTooltip:SetOwner(self,"ANCHOR_LEFT");GameTooltip:AddLine(self.label:GetText(),1,.9,.7,true)
+   if self.hint then GameTooltip:AddLine(self.hint,.9,.85,.7,true) end
    if self.remove then GameTooltip:AddLine("Right-click to untrack",.8,.8,.8) end
    GameTooltip:Show()
   end)
@@ -296,10 +338,13 @@ function F.swapSummary(opt)
  if not opt.values then return "Empty slot" end
  local before,after=opt.values,opt.f[12]
  local parts={}
+ if opt.dps and opt.f[13] and math.abs(opt.f[13]-opt.dps)>.05 then
+  parts[1]=string.format("%+.1f DPS",opt.f[13]-opt.dps)
+ end
  for _,v in ipairs({{8,"Armor"},{3,"Sta"},{1,"Str"},{2,"Agi"},{4,"Int"},{5,"Spi"},{9,"Def"}}) do
   local n=(after[v[1]] or 0)-(before[v[1]] or 0)
   if n~=0 then parts[#parts+1]=string.format("%+g %s",n,v[2]) end
-  if #parts>=3 then break end
+  if #parts>=4 then break end
  end
  if #parts>0 then return table.concat(parts,"   ") end
  local change=F.gearChange(after,before,opt.f[13],opt.dps)

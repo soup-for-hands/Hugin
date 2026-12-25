@@ -39,6 +39,7 @@ function m:SetText(s) self.txt=s end
 function m:GetText() return self.txt end
 function m:GetScript(k) return self.scripts[k] end
 function m:SetScript(k,v) self.scripts[k]=v end
+function m:RegisterForClicks(...) self.clicks={...} end
 function m:RegisterEvent(k) events[k]=self end
 function m:Hide() self.shown=false;if self.scripts.OnHide then self.scripts.OnHide(self) end end
 function m:Show() self.shown=true end
