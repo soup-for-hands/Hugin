@@ -4,6 +4,7 @@
 - PROF-001–004: öppna utan spellbook; välj guide, ändra skill/craft/inventory, se nästa steg och korrekt materialbehov; testa saknad data och trainer rank.
 - TRN-001/002: olika klass/spec/level/reputation, redan inlärda spells, olika trainers och budget; jämför med faktiska in-game-priser.
 - DNG-001: hitta relevant dungeon, pickup quest och loot utan filterlabyrint; faction/quest chain verifieras.
+- DNG-001 · Öppna Blackfathom Deeps. Kontrollera att varje boss har rätt porträtt intill sitt namn innan någon boss väljs. Välj Lorgus Jett via ikonen och sedan via namnet. Båda ska visa samma loot utan en ny underflik.
 - GEAR-001: jämför vapen, set, proc och roll; okänd effekt får inte ge falsk precision.
 - UI-001–007: Orc/Undead, olika skalor, långa itemnamn, scroll, live layout, inga irrelevanta paneler; Overview vid start. Ingen branding som stör spel.
 - DESK/DATA/PERF: AH öppet/stängt, desktop offline, karaktärsbyte, stale cache, uppdatering från 0.25.1, SavedVariables, rollback, CPU/RAM, synk och versionskompatibilitet.

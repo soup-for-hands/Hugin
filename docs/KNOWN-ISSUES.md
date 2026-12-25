@@ -22,7 +22,7 @@ Status: pass 0003 har triagerat registret mot 0.25.1; se detaljrapporten för va
 | PROF-004 | P1 | Forever-specifika recipes, trainer ranks, skillup-sannolikhet, billigaste alternativ behöver verifieras. |
 | TRN-001 | P1 | Core/Role/Review manuellt per spell; automatisk rekommendation utifrån klass/spec/roll/level. |
 | TRN-002 | P0 | Generisk prisdisclaimer räcker inte; verkligt trainerutbud, reputationrabatt, budget och närmaste/billigaste. |
-| DNG-001 | P1 | Dungeons > BFD > Quests > All/Log/Pickup/Chains/Hide completed för många steg; klickbar lista, status per quest, loot och upgrades. |
+| DNG-001 | P1 | Dungeons > BFD > Quests > All/Log/Pickup/Chains/Hide completed för många steg; klickbar lista, status per quest, loot och upgrades. Visa varje boss med en egen ikon vid namnet direkt när en dungeon väljs. [Bildreferens](../.hugin/history/0030-2026-12-25/HANDOVER.md) |
 | GEAR-001 | P1 | Granska Pawn-liknande procent, weapon damage, set bonuses, procs, källor och rollvikter; visa osäkerhet. |
 | DATA-001 | P1 | Katalogens täckning och uppdatering, Forever-specifika regler, proveniens och stale data måste verifieras. |
 | DESK-001 | P1 | Auto-sync, desktopuppdatering, versionskompatibilitet, offline, rollback och databevarande behöver verifieras. |
