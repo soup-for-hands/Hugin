@@ -50,3 +50,7 @@ Föreslå WoW-mapp i Overview och invänta bekräftelse första gången.
 
 ## 0026 – 2026-12-24
 Spelaren vill ha två olika gränssnitt med gemensamma färger och liten korp. I spelet prioriteras nästa handling för aktuell karaktär. Desktop samlar kontot, sparade guider och bevakningar. För speltestet används kvällsmotiv från skisserna och befintligt Undead-motiv. Vi behåller anpassade profiler, Edge i appläge och interna FORGE-namn. Arrangemanget i Desktop är gemensamt för installationen.
+
+## [0027](../.hugin/history/0027-2026-12-25/HANDOVER.md) – 2026-12-25
+
+Max prioriterar addonet före Desktop. Om det är oklart vad en kontroll visar eller hjälper till med ska vi först pröva om den behövs i vyn. Behåll fungerande direktval, exempelvis All sources, Next step och transaktionshistoriken. Önskemålet om material gäller spårning ute i spelet. Antalet 90 Heavy Stone stämmer. Lösningsförslagen i genomgången väntar på diskussion.

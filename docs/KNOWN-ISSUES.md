@@ -111,3 +111,11 @@ Register och ny Windows-dialog kräver speltest. Osignerat program kan ge SmartS
 
 ## [0026](../.hugin/history/0026-2026-12-24/TEST-RESULTS.md) – 0.27.0
 UI-001–007. Testa verklig textbredd, porträtt, bildkanter, ikonernas tooltips och skalning med både standardprofil och egna profiler i Forever. Desktop behöver prov vid olika DPI, på äldre profiler och efter omstart från systemfältet. Saknade historikpunkter på Markets visas som streck.
+
+## [0027](../.hugin/history/0027-2026-12-25/HANDOVER.md) – speltest av 0.27.0
+
+- UI-001, UI-003, UI-006. Compact faller tillbaka på äldre modulvy. Banner täcker bara en del av ytan. Linje utanför fönstret, Back ovanpå rubrik och avklippt tränarstatus. Settings uppskattas.
+- TRN-001–002, PROF-002–004, DNG-001. För många steg till relevant träning, materialspårning och bossloot. 90 Heavy Stone för 30 tillverkningar är korrekt.
+- GEAR-001. Index ändras från 100 till 63 när antalet platser ändras. +116 % för läder med 29 mindre armor är en poängskillnad som lätt misstolkas.
+- MKT-003–006. Innehav, bokförda köp, uppskattad och realiserad vinst blandas ihop av spelaren. Kontrollera mängdpris över flera prisnivåer.
+- DESK-001. Desktop 0.27.0 syns i filmen. Automatisk uppdatering efter omstart återstår att bekräfta.
