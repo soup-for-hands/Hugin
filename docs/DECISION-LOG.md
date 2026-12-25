@@ -58,3 +58,7 @@ Max prioriterar addonet före Desktop. Om det är oklart vad en kontroll visar e
 ## [0028](../.hugin/history/0028-2026-12-25/HANDOVER.md) – 2026-12-25
 
 Max förtydligar att FlareUI är en visuell förebild för en möjlig tracker i addonet. Listan ska kunna rullas och hela trackern minimeras. Se närbilden i passet. Ingen implementation ännu.
+
+## [0029](../.hugin/history/0029-2026-12-25/HANDOVER.md) – 2026-12-25
+
+Max parkerar vidare arbete på Markets. Nästa fokus är ett enklare gränssnitt i spelet och praktisk hjälp vid levling. Marknadsreferenserna finns kvar i överlämningen för senare bruk.

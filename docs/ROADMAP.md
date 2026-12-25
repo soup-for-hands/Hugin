@@ -1,10 +1,15 @@
 # Giga Overhaul – arbetsordning
+
+**Aktuell prioritering enligt [pass 0029](../.hugin/history/0029-2026-12-25/HANDOVER.md)**
+
+Förenkla spelgränssnittet och gör det lätt att levla med Hugin stängt mellan besluten. Börja med [speltestet](../.hugin/history/0027-2026-12-25/HANDOVER.md) och [referensen för spårning](../.hugin/history/0028-2026-12-25/HANDOVER.md). Markets får ett separat pass senare. Desktop tas sist.
+
 1. Inventera kod, data, UI och befintliga tester. Skapa baslinje och branch; bevara fungerande release. Granska varje vy, knapp, tooltip, marginal, text och flöde, även sådant användaren inte rapporterat.
 2. Gemensam UI-grund: layout, scroll, typografi, navigation, kontextpaneler, skalning. Overview/Settings, live preview, diskret branding. Migrera namn utan dataförlust.
-3. Markets: full orderbook och realistisk prisnivå; räkna netto efter avgift, depositrisk och kapitalbindning. Prisväggar, historiska asks, volatilitet, osäker likviditet. Försvunna annonser är inte bevis på försäljning. Rangordna riskjusterat; otillräckliga data ska inte ge starka leads. Separera snipe/flip/reset. Sell endast ägda items, reservation från professionguide, watch/research och portfolio. Ingen automatisk affär. Gold/hour låg prioritet. Undersök etablerade AH-addons och Forever API.
-4. Professions: välj guide, läs skill och recipes, automatiskt nästa steg, ägda/saknade/framtida mats, shoppinglista, kostnad, farm/buy, trainer ranks, uppdatering efter craft och inventory. Orange/gul/grön osäkerhet. Alternativa recipes och billigaste väg där data räcker. Standard/cheapest/self-sufficient är förslag, inte krav. Reservation bakom kulisserna.
-5. Training: klass/spec/roll/level, redan inlärda spells, prerequisites, faction, trainerutbud, reputation och faktiska priser, total kostnad och kvarvarande kapital. Verifiera regler; skilj estimat från exakta värden.
-6. Gear/Dungeons: rollvikter, weapon damage/speed, procs, setbonus, talents, quest/drop/AH-källor; rekommendera dungeons, pickup quests, kedjor, loot och upgrades utan onödiga undermenyer.
+3. Professions: välj guide, läs skill och recipes, automatiskt nästa steg, ägda/saknade/framtida mats, shoppinglista, kostnad, farm/buy, trainer ranks, uppdatering efter craft och inventory. Orange/gul/grön osäkerhet. Alternativa recipes och billigaste väg där data räcker. Standard/cheapest/self-sufficient är förslag, inte krav. Reservation bakom kulisserna.
+4. Training: klass/spec/roll/level, redan inlärda spells, prerequisites, faction, trainerutbud, reputation och faktiska priser, total kostnad och kvarvarande kapital. Verifiera regler; skilj estimat från exakta värden.
+5. Gear/Dungeons: rollvikter, weapon damage/speed, procs, setbonus, talents, quest/drop/AH-källor; rekommendera dungeons, pickup quests, kedjor, loot och upgrades utan onödiga undermenyer.
+6. Markets (parkerat): full orderbook och realistisk prisnivå; räkna netto efter avgift, depositrisk och kapitalbindning. Prisväggar, historiska asks, volatilitet, osäker likviditet. Försvunna annonser är inte bevis på försäljning. Rangordna riskjusterat; otillräckliga data ska inte ge starka leads. Separera snipe/flip/reset. Sell endast ägda items, reservation från professionguide, watch/research och portfolio. Ingen automatisk affär. Gold/hour låg prioritet. Undersök etablerade AH-addons och Forever API.
 7. Intelligence som gemensam motor: character, reputation, inventory/bank, gold, professions, position, progression, historik, marknad. En källa till sanning. Quick Search och desktop/sync/updater audit. Data provenance, cache, prestanda, offline, säker uppdatering, rollback. Kontrollera licenser.
 8. Regressionstester, speltest av användaren, privat release till vänner. Dokumentera svenska release notes, blockerare och faktiska resultat. AI/Hustomten först senare.
 Ordningen är rekommendation; beroenden i kod kan motivera ändring, dokumentera varför.

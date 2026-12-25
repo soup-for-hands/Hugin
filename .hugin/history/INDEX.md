@@ -1,4 +1,5 @@
 # Utvecklingshistorik
+- [0029 – 2026-12-25 – Prioritera spelgränssnitt och levling, spara Markets till senare](0029-2026-12-25/HANDOVER.md)
 - [0028 – 2026-12-25 – FlareUI som stilreferens för spårning i spelet](0028-2026-12-25/HANDOVER.md)
 - [0027 – 2026-12-25 – Speltest av 0.27.0 med tidskoder och bilder](0027-2026-12-25/HANDOVER.md)
 - [0026 – 2026-12-24 – Nya gränssnitt i Desktop och addonet](0026-2026-12-24/HANDOVER.md)
