@@ -77,3 +77,6 @@ Användaren vill behålla det uppladdade 3D-spelet intakt, valde Desktop-overlay
 
 ## 2026-12-27 · 0037
 Desktop äger overlayvalen. WoW skickar explicita kommandon via befintlig autosynk och visar ingen antagen status. Alt+H använder en tillfällig bindning när ledig. Appuppdateringar fungerar oberoende av addonversionen.
+
+## 0038 · DESK-001 och OVL-001
+Spelaren avvisar webbaserad Desktop, overlay och spel. [Windows-planen](NATIVE.md) anger krav och föreslagen arkitektur. Teknikval behöver prototyp. Ingen ny release.

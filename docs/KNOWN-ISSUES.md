@@ -137,3 +137,6 @@ UI-001–007. Testa verklig textbredd, porträtt, bildkanter, ikonernas tooltips
 ## OVL-001 · Nattvarvet, pass 0034
 
 Windows/Forever är inte verifierat. Kontrollera särskilt Edge-processens fönster-ID, fokus vid start, automatisk minimering, General.log-fördröjning och ljud. Första versionen har vanlig fönsterlist, kräver Edge/WebGL och ligger över alla program. Automatiken kräver autosynk och klientens UnitOnTaxi. 
+
+## 0038 · DESK-001 och OVL-001 · öppna
+0.28.3 startar Edge och Alt+H visar en Lua-panel. Detta uppfyller inte kraven på eget program och sammanhängande speloverlay. Se [planen](NATIVE.md).

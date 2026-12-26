@@ -1,5 +1,7 @@
 # Giga Overhaul – arbetsordning
 
+**Ny riktning 0038** [Native Windows och speloverlay](NATIVE.md) ersätter äldre webbplaner för nästa klient. 0.28.3 är fortfarande webbaserad.
+
 **Aktuell prioritering enligt [pass 0029](../.hugin/history/0029-2026-12-25/HANDOVER.md)**
 
 Förenkla spelgränssnittet och gör det lätt att levla med Hugin stängt mellan besluten. Börja med [speltestet](../.hugin/history/0027-2026-12-25/HANDOVER.md) och [referensen för spårning](../.hugin/history/0028-2026-12-25/HANDOVER.md). Markets får ett separat pass senare. Desktop tas sist.

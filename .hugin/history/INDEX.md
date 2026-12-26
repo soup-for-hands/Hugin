@@ -1,4 +1,5 @@
 # Utvecklingshistorik
+- [0038 – 2026-12-27 – Windows-omdesign](0038-2026-12-27/HANDOVER.md)
 - [0037 – 2026-12-27 – Alt+H och Desktop-uppdateringar](0037-2026-12-27/HANDOVER.md)
 - [0036 – 2026-12-27 – Overlay-inställningar och speltest 0.28.2](0036-2026-12-27/HANDOVER.md)
 - [0035 – 2026-12-26 – Nattvarvets skylt och ram](0035-2026-12-26/HANDOVER.md)

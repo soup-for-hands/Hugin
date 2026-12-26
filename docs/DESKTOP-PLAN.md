@@ -1,5 +1,7 @@
 # Hugin Desktop – genomförandeplan
 
+**Ny riktning 0038** [Native Windows och speloverlay](NATIVE.md) ersätter äldre webbplaner för nästa klient. 0.28.3 är fortfarande webbaserad.
+
 Beslut 2026-12-22. Desktop är ett lokalt program för kontoöversikt, offline-AH, guider och databas. Addonet ger spelarnära rekommendationer och trackers. Overlayen är för Hustomten när AI tillkommer. Ingen egen server, inga obligatoriska abonnemang. Kodsignering och SmartScreen skjuts upp. Alla datafiler hämtas från tillåtna källor med källhänvisning.
 
 ## Etapp 1 – databas och kontosynk
