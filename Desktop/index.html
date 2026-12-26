@@ -162,7 +162,7 @@ h2{font-size:18px}h1{font-size:24px}
 <button data-page="markets" title="Markets" aria-label="Markets"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M6 15l5-6 4 3 6-8"/></svg><span>Markets</span></button>
 <button data-page="guides" title="Guides">Guides</button><button data-page="database" title="Database">Database</button></aside>
 <main><h1 id="pageTitle" hidden></h1><section id="notifications" class="box" hidden><h2>Notifications</h2><p id="notificationText">No status received yet.</p></section><section id="globalResults" class="box" hidden></section>
-<div id="notice" class="syncbar"><span id="updates"></span><button id="updateAddon" hidden></button></div>
+<div id="notice" class="syncbar"><span id="updates"></span><button id="updateAddon" hidden></button><button id="restartDesktop" hidden>Restart Desktop</button></div>
 <article id="overview">
 <section id="setup" class="box" hidden style="margin-bottom:20px">
 <div class="eye">World of Warcraft · Forever</div>
@@ -220,7 +220,7 @@ h2{font-size:18px}h1{font-size:24px}
 <label><input id="flightTop" type="checkbox"> Keep above other windows</label>
 <div id="flightSize" role="group" aria-label="Window size"><button data-size="compact">Compact · 800 × 600</button><button data-size="standard">Standard · 1040 × 740</button><button data-size="large">Large · 1280 × 880</button></div>
 <p class="muted">Use windowed or borderless WoW. Requires Microsoft Edge and WebGL.</p></section></div>
-<div id="settings-game" class="settingsPane" hidden><section class="box"><h2>Installation</h2><p id="gameFolder" style="overflow-wrap:anywhere">Connect WoW from Overview.</p><div id="install"></div><p class="muted">Updates load on restart. Use the tray icon to exit Hugin.</p></section>
+<div id="settings-game" class="settingsPane" hidden><section class="box"><h2>Installation</h2><p id="gameFolder" style="overflow-wrap:anywhere">Connect WoW from Overview.</p><div id="install"></div><p class="muted">Check GitHub for updates to both Desktop and the addon.</p></section>
 </div><div id="settings-notifications" class="settingsPane" hidden><section class="box"><h2>Notifications</h2><label><input type="checkbox" id="nativeAlerts" disabled> Windows notifications</label><p class="muted" id="nativeStatus">Checking launcher support…</p></section></div><div id="settings-data" class="settingsPane" hidden><section class="box"><h2>Local data</h2><p>Guides check every six hours. Community data checks every twelve hours.</p><button id="backup">Create backup</button><small id="backupStatus"></small><p class="muted">Backups are stored locally. Restore is applied on restart after saving your current data.</p><select id="backupList" aria-label="Select backup"></select><button id="restore">Restore on restart</button></section></div><div id="settings-market" class="settingsPane" hidden><section class="box"><h2>Market data</h2><small id="status"></small><div class="stats"><div><small>Market / provider</small><div class="metric" id="market">—</div></div><div><small>Latest accepted snapshot</small><div class="metric" id="stamp">—</div></div><div><small>Unambiguous priced items</small><div class="metric" id="count">—</div></div></div><p class="muted" id="scope"></p><button id="funds" disabled>Use available gold for deals</button>
 <footer><a href="https://umbralmarket.com/forever" target="_blank" rel="noopener noreferrer">Data by Umbral Market</a> · <a href="https://auctionhouse.tk.gg/data/" target="_blank" rel="noopener noreferrer">AuctionHouse TK</a> · <a href="https://forever-gold.de/en/developers" target="_blank" rel="noopener noreferrer">forever-gold.de</a> · <a href="https://forever-ah.com/api/" target="_blank" rel="noopener noreferrer">Forever AH</a> · Blizzard Battle.net API · <a href="https://github.com/foreverfraddons/forever-db" target="_blank" rel="noopener noreferrer">Community forever-db</a>. * Regional/day is a third-party estimate; gap is an asking-price discount, not a realized margin. Local sampled quotes retained for 29 days, daily references up to 90 days; no character uploads. Verify auction house and price in game before trading.</footer></section></div><div id="settings-connections" class="settingsPane" hidden><section class="box"><h2>GitHub</h2><p>Sign in securely using the Hugin tray icon for access to private releases.</p><h2>AI &amp; overlay</h2><p class="muted">Planned; no AI account, API key or overlay connected.</p></section></div></div></div></article>
 </main><script>
@@ -389,6 +389,17 @@ el('filterBag').oninput=()=>inventory('bags')
 el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(snapshot));set('copy','Copied')}catch{set('copy','Clipboard blocked')}setTimeout(()=>set('copy','Copy snapshot'),1600)}
 el('funds').onclick=()=>{go('markets');selected=0;el('budget').value=Math.floor(Math.max(0,snapshot.money-(snapshot.market?.reserve||0))/100)/100;el('search').value='';el('viewMode').value='deals';load()}
 const updateButton=el('updateAddon')
+let restarting=false
+const restartButton=el('restartDesktop')
+restartButton.onclick=async()=>{
+ if(!confirm('Restart Hugin Desktop now? This closes Nattvarvet. WoW stays open.'))return
+ restartButton.disabled=true
+ try{
+  await api('update',{method:'POST',headers:{'X-Hugin-Action':'Restart Desktop'}})
+  set('updates','Restart requested. Close this window when the new Desktop opens.')
+  restarting=true
+ }catch{set('updates','Restart unavailable. Exit via the tray and reopen Hugin.exe.');restartButton.disabled=false}
+}
 updateButton.onclick=async()=>{
   updateButton.disabled=true
   try{
@@ -439,13 +450,17 @@ async function sync(){
   el('overlayNav').hidden=typeof d.flightAuto!=='boolean'
   for(const key of ['flightAuto','flightLand','flightTop'])if(!el(key).disabled)el(key).checked=!!d[key]
   for(const b of el('flightSize').children)b.setAttribute('aria-pressed',String(b.dataset.size===d.flightSize))
-  set('flightLink',d.flightActive?'On a flight path':d.setup?'Connect WoW in Overview first.':'For automatic flights, run /hg sync auto in WoW. Regular mounts won’t trigger the overlay.')
+  set('flightLink',d.flightActive?'On a flight path':d.setup?'Connect WoW in Overview first.':'Run /hg sync auto in WoW. Use Alt+H or /hg overlay for in-game controls.')
   set('flightStatus',d.flightStatus||'')
   el('flightPlay').dataset.action=d.flightVisible?'hide':'open'
   set('flightPlay',d.flightVisible?'Minimize':'Play Nattvarvet')
   el("autostartLabel").hidden=typeof d.autostart!=="boolean";if(!el("autostart").disabled)el("autostart").checked=!!d.autostart
   const statusText=[d.update,d.guideStatus,d.log].filter(Boolean).join(' · ');set('notificationText',statusText);el('notificationText').hidden=!statusText
   const age=x?Math.max(0,Math.floor(Date.now()/1000)-x.stamp):0
+  if(restarting && d.update==='Restarting Desktop…'){window.close();return}
+  if(restarting && d.restartReady)restarting=false
+  restartButton.hidden=!d.restartReady
+  restartButton.disabled=!d.restartReady
   set('updates',d.update||'')
   updateButton.hidden=!d.action
   updateButton.disabled=!d.action
@@ -468,7 +483,10 @@ async function sync(){
   set('gold',fmt(x.money));set('xp',x.maxXP?x.xp+' / '+x.maxXP+' XP':'')
   set('equipped',x.gear?x.gear.length+(x.gear.length===1?' item equipped':' items equipped'):'Unavailable')
   el('xpBar').hidden=!x.maxXP;el('xpBar').max=x.maxXP||1;el('xpBar').value=x.xp||0
- }catch{set('sync','Local sync disconnected');el('funds').disabled=true}
+ }catch{
+  if(restarting){set('updates','Restarting Desktop… Close this window once the new one opens.');window.close()}
+  set('sync','Local sync disconnected');el('funds').disabled=true
+ }
  finally{setTimeout(sync,1000)}
 }
 el('icons').onchange=async e=>{

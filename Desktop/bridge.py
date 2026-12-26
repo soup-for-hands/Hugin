@@ -21,8 +21,15 @@ class Reader:
         self.packet = None
         self.characters = {}
         self.flight = None
+        self.overlay_commands = []
 
     def line(self, line):
+        if b"HUGIN_OVERLAY " in line:
+            event=re.search(rb"(?:^|\s|\])HUGIN_OVERLAY (\d{10}) (open|hide|(?:land-|top-)?(?:on|off)|compact|standard|large)\s*$",line)
+            if event:
+                self.overlay_commands.append((int(event[1]),event[2].decode("ascii")))
+                self.overlay_commands=self.overlay_commands[-8:]
+            return
         if b"HUGIN_FLIGHT " in line:
             event = re.search(rb"(?:^|\s|\])HUGIN_FLIGHT (\d{10}) ([01])\s*$", line)
             if event:
@@ -137,9 +144,15 @@ def watch(path, state, cache=None):
                 remember(cache,[saved])
         except (ValueError,OSError):
             pass
+    primed=False
     while True:
         try:
             fresh=reader.poll(path)
+            commands,reader.overlay_commands=reader.overlay_commands,[]
+            if primed and hasattr(state,"overlay"):
+                for stamp,action in commands:
+                    if state.overlay.started<=stamp and -2<=time.time()-stamp<=8:
+                        state.overlay.request(action)
             if reader.flight and hasattr(state,"overlay"):
                 state.overlay.flight(*reader.flight)
                 reader.flight = None
@@ -152,6 +165,7 @@ def watch(path, state, cache=None):
                 if cache and reader.characters:remember(cache,reader.characters.values());reader.characters.clear()
         except OSError:
             pass
+        primed=True
         state.update(character=last,log="Waiting for /fg sync auto" if not last else "Snapshot received")
         time.sleep(1)
 

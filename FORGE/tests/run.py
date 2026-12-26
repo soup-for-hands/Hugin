@@ -202,3 +202,33 @@ for name in Path('FORGE.toc').read_text().splitlines():
     if name.endswith('.lua'):
         leveling.execute(Path(name).read_text(), 'FORGE', leveling.globals().F)
 leveling.execute(Path('tests/leveling32.lua').read_text())
+
+overlay=LuaRuntime()
+overlay.execute(Path("tests/mock.lua").read_text())
+overlay.execute(Path("Startup.lua").read_text(),"FORGE",overlay.globals().F)
+overlay.execute("""
+F.db={autoBridge=true}
+local function find(s) for _,w in ipairs(widgets) do if w:visible() and w.txt==s then return w end end end
+local function click(s) local b=assert(find(s),s);b.scripts.OnClick(b) end
+local taken=true
+local keys={}
+function GetBindingAction(k) return taken and "existing" or "" end
+function ClearOverrideBindings() end
+function SetOverrideBindingClick(_,_,key,button) keys[key]=button end
+F.bindOverlay()
+assert(not keys["ALT-H"])
+taken=false;F.bindOverlay()
+assert(keys["ALT-H"]=="HuginOverlayShortcut")
+local log={}
+C_Log={LogMessage=function(msg) if msg:find("^HUGIN_OVERLAY") then table.insert(log,msg) end end}
+function GetTime() return 30 end
+function time() return 1797930000 end
+F.toggleOverlay();assert(find("Minimize on landing"))
+click("Compact");assert(log[1]=="HUGIN_OVERLAY 1797930000 compact")
+F.toggleOverlay();assert(not find("Minimize on landing"))
+F.db.autoBridge=false;F.toggleOverlay();click("Large");assert(#log==1)
+F.hideOverlaySettings()
+function InCombatLockdown() return true end
+F.toggleOverlay();assert(not find("Minimize on landing"))
+print("PASS: overlay key conflict, panel, command, sync and combat guards")
+""")

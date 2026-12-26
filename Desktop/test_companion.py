@@ -270,3 +270,91 @@ class FlightTests(unittest.TestCase):
             self.assertFalse(panel['flightVisible'])
             controller.tick('off')
             self.assertFalse(c.FlightOverlay(Path(d),c.Panel(),w).panel['flightAuto'])
+
+class DesktopUpdates(unittest.TestCase):
+    def setUp(self):
+        tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root=Path(tmp.name)
+        self.panel=c.Panel()
+        self.session=c.UpdateSession(self.root,self.panel)
+        self.payload=self.root/"addon.zip"
+        with ZipFile(self.payload,"w") as z:
+            z.writestr("FORGE/FORGE.toc","## Version: 9.1.0\n")
+        env=patch.dict(os.environ,HUGIN_TRAY="1")
+        env.start()
+        self.addCleanup(env.stop)
+        self.remote=patch.object(c,"github",return_value=("9.1.0",self.payload))
+        self.gh=self.remote.start()
+        self.addCleanup(self.remote.stop)
+
+    def test_check_without_wow_and_restart(self):
+        self.assertFalse(self.panel.request_update("Restart Desktop"))
+        self.session.cycle("Check for updates")
+        self.gh.assert_called_once_with(self.root,tuple(map(int,c.VERSION.split("."))))
+        self.assertTrue(self.panel["restartReady"])
+        self.assertIn("Not connected",self.panel["update"])
+        self.assertTrue(self.panel.request_update("Restart Desktop"))
+        self.assertFalse(self.panel.request_update("Restart Desktop"))
+        with patch.object(c,"schedule_restart") as restart:
+            self.session.cycle(self.panel.pending)
+            restart.assert_called_once_with(self.root)
+        self.assertTrue(self.panel.closing)
+
+    def test_desktop_update_with_current_addon(self):
+        self.panel.addons=self.root/"_forever_/Interface/AddOns"
+        toc=self.panel.addons/"FORGE/FORGE.toc"
+        toc.parent.mkdir(parents=True)
+        toc.write_text("## Version: 9.1.0")
+        with patch.object(c,"apply") as install:
+            self.session.cycle()
+            install.assert_not_called()
+        self.assertIn("Desktop 9.1.0 ready",self.panel["update"])
+        self.assertNotIn("/reload",self.panel["update"])
+        with patch.object(c,"schedule_restart",side_effect=OSError):
+            self.session.cycle("Restart Desktop")
+        self.assertFalse(self.panel.closing)
+        self.assertIn("Restart failed",self.panel["update"])
+
+    def test_both_with_game_open(self):
+        self.panel.addons=self.root/"_forever_/Interface/AddOns"
+        self.panel.addons.mkdir(parents=True)
+        with patch.object(c.updater,"game_closed",return_value=False):
+            self.session.cycle()
+            self.assertEqual(self.panel["action"],"Install")
+            self.assertTrue(self.panel["restartReady"])
+            self.session.cycle("Install")
+        self.assertIn("/reload",self.panel["update"])
+        self.assertTrue(self.panel["restartReady"])
+        self.assertEqual(c.updater.version(self.panel.addons/"FORGE/FORGE.toc"),(9,1,0))
+
+    def test_offline_retry_and_no_downgrade(self):
+        self.gh.side_effect=OSError()
+        self.session.cycle()
+        self.assertEqual(self.panel["action"],"Retry")
+        self.assertFalse(self.panel["restartReady"])
+        self.gh.side_effect=None
+        self.gh.return_value=None
+        self.session.cycle("Retry")
+        self.assertEqual(self.panel["action"],"Check for updates")
+        self.assertFalse(self.panel["restartReady"])
+
+class OverlayLog(unittest.TestCase):
+    def test_only_recent_new_commands(self):
+        from unittest.mock import Mock,call
+        state=Mock()
+        state.overlay.started=1797930000
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/'General.log'
+            path.write_bytes(b'HUGIN_OVERLAY 1797930010 open\n')
+            def tick(_):
+                if state.update.call_count==2:
+                    raise KeyboardInterrupt
+                with path.open('ab') as log:
+                    log.write(b'HUGIN_OVERLAY 1797930001 hide\nHUGIN_OVERLAY 1797930010 bad\n'
+                              b'HUGIN_OVERLAY 1797930010 large extra\nHUGIN_OVERLAY 1797930010 compact\n'
+                              b'HUGIN_OVERLAY 1797930010 land-off\n')
+            with patch.object(c.bridge.time,'time',return_value=1797930010),patch.object(c.bridge.time,'sleep',side_effect=tick):
+                with self.assertRaises(KeyboardInterrupt):
+                    c.bridge.watch(path,state)
+            self.assertEqual(state.overlay.request.call_args_list,[call('compact'),call('land-off')])

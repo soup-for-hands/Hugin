@@ -1,10 +1,10 @@
-# Hugin Desktop 0.28.2
+# Hugin Desktop 0.28.3
 
 Nya Windows-skalet använder Edge i appläge och en ikon vid klockan. Den första installationen behöver hela Windows-paketet. Valfria föremålsikoner skickar föremåls-ID och ikonnamn till Wowhead och Zamimg. Senaste karaktär sparas lokalt mellan starter.
 
 Windows-paketet startas med Hugin.exe. Se [startguiden](../packaging/START.txt). Den integrerade loggläsaren läser FORGE2-poster från General.log en gång i sekunden. Klick på en vara söker efter dess ID i det lokala arkivet. Kopplingen till plånboken kräver EU PvP Horde och en högst fem minuter gammal ögonblicksbild. Den äldre Go-appens separata beräkningar ingår inte i den gemensamma marknadsvyn.
 
-Den medföljande GitHub CLI läser den senaste publicerade releasen i soup-for-hands/Hugin vid start och varje timme. Endast nyare versionsnummer godtas. Uppdateringsfilen kontrolleras mot GitHubs SHA-256 innan den packas upp. Appkoden används vid omstart. Med WoW öppet väljer du Update och därefter /reload i spelet. Vid låsta filer kan du välja Retry. Endast konton med åtkomst till repot får privata uppdateringar. Första installationen fungerar utan GitHub. Startprogrammet och medföljande verktyg kräver ett nytt komplett paket när de ändras.
+Hugin använder GitHub CLI med reservväg via publika GitHub API för att läsa den senaste publicerade releasen i soup-for-hands/Hugin vid start och varje timme. Endast nyare versionsnummer godtas. Uppdateringsfilen kontrolleras mot GitHubs SHA-256 innan den packas upp. Appkoden används vid omstart. Med WoW öppet väljer du Update och därefter /reload i spelet. Vid låsta filer kan du välja Retry. Endast konton med åtkomst till repot får privata uppdateringar. Första installationen fungerar utan GitHub. Startprogrammet och medföljande verktyg kräver ett nytt komplett paket när de ändras.
 
 ## Fristående verktyg för utveckling
 
@@ -83,3 +83,7 @@ Automatisk start är förvald. Kontrollera **Open Nattvarvet on takeoff** och sk
 Originalets sex filer i Desktop/Nattvarvet ingår i uppdateringspaketet. Bygget hämtar three@0.128.0 från npm och kontrollerar SHA-512. En lokal startsida använder medföljande Three.js (MIT, THREE-LICENSE.txt) och pausar ljud när fönstret döljs. WebGL krävs. Originalets valfria typsnitt hämtas från Google Fonts, vilket innebär nätanrop vid öppning. Inga spelkommandon skickas till WoW.
 
 I Settings → Overlay sparas öppning vid start, minimering vid landning, alltid överst och storlek lokalt i local/overlay.json. Alla tre val är på från början. Standard är 1040 × 740. Välj Compact eller Large för att ändra storlek. Tryck Play Nattvarvet för att prova utan flygning. När loggen rapporterar taxiresa visar Desktop On a flight path. Stäng av automatisk öppning om du enbart vill starta manuellt.
+
+Desktop och addon jämförs separat. Check for updates fungerar även före Connect. Restart Desktop laddar ny appkod från Windows-paketet när den är redo. Spara pågående spel först.
+
+Alt+H eller `/hg overlay` i WoW öppnar panelen utanför strid. Kör `/hg sync auto` med ansluten Desktop. Panelen visar skickade kommandon. Settings → Overlay i Desktop visar sparade val.

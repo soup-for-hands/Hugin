@@ -74,3 +74,6 @@ Jag valde högerklick för att fästa eller ta bort mål direkt från listor. H�
 ## 0034 · Nattvarvet
 
 Användaren vill behålla det uppladdade 3D-spelet intakt, valde Desktop-overlay och bekräftade tillstånd att publicera spelkoden i det offentliga repot. Eget Edge-fönster, valfri automatisk öppning, spelaren styr fokus och ingen interaktion med WoW-processen. Första versionen har kvar fönsterlisten. Ingen ny huvudflik. Övriga prioriteringar enligt 0029 kvarstår.
+
+## 2026-12-27 · 0037
+Desktop äger overlayvalen. WoW skickar explicita kommandon via befintlig autosynk och visar ingen antagen status. Alt+H använder en tillfällig bindning när ledig. Appuppdateringar fungerar oberoende av addonversionen.

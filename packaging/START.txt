@@ -3,7 +3,7 @@ HUGIN • Windows 10/11 x64
 1. Packa upp hela Windows-paketet i en ny, skrivbar mapp utanför WoW.
 2. Avsluta tidigare Hugin. Vill du behålla marknadshistoriken, kopiera gamla local till den nya mappen medan båda programmen är stängda.
 3. Starta Hugin.exe. Bekräfta hittad spelmapp med Connect i Overview eller välj Browse och peka på World of Warcraft eller _forever_. Du kan också klistra in sökvägen.
-4. Högerklicka på korpen vid klockan för Sign in to GitHub. Privat repo kräver läsrättighet. Välj Retry i Settings efter inloggning.
+4. Offentliga uppdateringar fungerar utan inloggning. För privat åtkomst, högerklicka på korpen vid klockan för Sign in to GitHub. Privat repo kräver läsrättighet. Välj Retry i Settings efter inloggning.
 5. Med WoW öppet väljer du Update eller Install och skriver /reload efter bekräftelse. Kör /hg check och sedan /hg sync auto utanför strid. /hg sync push skickar direkt.
 
 Fönstret använder Edge i appläge eller din webbläsare om Edge saknas. Krysset stänger fönstret. Korpen öppnar ett nytt fönster, Exit Hugin avslutar bakgrundsprogrammet. Stäng fönstret före Exit. Ny appkod börjar användas vid nästa start. Själva startprogrammet och medföljande verktyg kräver komplett paket vid ändring.
@@ -11,4 +11,4 @@ Fönstret använder Edge i appläge eller din webbläsare om Edge saknas. Krysse
 Senaste synken sparas i local/character.json. /hg sync off stoppar ny synk. Marknadsdata gäller EU PvP Horde. Frivilliga Classic-ikoner använder Wowhead och Zamimg. Nätanropen avslöjar efterfrågade föremåls-ID:n och ikonnamn. Bilder lagras i local/icons.
 Ta bort local/game.txt med appen stängd för nytt mappval. Vid fel, läs local/error.log. Programmet är osignerat.
 
-Nattvarvet: välj Settings → Overlay → Play Nattvarvet. I WoW kör du /hg sync auto för automatisk öppning på flight paths. Edge och WebGL krävs. Standard är alltid överst och minimering vid landning. Efter Update, välj Exit Hugin via korpen och starta Hugin.exe igen för att läsa in ny Desktop-kod.
+Nattvarvet: välj Settings → Overlay → Play Nattvarvet. I WoW kör du /hg sync auto för automatisk öppning på flight paths. Edge och WebGL krävs. Standard är alltid överst och minimering vid landning. Öppna panelen i WoW med Alt+H eller /hg overlay utanför strid. Kontrollera sparade val i Desktop. Välj Restart Desktop när ny appkod är redo.

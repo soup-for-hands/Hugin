@@ -35,3 +35,6 @@ Prova att visa och dölja Hugin-ramen i Edge. Bekräfta att menyn går att rulla
 
 ## 0036 · OVL-001
 Efter Update från 0.28.1, välj Exit Hugin i systemfältet och starta om. Verifiera /reload och /hg check 0.28.2. Settings → Overlay ersätter General för Nattvarvet. Kontrollera /hg sync auto, start och landning, inaktiverad automatik, storlekarna och sparade val efter omstart.
+
+## 0.28.3 · OVL-001 och DESK-001
+Prova ledig och upptagen Alt+H, /hg overlay, strid, synk av/på, Play, Minimize och varje val. Kontrollera sparade värden efter omstart. Testa Check utan Connect, med aktuellt addon och äldre Desktop, avbryt och bekräfta sedan Restart Desktop. Verifiera en enda korp och rätt version.

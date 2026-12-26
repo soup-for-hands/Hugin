@@ -91,3 +91,6 @@ Första Nattvarvet-overlayn är implementerad för Windows. Spelet provstartat m
 
 ## 0036 · OVL-001 · 0.28.2
 Settings → Overlay styr fönster, automatisk öppning och landning. Gul tills Windows- och Forever-test. [Pass 0036](../.hugin/history/0036-2026-12-27/HANDOVER.md).
+
+## 0.28.3 · OVL-001 och DESK-001
+Alt+H och /hg overlay styr Nattvarvet via General.log. Desktop jämför app och addon separat och kan startas om från läsaren. Windows och Forever återstår att speltesta.

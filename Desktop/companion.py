@@ -14,7 +14,7 @@ import bridge
 import forge_desktop
 import update_addons as updater
 
-VERSION = "0.28.2"
+VERSION = "0.28.3"
 REPO = "repos/soup-for-hands/Hugin"
 MODULES = ("companion.py", "bridge.py", "forge_desktop.py", "update_addons.py", "index.html")
 
@@ -157,10 +157,24 @@ def stage(payload, root, tag, digest):
 def github(root, current):
     gh = root / "runtime" / "gh.exe"
     def api(endpoint, accept, output):
-        subprocess.run([str(gh), "api", "--hostname", "github.com", "-H", "Accept: "+accept,
-                        REPO+endpoint], stdout=output, stderr=subprocess.DEVNULL,
-                       stdin=subprocess.DEVNULL, check=True, timeout=100, creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0),
-                       env={**os.environ, "GH_PROMPT_DISABLED":"1", "GH_NO_UPDATE_NOTIFIER":"1"})
+        try:
+            subprocess.run([str(gh), "api", "--hostname", "github.com", "-H", "Accept: "+accept,
+                            REPO+endpoint], stdout=output, stderr=subprocess.DEVNULL,
+                           stdin=subprocess.DEVNULL, check=True, timeout=100, creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0),
+                           env={**os.environ, "GH_PROMPT_DISABLED":"1", "GH_NO_UPDATE_NOTIFIER":"1"})
+        except (FileNotFoundError,subprocess.CalledProcessError):
+            # Public releases also work without a signed-in GitHub CLI.
+            import urllib.request
+            output.seek(0)
+            output.truncate()
+            request=urllib.request.Request("https://api.github.com/"+REPO+endpoint,
+                headers={"Accept":accept,"User-Agent":"Hugin-Desktop/"+VERSION})
+            limit=32<<20 if accept=="application/octet-stream" else 2<<20
+            with urllib.request.urlopen(request,timeout=60) as response:
+                if not response.geturl().startswith("https://"):raise ValueError("Insecure release URL")
+                data=response.read(limit+1)
+                if len(data)>limit:raise ValueError("Release too large")
+                output.write(data)
 
     with tempfile.TemporaryFile() as f:
         api("/releases/latest", "application/vnd.github+json", f)
@@ -178,6 +192,7 @@ def github(root, current):
         payload = Path(tmp) / "update.zip"
         with payload.open("wb") as f:
             api("/releases/assets/"+str(int(asset["id"])), "application/octet-stream", f)
+        if payload.stat().st_size != asset["size"]:raise ValueError("Truncated update")
         return tag, stage(payload, root, tag, asset["digest"][7:])
 
 
@@ -186,14 +201,20 @@ class Panel(dict):
         super().__init__(log="Waiting for game", update="Checking installation", action="")
         self.install_lock = threading.Lock()
         self.closing = False
+        self.addons = None
+        self.pending = None
         self.wake = threading.Event()
         self.lock = threading.Lock()
 
     def request_update(self, action):
         with self.lock:
-            if not action or action != self["action"]:
+            if self.closing or self.pending or not action:return False
+            if action=="Restart Desktop":
+                if not self.get("restartReady"):return False
+            elif action != self["action"]:
                 return False
-            self.update(action="", update="Working…")
+            self.pending=action
+            self.update(action="", restartReady=False, update="Working…")
             self.wake.set()
             return True
 
@@ -204,63 +225,116 @@ def apply(source, addons, desired):
         raise ValueError("Verification failed")
 
 
-def updates(root, addons, state):
-    tag = VERSION
-    source = Path(__file__).with_name("addon.zip")
-    check = 0
-    status = "Checking GitHub"
-    manual = False
-    notice = ""
-    while True:
-        action = "Check for updates"
-        try:
-            target = addons / "FORGE/FORGE.toc"
-            installed = updater.version(target) if target.is_file() else None
-            if target.is_file() and not installed:
-                raise ValueError("Unrecognized version")
-            desired = tuple(map(int, tag.split(".")))
-            if installed is None or installed < desired:
-                if manual or updater.game_closed():
-                    state["update"] = "Installing " + tag + "…"
-                    with state.install_lock:
-                        if state.closing: return
-                        apply(source, addons, desired)
-                    installed = desired
-                    notice = " · If playing, type /reload"
-                else:
-                    action = "Update" if installed else "Install"
-            current = ".".join(map(str, installed)) if installed else "Not installed"
-            if action == "Check for updates" and (manual or time.monotonic() >= check):
-                state["update"] = "Hugin " + current + notice + " · Checking GitHub…"
-                check = time.monotonic() + 3600
-                try:
-                    new = github(root, desired)
-                    status = "Up to date"
-                    if new:
-                        tag, source = new
-                        manual = False
-                        notice = ""
-                        continue
-                except subprocess.CalledProcessError:
-                    status = "GitHub unavailable · sign in via the tray icon or check network"
-                    action = "Retry"
-                except Exception as exc:
-                    status = "GitHub check failed · " + type(exc).__name__
-                    action = "Retry"
-            if action in ("Update", "Install"):
-                status = tag + " available"
-            restart = " · Restart Hugin Desktop for " + tag if tag != VERSION else ""
-            message = "Hugin " + current + " · " + status + notice + restart
-        except Exception as exc:
-            action = "Retry"
-            message = "Install failed · " + ("File locked or access denied" if isinstance(exc, PermissionError) else type(exc).__name__)
-        state.update(update=message, action=action, availableVersion=tag if action in ("Update","Install") or tag!=VERSION else None)
-        state.wake.wait(15 if action != "Retry" else 60)
-        with state.lock:
-            manual = state.wake.is_set()
-            state.wake.clear()
-            state["action"] = ""
+def schedule_restart(root):
+    """Wait for this session to release its lock before starting the tray again."""
+    python = root / "runtime" / "python.exe"
+    launcher = root / "Hugin.exe"
+    if not python.is_file() or not launcher.is_file():
+        raise FileNotFoundError("Hugin launcher missing")
+    helper = """
+import ctypes, sys, subprocess, time
+from ctypes import wintypes as w
+kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+kernel.OpenProcess.restype = w.HANDLE
+process = kernel.OpenProcess(0x100000, False, int(sys.argv[1]))
+if process:
+    if kernel.WaitForSingleObject(w.HANDLE(process), 45000) != 0:
+        sys.exit(1)
+    kernel.CloseHandle(w.HANDLE(process))
+elif ctypes.get_last_error() != 87:
+    sys.exit(1)
+time.sleep(.6)
+subprocess.Popen([sys.argv[2]])
+"""
+    subprocess.Popen([str(python), "-I", "-B", "-c", helper, str(os.getpid()), str(launcher)],
+                     cwd=root, creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0),
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
+
+class UpdateSession:
+    def __init__(self,root,state):
+        self.root,self.state=root,state
+        self.tag=VERSION
+        self.source=Path(__file__).with_name("addon.zip")
+        self.check=0
+        self.reload=False
+        self.status=""
+
+    def cycle(self,action=None):
+        state=self.state
+        if action=="Restart Desktop" and self.tag!=VERSION:
+            try:
+                with state.install_lock:
+                    if state.closing:return
+                    schedule_restart(self.root)
+                    state.closing=True
+                    state.update(update="Restarting Desktop…",action="",restartReady=False)
+                return
+            except OSError:
+                self.status="Restart failed · exit via the tray and open Hugin.exe"
+        elif action in ("Check for updates","Retry") or time.monotonic()>=self.check:
+            state.update(update="Checking GitHub for Desktop and addon…",action="",restartReady=False)
+            try:
+                new=github(self.root,tuple(map(int,self.tag.split("."))))
+                if new:
+                    self.tag,self.source=new
+                self.check=time.monotonic()+3600
+                self.status="GitHub checked"
+            except Exception:
+                self.check=time.monotonic()+60
+                self.status="GitHub unavailable · check your connection or sign in via the tray"
+        addons=state.addons
+        desired=tuple(map(int,self.tag.split(".")))
+        current="Not connected"
+        button="Check for updates"
+        error=""
+        if addons:
+            try:
+                target=addons/"FORGE/FORGE.toc"
+                installed=updater.version(target) if target.is_file() else None
+                if target.is_file() and not installed:
+                    raise ValueError("Unrecognized version")
+                current=".".join(map(str,installed)) if installed else "Not installed"
+                if installed is None or installed<desired:
+                    if action in ("Update","Install","Retry") or updater.game_closed():
+                        state.update(update="Installing addon "+self.tag+"…",action="",restartReady=False)
+                        with state.install_lock:
+                            if state.closing:return
+                            apply(self.source,addons,desired)
+                        current=self.tag
+                        self.reload=True
+                    else:
+                        button="Update" if installed else "Install"
+            except Exception as exc:
+                error="Addon install failed · "+("file locked or access denied" if isinstance(exc,PermissionError) else type(exc).__name__)
+                button="Retry"
+        pending=self.tag!=VERSION
+        parts=["Desktop "+VERSION, "Addon "+current]
+        if pending:parts.append("Desktop "+self.tag+" ready · Restart Desktop")
+        if button in ("Update","Install"):parts.append("Addon "+self.tag+" available")
+        if self.reload:parts.append("In WoW, type /reload")
+        if error:parts.append(error)
+        if self.status!="GitHub checked":parts.append(self.status)
+        elif not pending and not error and button=="Check for updates":parts.append("Up to date")
+        if button=="Check for updates" and self.status.startswith("GitHub unavailable"):
+            button="Retry"
+        with state.lock:
+            if not state.closing:
+                state.update(update=" · ".join(parts),action=button,
+                             restartReady=pending and bool(os.getenv("HUGIN_TRAY")),
+                             availableVersion=self.tag if pending or button in ("Update","Install") else None)
+
+
+def updates(root,state):
+    session=UpdateSession(root,state)
+    while not state.closing:
+        with state.lock:
+            action=state.pending
+            state.pending=None
+            state.wake.clear()
+            state.update(action="",restartReady=False)
+        session.cycle(action)
+        if not state.closing:state.wake.wait(15)
 
 
 # These assets travel inside addon.zip so earlier five-module updaters can stage them.
@@ -533,7 +607,7 @@ def run(root):
                 while True:
                     time.sleep(.4)
                     try:
-                        if (local/"quit").exists():
+                        if state.closing or (local/"quit").exists():
                             with state.install_lock:
                                 state.closing=True
                             if hasattr(state,"overlay"):
@@ -560,7 +634,8 @@ def run(root):
             temp.replace(config)
             state.update(setup=False,game=str(game),update="Checking installation",log="Waiting for game")
             threading.Thread(target=bridge.watch,args=(game/"Logs"/"General.log",state,local/"character.json"),daemon=True).start()
-            threading.Thread(target=updates,args=(root,addons,state),daemon=True).start()
+            state.addons=addons
+            state.wake.set()
     state.connect=connect
     state.browse=pick_folder
     def locate():
@@ -573,4 +648,5 @@ def run(root):
         found=discover(candidates(root))
         state.update(paths=[str(a.parent.parent) for a in found],scanned=True)
     threading.Thread(target=locate,daemon=True).start()
+    threading.Thread(target=updates,args=(root,state),daemon=True).start()
     forge_desktop.main(state, ["--provider", "umbral", "--auto-community", "--database", str(local / "market.sqlite3")])

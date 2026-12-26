@@ -1,3 +1,3 @@
 # Senaste arbetspass
 
-[0036 – Overlay-inställningar och speltest 0.28.2](0036-2026-12-27/HANDOVER.md) och [0035 – Nattvarvets skylt och ram](0035-2026-12-26/HANDOVER.md). Se även 0034 för flyglogik. Kontrollera Windows, Edge och Forever enligt OVL-001. Speltest av 0031–0032 kvarstår.
+Läs [0037 – Alt+H och Desktop-uppdateringar](0037-2026-12-27/HANDOVER.md) och [0036 – Overlay-inställningar](0036-2026-12-27/HANDOVER.md). Testa DESK-001 och OVL-001 på Windows och Forever. Speltest av 0031–0032 kvarstår.

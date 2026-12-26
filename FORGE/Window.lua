@@ -2725,6 +2725,7 @@ events:SetScript("OnEvent",function(self,e)
   SlashCmdList.FORGE=function(s)
    local cmd=s:lower():match("^%s*(%S+)")
    if InCombatLockdown() and cmd~="sync" then print("Hugin: Wait until combat ends.");return end
+   if cmd=="overlay" then F.toggleOverlay();return end
    if cmd=="sync" then F.sync(s:lower():match("^%s*sync%s*(%S*)"));return end
    if cmd=="data" then
     local arg=s:match("^%s*%S+%s*(.*)$")
