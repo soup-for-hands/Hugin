@@ -41,3 +41,44 @@ with tempfile.TemporaryDirectory() as d:
             except urllib.error.HTTPError as e:assert e.code==404
         print("PASS: loopback HTTP dashboard serves stored data without WoW; header and host restrictions")
     finally:srv.terminate();srv.wait(timeout=5)
+
+# Exercise the same protected routes used by the Nattvarvet settings controls.
+with tempfile.TemporaryDirectory() as d:
+    script="""
+import sys,threading
+from pathlib import Path
+from unittest.mock import Mock
+import companion as c,forge_desktop as f
+folder=Path(sys.argv[1])
+p=folder/'test.sqlite3'
+f.init(p)
+panel=c.Panel()
+panel.overlay=c.FlightOverlay(folder,panel,Mock())
+threading.Thread(target=panel.overlay.run,daemon=True).start()
+f.serve(p,f.Collector(p,None),False,panel)
+"""
+    srv=subprocess.Popen([sys.executable,"-c",script,d],stdout=subprocess.PIPE,text=True)
+    try:
+        url=next(s.split(" · ",1)[1].strip() for s in srv.stdout if "http://" in s)
+        def post(action, code=204, origin=None):
+            req=request("flight",method="POST")
+            req.add_header("X-Hugin-Action",action)
+            if origin:req.add_header("Origin",origin)
+            try:
+                assert urllib.request.urlopen(req,timeout=5).status==code
+            except urllib.error.HTTPError as e:
+                assert e.code==code
+        def wait(field,expected):
+            for _ in range(60):
+                if json.load(urllib.request.urlopen(request("state"),timeout=5))[field] is expected:return
+                time.sleep(.05)
+            raise AssertionError(field)
+        post("open",403,"https://example.invalid")
+        post("other",400)
+        wait("flightVisible",False)
+        post("on");wait("flightAuto",True)
+        post("open");wait("flightVisible",True)
+        post("hide");wait("flightVisible",False)
+        post("off");wait("flightAuto",False)
+        print("PASS: overlay actions, settings, origin and action validation")
+    finally:srv.terminate();srv.wait(timeout=5)

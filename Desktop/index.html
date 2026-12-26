@@ -202,7 +202,12 @@ h2{font-size:18px}h1{font-size:24px}
 <article id="database" hidden><section class="box"><h2>Search database</h2><input id="dbQuery" placeholder="Search items, NPCs, quests, recipes"><div id="dbResults"></div></section><section class="box"><h2>Favorites</h2><div id="pinList"></div></section></article>
 <article id="settings" hidden><div class="settingsLayout"><nav id="settingsNav" aria-label="Settings categories">
 <button data-settings="general" aria-current="true">General</button><button data-settings="game">Game &amp; updates</button><button data-settings="notifications">Notifications</button><button data-settings="data">Data &amp; privacy</button><button data-settings="market">Market data</button><button data-settings="connections">Connections</button></nav><div class="settingsBody">
-<div id="settings-general" class="settingsPane"><section class="box"><h2>Startup</h2><label id="autostartLabel" hidden><input type="checkbox" id="autostart"> Start Hugin when I sign in to Windows</label><p class="muted">The tray icon keeps Hugin running while the main window is closed.</p></section><section class="box"><h2>Character sync</h2><p>In WoW, use /hg sync auto to keep your snapshot current. Use /hg sync off to stop sharing new snapshots.</p><button id="copy" hidden>Copy snapshot</button><label id="prefs"><input type="checkbox" id="icons">Cache Classic icons from Wowhead</label><small>Optional. Requests item IDs and icon names only. Cached icons may differ in Forever.</small></section>
+<div id="settings-general" class="settingsPane"><section class="box"><h2>Startup</h2><label id="autostartLabel" hidden><input type="checkbox" id="autostart"> Start Hugin when I sign in to Windows</label><p class="muted">The tray icon keeps Hugin running while the main window is closed.</p></section><section class="box" id="flightBox" hidden>
+<h2>Nattvarvet</h2>
+<label><input id="flightAuto" type="checkbox"> Open on flight paths</label>
+<p class="muted">Use /hg sync auto in WoW. Landing minimizes the game. Requires Edge and WebGL.</p>
+<button type="button" id="flightPlay">Play Nattvarvet</button> <span class="muted" role="status" id="flightStatus"></span>
+</section><section class="box"><h2>Character sync</h2><p>In WoW, use /hg sync auto to keep your snapshot current. Use /hg sync off to stop sharing new snapshots.</p><button id="copy" hidden>Copy snapshot</button><label id="prefs"><input type="checkbox" id="icons">Cache Classic icons from Wowhead</label><small>Optional. Requests item IDs and icon names only. Cached icons may differ in Forever.</small></section>
 </div><div id="settings-game" class="settingsPane" hidden><section class="box"><h2>Installation</h2><p id="gameFolder" style="overflow-wrap:anywhere">Connect WoW from Overview.</p><div id="install"></div><p class="muted">Updates load on restart. Use the tray icon to exit Hugin.</p></section>
 </div><div id="settings-notifications" class="settingsPane" hidden><section class="box"><h2>Notifications</h2><label><input type="checkbox" id="nativeAlerts" disabled> Windows notifications</label><p class="muted" id="nativeStatus">Checking launcher support…</p></section></div><div id="settings-data" class="settingsPane" hidden><section class="box"><h2>Local data</h2><p>Guides check every six hours. Community data checks every twelve hours.</p><button id="backup">Create backup</button><small id="backupStatus"></small><p class="muted">Backups are stored locally. Restore is applied on restart after saving your current data.</p><select id="backupList" aria-label="Select backup"></select><button id="restore">Restore on restart</button></section></div><div id="settings-market" class="settingsPane" hidden><section class="box"><h2>Market data</h2><small id="status"></small><div class="stats"><div><small>Market / provider</small><div class="metric" id="market">—</div></div><div><small>Latest accepted snapshot</small><div class="metric" id="stamp">—</div></div><div><small>Unambiguous priced items</small><div class="metric" id="count">—</div></div></div><p class="muted" id="scope"></p><button id="funds" disabled>Use available gold for deals</button>
 <footer><a href="https://umbralmarket.com/forever" target="_blank" rel="noopener noreferrer">Data by Umbral Market</a> · <a href="https://auctionhouse.tk.gg/data/" target="_blank" rel="noopener noreferrer">AuctionHouse TK</a> · <a href="https://forever-gold.de/en/developers" target="_blank" rel="noopener noreferrer">forever-gold.de</a> · <a href="https://forever-ah.com/api/" target="_blank" rel="noopener noreferrer">Forever AH</a> · Blizzard Battle.net API · <a href="https://github.com/foreverfraddons/forever-db" target="_blank" rel="noopener noreferrer">Community forever-db</a>. * Regional/day is a third-party estimate; gap is an asking-price discount, not a realized margin. Local sampled quotes retained for 29 days, daily references up to 90 days; no character uploads. Verify auction house and price in game before trading.</footer></section></div><div id="settings-connections" class="settingsPane" hidden><section class="box"><h2>GitHub</h2><p>Sign in securely using the Hugin tray icon for access to private releases.</p><h2>AI &amp; overlay</h2><p class="muted">Planned; no AI account, API key or overlay connected.</p></section></div></div></div></article>
@@ -419,6 +424,11 @@ async function sync(){
  try{
   const r=await fetch('state',{headers:{'X-Forge-Panel':'1'}}),d=await r.json(),x=d.character
   setup(d)
+  el('flightBox').hidden=typeof d.flightAuto!=='boolean'
+  if(!el('flightAuto').disabled)el('flightAuto').checked=!!d.flightAuto
+  set('flightStatus',d.flightStatus||'')
+  el('flightPlay').dataset.action=d.flightVisible?'hide':'open'
+  set('flightPlay',d.flightVisible?'Minimize':'Play Nattvarvet')
   el("autostartLabel").hidden=typeof d.autostart!=="boolean";if(!el("autostart").disabled)el("autostart").checked=!!d.autostart
   const statusText=[d.update,d.guideStatus,d.log].filter(Boolean).join(' · ');set('notificationText',statusText);el('notificationText').hidden=!statusText
   const age=x?Math.max(0,Math.floor(Date.now()/1000)-x.stamp):0
@@ -610,6 +620,14 @@ el('nativeAlerts').onchange=async e=>{const b=e.target;b.dataset.saving='1';b.di
 setInterval(()=>updateNotifications(),15000)
 el('backup').onclick=async()=>{try{await api('backup',{method:'POST'});set('backupStatus','Backup created');listBackups()}catch{set('backupStatus','Backup failed')}}
 async function listBackups(){const list=el('backupList');try{const names=await api('backups');list.replaceChildren();for(const n of names)list.add(new Option(n,n));el('restore').disabled=!names.length}catch{el('restore').disabled=true}}
+async function flightAction(control,action){
+ control.disabled=true
+ try{await api('flight',{method:'POST',headers:{'X-Hugin-Action':action}})}
+ catch{set('flightStatus','Overlay unavailable. Restart Hugin Desktop.')}
+ finally{control.disabled=false}
+}
+el('flightPlay').onclick=e=>flightAction(e.currentTarget,e.currentTarget.dataset.action)
+el('flightAuto').onchange=e=>flightAction(e.target,e.target.checked?'on':'off')
 el('autostart').onchange=async e=>{const b=e.target;b.disabled=true;try{await api('autostart',{method:'POST',headers:{'X-Hugin-Action':b.checked?'on':'off'}})}catch{b.checked=!b.checked}finally{b.disabled=false}}
 el('restore').onclick=async()=>{const name=el('backupList').value;if(!name||!confirm('Restore local database and character snapshots from '+name+' on next restart? Current data will be backed up.'))return;try{await api('restore',{method:'POST',body:name});set('backupStatus','Restore scheduled · exit and restart Hugin')}catch{set('backupStatus','Restore request failed')}}
 const homeNames={roster:'Characters',prices:'Market watch',favorites:'Favorites',materials:'Tracked materials'}

@@ -69,3 +69,28 @@ text=table.concat(parts)
 assert(text:find('"gear":[{"id":42',1,true) and not text:find('"itemLevel"',1,true) and not text:find('"key":"strength"',1,true))
 assert(text:find('"key":"health","value":1994',1,true))
 print("PASS: missing optional attributes do not stop snapshots")
+
+-- Flight edges, heartbeat and cancellation are independent of snapshot contents.
+local tick, riding, cancelled, clock, flights = nil, false, false, 10, {}
+function GetTime() return clock end
+function UnitOnTaxi(unit) assert(unit=="player");return riding end
+C_Timer.NewTicker=function(seconds,callback)
+ assert(seconds==1 and not tick)
+ tick=callback
+ return {Cancel=function() cancelled=true end}
+end
+C_Log.LogMessage=function(s)
+ if s:match("^HUGIN_FLIGHT ") then flights[#flights+1]=s end
+end
+F.sync("auto")
+F.sync("auto")
+assert(tick and #flights==0)
+riding=true;tick();tick()
+assert(#flights==1 and flights[1]=="HUGIN_FLIGHT 1797930000 1")
+clock=50;tick()
+assert(#flights==2 and flights[2]==flights[1])
+riding=false;tick();tick()
+assert(#flights==3 and flights[3]=="HUGIN_FLIGHT 1797930000 0")
+riding=true;tick();F.sync("off")
+assert(cancelled and #flights==5 and flights[5]==flights[3])
+print("PASS: taxi takeoff, heartbeat, landing and sync cancellation")

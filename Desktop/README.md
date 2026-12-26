@@ -73,3 +73,11 @@ Characters visar den aktiva eller valda tidigare synkade karaktären med namn ex
 Pennan visar ett utkast med kryssrutor och pilar. Save layout sparar ordningen lokalt för installationen. Cancel ångrar, Reset återställer standarden i utkastet. Minst ett avsnitt måste visas. I smala fönster hamnar avsnitten under varandra.
 
 Characters visar upp till fyra karaktärer och summerar hela kontolistan. View all öppnar karaktärsbladet. Market watch visar upp till sex sparade bevakningar. Jämförelserna bygger på lägsta listade styckpris inom samma marknad. Den senaste noteringen måste vara högst två timmar gammal och jämförelsepunkten ligga inom en timme från målet. Streck betyder att underlag saknas. Trendlinjen avser upp till 24 timmar. Tracked materials använder en sparad yrkesguide och senast synkade väskor. Detaljer finns under Guides.
+
+## Nattvarvet i Hugin Overlay (OVL-001)
+
+Öppna Settings → General → Nattvarvet och välj **Play Nattvarvet**. På Windows använder Hugin ett eget flyttbart Edge-fönster över andra fönster, med separat profil i `local/flight-profile`. Prova med WoW i fönsterläge eller kantlöst. Klicka i spelet för att styra det. Fokusbyte pausar en pågående runda. Minimera för att återvända till WoW. Fönstret ligger över även andra program medan det är öppet.
+
+För automatisk start, slå på **Open on flight paths** och skriv `/hg sync auto` i WoW. Addonet använder UnitOnTaxi för taxiresor. Det skickar start, landning och en livssignal var 40:e sekund under färd till General.log när autosynk är aktiv, även om Desktop-knappen är av. Varje sådan signal använder cirka 100 kB utfyllnad för att tömma loggbufferten. Kör `/hg sync off` för att stoppa synk. Desktop minimerar spelet vid landning eller efter 60 sekunder utan ny flygsignal. Stänger du det mitt under resan öppnas det inte igen på samma flygning. Kontrollera Windows-fokus och loggfördröjning i Forever.
+
+Originalets sex filer i Desktop/Nattvarvet ingår i uppdateringspaketet. Bygget hämtar three@0.128.0 från npm och kontrollerar SHA-512. En lokal startsida använder medföljande Three.js (MIT, THREE-LICENSE.txt) och pausar ljud när fönstret döljs. WebGL krävs. Originalets valfria typsnitt hämtas från Google Fonts, vilket innebär nätanrop vid öppning. Inga spelkommandon skickas till WoW.

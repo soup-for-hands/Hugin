@@ -25,3 +25,7 @@
 3. I SFK, högerklicka på Silverlaine's Family Seal och Worgenbane Talisman hos respektive boss. Prova också Arugal Must Die. Stäng huvudfönstret. Verifiera källorna, avfästning, vanligt vänsterklick, Alt-klick och Map entrance. Byt sida och kontrollera att återanvända knappar fungerar normalt.
 4. Vid Cooking 175 med tak 225 och Fishing inlärt, prova 17 Raw Mithril Head Trout. Följ länken från Fishing till Cooking. Kontrollera 17 av 50 och 33 i brist. Vid Enchanting 271 med tak 300 ska fyra försök med Enchant Shield - Greater Stamina ge ett uppskattat behov av 24 Dream Dust.
 5. Ta bort priser för ett ägt material och en mellanprodukt i ett testunderlag. Spend less now ska kunna använda lagret och det egna mellansteget en gång. Stoppa före ett oprissatt köp. Kontrollera att okänt lagervärde inte visas som noll.
+
+## OVL-001 · Nattvarvet
+
+Testa i Windows med Edge, WebGL och Forever i kantlöst läge. Settings → General → Play Nattvarvet ska starta ett enda flyttbart fönster, med egen profil. Testa ljud, fokus, WASD, Escape, minimera, återuppta, stäng och öppna igen. Kontrollera rekord efter omstart. Aktivera Open on flight paths och /hg sync auto. Vanligt mountande ska inte starta spelet. Kontrollera kort och lång taxiresa, landning, tappad synk, manuell stängning under färd, gammal logg, /reload och Exit Hugin. Kontrollera att WoW inte förlorar fokus vid automatisk öppning och att fönstret inte fastnar över andra program efter landning.

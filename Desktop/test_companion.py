@@ -169,3 +169,70 @@ class GameDiscoveryTests(unittest.TestCase):
             for value in (str(retail),str(retail.parent.parent),'','relative',str(retail)+'\nother'):
                 with self.assertRaises(ValueError):
                     c.game_path(value)
+
+class FlightTests(unittest.TestCase):
+    def test_flight_log(self):
+        reader=c.bridge.Reader()
+        reader.line(b"2026 [Info] HUGIN_FLIGHT 1700000000 1")
+        self.assertEqual(reader.flight,(1700000000,True))
+        reader.line(b"HUGIN_FLIGHT 1700000001 0 trailing")
+        self.assertEqual(reader.flight,(1700000000,True))
+        reader.line(b"HUGIN_FLIGHT 1700000002 0")
+        self.assertEqual(reader.flight,(1700000002,False))
+        self.assertIsNone(reader.packet)
+
+    def test_flight_transitions(self):
+        from unittest.mock import Mock
+        with tempfile.TemporaryDirectory() as d,patch.object(c.time,"time",return_value=1000) as now:
+            panel=c.Panel()
+            window=Mock()
+            controller=c.FlightOverlay(Path(d),panel,window)
+            controller.flight(1000,True)
+            controller.tick()
+            window.open.assert_not_called()
+            controller.flight(1000,False)
+            controller.tick("on")
+            self.assertTrue(c.FlightOverlay(Path(d),c.Panel(),window).panel["flightAuto"])
+            controller.flight(998,True)
+            controller.tick()
+            window.open.assert_not_called()
+            controller.flight(1001,True)
+            controller.tick()
+            controller.tick()
+            window.open.assert_called_once_with(True)
+            controller.flight(1002,False)
+            controller.tick()
+            window.hide.assert_called_once()
+            controller.tick("open")
+            self.assertTrue(panel["flightVisible"])
+            controller.tick("hide")
+            controller.flight(1003,True)
+            controller.tick()
+            controller.tick("hide")
+            controller.tick()
+            self.assertFalse(panel["flightVisible"])
+            controller.tick("open")
+            now.return_value=1070
+            controller.tick()
+            self.assertFalse(panel["flightVisible"])
+            self.assertFalse(controller.request("arbitrary"))
+            controller.tick("off")
+            self.assertFalse(panel["flightAuto"])
+
+    def test_game_package(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder=Path(d)
+            archive=folder/"addon.zip"
+            src=Path(c.__file__).parent/"Nattvarvet"
+            with ZipFile(archive,"w") as z:
+                for name in c.GAME_FILES:
+                    z.write(src/name,"Desktop/Nattvarvet/"+name)
+                z.writestr("Desktop/Nattvarvet/three.min.js","// fixture")
+                z.writestr("Desktop/Nattvarvet/THREE-LICENSE.txt","fixture")
+                z.writestr("Desktop/Nattvarvet/../unexpected","bad")
+            page=c.prepare_game(folder,archive)
+            self.assertFalse((folder/"unexpected").exists())
+            self.assertIn('src="three.min.js"',page.read_text("utf-8"))
+            self.assertNotIn("cdnjs.cloudflare.com",page.read_text("utf-8"))
+            for name in c.GAME_FILES:
+                self.assertEqual((page.parent/name).read_bytes(),(src/name).read_bytes())

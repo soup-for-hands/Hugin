@@ -70,3 +70,7 @@ Max vill nu se implementation. Första versionen av trackern är en del av addon
 ## [0032](../.hugin/history/0032-2026-12-25/HANDOVER.md) · 0.28.1 för speltest
 
 Jag valde högerklick för att fästa eller ta bort mål direkt från listor. Håll kvar vänsterklick för detaljer eller förhandsvisning. Visa förlorad rustning för tankar även i tooltip. Ge inget generellt förbud mot lättare rustning. Låt kontantplanen använda befintligt lager utan pris men avstå från att värdera det som gratis.
+
+## 0034 · Nattvarvet
+
+Användaren vill behålla det uppladdade 3D-spelet intakt, valde Desktop-overlay och bekräftade tillstånd att publicera spelkoden i det offentliga repot. Eget Edge-fönster, valfri automatisk öppning, spelaren styr fokus och ingen interaktion med WoW-processen. Första versionen har kvar fönsterlisten. Ingen ny huvudflik. Övriga prioriteringar enligt 0029 kvarstår.

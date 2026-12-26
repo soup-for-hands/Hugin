@@ -20,8 +20,14 @@ class Reader:
         self.key = None
         self.packet = None
         self.characters = {}
+        self.flight = None
 
     def line(self, line):
+        if b"HUGIN_FLIGHT " in line:
+            event = re.search(rb"(?:^|\s|\])HUGIN_FLIGHT (\d{10}) ([01])\s*$", line)
+            if event:
+                self.flight = (int(event[1]), event[2] == b"1")
+            return
         if b"FORGE2 " not in line:
             return
         match = RECORD.search(line)
@@ -134,6 +140,9 @@ def watch(path, state, cache=None):
     while True:
         try:
             fresh=reader.poll(path)
+            if reader.flight and hasattr(state,"overlay"):
+                state.overlay.flight(*reader.flight)
+                reader.flight = None
             if fresh and fresh is not last and (not last or fresh["stamp"]>=last["stamp"]):
                 last=fresh
                 if cache:

@@ -686,11 +686,17 @@ def serve(path,collector,open_browser=True,state=None):
         def log_message(self,*a):pass
         def do_POST(self):
             host=f"127.0.0.1:{self.server.server_port}"
-            if (self.path not in (prefix+"update",prefix+"icons",prefix+"browse",prefix+"connect",prefix+"layout",prefix+"pin",prefix+"backup",prefix+"restore",prefix+"autostart",prefix+"rule",prefix+"notification-read",prefix+"notification-preference") or self.headers.get("Host")!=host
+            if (self.path not in (prefix+"flight",prefix+"update",prefix+"icons",prefix+"browse",prefix+"connect",prefix+"layout",prefix+"pin",prefix+"backup",prefix+"restore",prefix+"autostart",prefix+"rule",prefix+"notification-read",prefix+"notification-preference") or self.headers.get("Host")!=host
                     or self.headers.get("Origin")!="http://"+host
                     or self.headers.get("X-Forge-Panel")!="1" or (self.path not in (prefix+"layout",prefix+"pin",prefix+"backup",prefix+"restore",prefix+"rule",prefix+"notification-read",prefix+"notification-preference") and not hasattr(state,"request_update"))):
                 self.send_error(403)
                 return
+            if self.path==prefix+"flight":
+                if not hasattr(state,"overlay") or self.headers.get("Content-Length","0")!="0" or self.headers.get("Transfer-Encoding"):
+                    self.send_error(403);return
+                if not state.overlay.request(self.headers.get("X-Hugin-Action")):
+                    self.send_error(400);return
+                self.send_response(204);self.end_headers();return
             if self.path==prefix+"layout":
                 try:
                     size=int(self.headers.get("Content-Length","0"))

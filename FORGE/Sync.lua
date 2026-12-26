@@ -266,18 +266,44 @@ end)
 for _,evt in ipairs({"PLAYER_MONEY","BAG_UPDATE_DELAYED","PLAYER_EQUIPMENT_CHANGED","PLAYER_XP_UPDATE","PLAYER_LEVEL_UP","ZONE_CHANGED","ZONE_CHANGED_NEW_AREA","SKILL_LINES_CHANGED","PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD","BANKFRAME_OPENED","BANKFRAME_CLOSED","PLAYERBANKSLOTS_CHANGED","PLAYERBANKBAGSLOTS_CHANGED","MAIL_INBOX_UPDATE","TRAIT_CONFIG_UPDATED","UNIT_STATS","UNIT_MAXHEALTH","UNIT_MAXPOWER"}) do
  F.safe(bus.RegisterEvent,bus,evt)
 end
+-- Only taxi routes count. A mount, glider or ordinary movement must not start a game.
+local taxiActive, taxiSent, taxiTimer = false, 0, nil
+local function flightSignal(active)
+ local ok=pcall(function()
+  C_Log.LogMessage("HUGIN_FLIGHT "..time().." "..(active and "1" or "0"))
+  -- General.log is buffered. Use the same padding as a forced character snapshot.
+  local filler="FORGEflush "..string.rep(".",3989)
+  for i=1,25 do C_Log.LogMessage(filler) end
+ end)
+ if ok then taxiActive=active;taxiSent=GetTime() end
+end
+local function observeFlight()
+ if not enabled or not F.db.autoBridge then return end
+ local active=not not optional(UnitOnTaxi,"player")
+ if active~=taxiActive or (active and GetTime()-taxiSent>=40) then
+  flightSignal(active)
+ end
+end
+local function stopFlight()
+ if taxiTimer then taxiTimer:Cancel();taxiTimer=nil end
+ if taxiActive then flightSignal(false) end
+end
 function F.sync(mode)
- if mode=="off" then F.db.autoBridge=nil;enabled=false;fastUntil=0;say("Sync off.");return end
+ if mode=="off" then stopFlight();F.db.autoBridge=nil;enabled=false;fastUntil=0;say("Sync off.");return end
  if not (C_Log and C_Log.LogMessage) then say("This client does not expose C_Log.LogMessage.");return end
  if mode=="auto" then
   F.db.autoBridge=true;enabled=true;fastUntil=0
+  if not taxiTimer and C_Timer.NewTicker and UnitOnTaxi then
+   taxiTimer=C_Timer.NewTicker(1,observeFlight)
+   observeFlight()
+  end
   say("Auto sync on. Local log only. /forge sync off to disable.")
   if not InCombatLockdown() then send(true,true) end
   return
  end
  if mode=="on" or mode=="test" or mode=="push" then
   if mode~="push" then
-   if mode=="on" then F.db.autoBridge=nil end
+   if mode=="on" then stopFlight();F.db.autoBridge=nil end
    enabled=true;fastUntil=mode=="test" and GetTime()+120 or 0
    if mode=="test" then
     local untilTime=fastUntil

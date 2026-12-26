@@ -8,7 +8,8 @@ import urllib.request
 from zipfile import ZipFile, ZIP_DEFLATED
 
 sys.path.insert(0, str(Path("Desktop").resolve()))
-from companion import VERSION, MODULES
+from companion import VERSION, MODULES, GAME_FILES
+from nattvarvet import package_game
 
 dist = Path("dist")
 dist.mkdir(exist_ok=True)
@@ -39,6 +40,7 @@ assert f"## Version: {VERSION}" in toc.splitlines()
 with ZipFile(update,"w",ZIP_DEFLATED) as z:
     for name in MODULES:
         z.write("Desktop/"+name)
+    package_game(z, dist, GAME_FILES)
     assert Path("FORGE/Art/Hugin.tga").is_file()
     assert Path("FORGE/Art/Mark.tga").is_file()
     z.write("FORGE/FORGE.toc")

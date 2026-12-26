@@ -262,6 +262,187 @@ def updates(root, addons, state):
             state["action"] = ""
 
 
+
+# These assets travel inside addon.zip so earlier five-module updaters can stage them.
+GAME_FILES = ("index.html", "js/world.js", "js/sim.js", "js/render.js", "js/audio.js", "js/main.js")
+
+
+def prepare_game(local, archive=None):
+    archive = archive or Path(__file__).with_name("addon.zip")
+    folder = local / "Nattvarvet"
+    folder.mkdir(exist_ok=True)
+    with zipfile.ZipFile(archive) as z:
+        files = {}
+        for name in (*GAME_FILES, "three.min.js", "THREE-LICENSE.txt"):
+            entry = z.getinfo("Desktop/Nattvarvet/" + name)
+            if entry.file_size > 2 << 20:
+                raise ValueError("Invalid game asset")
+            files[name] = z.read(entry)
+    # Keep the six original files intact. Only the local entry point uses bundled WebGL code.
+    cdn = b"https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
+    if files["index.html"].count(cdn) != 1:
+        raise ValueError("Unexpected Nattvarvet renderer")
+    files["play.html"] = files["index.html"].replace(cdn, b"three.min.js").replace(
+        b'</body>', b"""<script>
+document.addEventListener('visibilitychange',()=>{
+ if(typeof AC!=='undefined' && AC && document.hidden) AC.suspend().catch(()=>{})
+})
+</script></body>""")
+    for name in files:
+        dest = folder / name
+        dest.parent.mkdir(exist_ok=True)
+        if not dest.is_file() or dest.read_bytes() != files[name]:
+            tmp = dest.with_suffix(".tmp")
+            tmp.write_bytes(files[name])
+            tmp.replace(dest)
+    return folder / "play.html"
+
+
+class FlightWindow:
+    """Manage only the Edge app started with our dedicated profile."""
+    def __init__(self, local):
+        self.local = local
+        self.process = None
+
+    def find(self):
+        import ctypes as c
+        from ctypes import wintypes as w
+        if not self.process or self.process.poll() is not None:
+            return None
+        user = c.windll.user32
+        found = []
+        @c.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
+        def visit(hwnd, unused):
+            h = w.HWND(hwnd)
+            pid = w.DWORD()
+            user.GetWindowThreadProcessId(h, c.byref(pid))
+            if pid.value == self.process.pid and user.IsWindowVisible(h):
+                title = c.create_unicode_buffer(256)
+                user.GetWindowTextW(h, title, len(title))
+                if "Nattvarvet" in title.value:
+                    found.append(h)
+                    return False
+            return True
+        user.EnumWindows(visit, 0)
+        return found[0] if found else None
+
+    def open(self, automatic):
+        import ctypes as c
+        from ctypes import wintypes as w
+        user = c.windll.user32
+        handle = self.find()
+        if not handle:
+            edge = next((p for key in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA")
+                         if os.getenv(key) and (p := Path(os.environ[key]) / "Microsoft/Edge/Application/msedge.exe").is_file()), None)
+            if not edge:
+                raise RuntimeError("Microsoft Edge is required for Nattvarvet.")
+            page = prepare_game(self.local)
+            start = subprocess.STARTUPINFO()
+            start.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+            start.wShowWindow = 4 if automatic else 1
+            self.process = subprocess.Popen([str(edge), "--user-data-dir="+str(self.local/"flight-profile"),
+                "--no-first-run", "--no-default-browser-check", "--disable-background-mode",
+                "--window-size=1040,740", "--app="+page.as_uri()], startupinfo=start)
+            for _ in range(100):
+                handle = self.find()
+                if handle:
+                    break
+                time.sleep(.1)
+            if not handle:
+                raise RuntimeError("Could not attach the game window. Close Nattvarvet and retry.")
+        user.ShowWindow(handle, 4 if automatic else 9)
+        if not user.SetWindowPos(handle, w.HWND(-1), 0, 0, 0, 0, 0x13):
+            raise OSError("Always-on-top unavailable")
+
+    def hide(self, close=False):
+        import ctypes as c
+        handle = self.find()
+        if handle:
+            if close:
+                c.windll.user32.PostMessageW(handle, 0x10, 0, 0)
+            else:
+                # Minimizing fires the original game's blur/visibility pause handlers.
+                c.windll.user32.ShowWindow(handle, 6)
+
+
+class FlightOverlay:
+    def __init__(self, local, panel, window=None):
+        import queue
+        self.panel = panel
+        self.pref = local / "flight-overlay"
+        self.window = window or FlightWindow(local)
+        self.commands = queue.Queue(maxsize=8)
+        self.started = int(time.time())
+        self.last = 0
+        self.signal = (0, False)
+        self.flying = self.visible = False
+        panel.update(flightAuto=self.pref.is_file(), flightStatus="Ready", flightVisible=False)
+
+    def request(self, action):
+        import queue
+        if action not in ("open", "hide", "on", "off"):
+            return False
+        try:
+            self.commands.put_nowait(action)
+            return True
+        except queue.Full:
+            return False
+
+    def flight(self, stamp, active):
+        # Coalesce buffered log lines. Never launch from saved character snapshots.
+        if stamp >= max(self.started, self.signal[0]) and -3 <= time.time()-stamp <= 55:
+            self.signal = (stamp, active)
+
+    def show(self, automatic):
+        self.window.open(automatic)
+        self.visible = True
+        self.panel.update(flightVisible=True, flightStatus="Playing · landing minimizes the game" if self.flying else "Game open")
+
+    def hide(self):
+        if self.visible:
+            self.window.hide()
+            self.visible = False
+            self.panel.update(flightVisible=False, flightStatus="Minimized")
+
+    def tick(self, action=None):
+        if action in ("on","off"):
+            if action == "on":
+                self.pref.touch()
+            else:
+                self.pref.unlink(missing_ok=True)
+            self.panel["flightAuto"] = action == "on"
+        stamp, active = self.signal
+        if stamp >= self.last:
+            self.last = stamp
+            active = active and time.time()-stamp <= 60
+            if active != self.flying:
+                self.flying = active
+                if not active:
+                    self.hide()
+                elif self.panel["flightAuto"] and not self.visible and action != "hide":
+                    self.show(True)
+        if action == "open":
+            self.show(False)
+        elif action == "hide":
+            self.hide()
+        if self.visible and not self.window.find():
+            self.visible = False
+            self.panel.update(flightVisible=False, flightStatus="Ready")
+
+    def run(self):
+        import queue
+        while not self.panel.closing:
+            try:
+                action = self.commands.get(timeout=.5)
+            except queue.Empty:
+                action = None
+            try:
+                self.tick(action)
+            except (OSError, ValueError, RuntimeError, KeyError, zipfile.BadZipFile) as exc:
+                self.panel["flightStatus"] = str(exc) if isinstance(exc,RuntimeError) else "Cannot open overlay. Check the game package and Edge."
+        self.window.hide(close=True)
+
+
 def run(root):
     print("Hugin", VERSION, "· Keep this window open. Press Ctrl+C to exit.", flush=True)
     local = root / "local"
@@ -269,6 +450,9 @@ def run(root):
     state["desktop"]=VERSION
     if os.name=="nt":
         import winreg
+        state.overlay = FlightOverlay(local, state)
+        flight_thread = threading.Thread(target=state.overlay.run, daemon=True)
+        flight_thread.start()
         command='"'+str((root/"Hugin.exe").resolve())+'"'
         key=r"Software\Microsoft\Windows\CurrentVersion\Run"
         def autostart(enabled=None):
@@ -296,6 +480,8 @@ def run(root):
                         if (local/"quit").exists():
                             with state.install_lock:
                                 state.closing=True
+                            if hasattr(state,"overlay"):
+                                flight_thread.join(timeout=12)
                             server.shutdown()
                             return
                         if (local/"activate").exists():

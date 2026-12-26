@@ -133,3 +133,7 @@ UI-001–007. Testa verklig textbredd, porträtt, bildkanter, ikonernas tooltips
 - PROF-005 är rättat i simulerade tester. Kontrollera delvis lager, mellanprodukter och saknade prisuppgifter i Forever. Varje plan använder sitt eget underlag. Guiden reserverar fortfarande inget automatiskt.
 - PROF-002–004. Ett komplett materialunderlag för ett steg garanterar varken skillpoäng eller tillgång till formel, spö eller tränare. Kontrollera särskilt förtrollningarna. Fishing visar ett behov i Cooking, ingen garanti om fångst.
 - UI-003, DNG-001, GEAR-001. Kontrollera textrader med långa namn och högerklick med FlareUI. Föremål utan jämförelsestatistik går att spåra. Varningen om rustning förutsätter läsbara attribut. Lättare rustning kan fortfarande vara ett alternativ.
+
+## OVL-001 · Nattvarvet, pass 0034
+
+Windows/Forever är inte verifierat. Kontrollera särskilt Edge-processens fönster-ID, fokus vid start, automatisk minimering, General.log-fördröjning och ljud. Första versionen har vanlig fönsterlist, kräver Edge/WebGL och ligger över alla program. Automatiken kräver autosynk och klientens UnitOnTaxi. 
