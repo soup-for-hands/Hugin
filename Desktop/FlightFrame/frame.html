@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Nattvarvet · Hugin</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--rail:clamp(7px,1vw,12px);--head:clamp(54px,min(9vw,11vh),86px);--brass:linear-gradient(90deg,#130e09,#b98546 13%,#eed195 19%,#67431f 30%,#251e18 42%,#463828 71%,#a87942 82%,#27190e 94%,#0d0a08)}
+body{margin:0;overflow:hidden;background:#0b1011;user-select:none}
+main{position:absolute;inset:0;background:linear-gradient(90deg,#16120c,#473222 15%,#251b11 40%,#ba874e 48%,#261b11 60%,#473222 85%,#16120c);box-shadow:inset 0 0 0 1px #120f0c,inset 0 0 0 3px #896440,inset 0 0 0 4px #21170d}
+header{height:var(--head);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,3vw,42px);position:relative;background:radial-gradient(ellipse at center,#21494a88,transparent 72%),repeating-linear-gradient(130deg,#ffffff03 0 1px,transparent 1px 5px),linear-gradient(#2b302b,#101f20 34%,#0b1518 72%,#242017);box-shadow:inset 0 2px #22190f,inset 0 3px #ba9355,inset 0 6px #0009,inset 0 -2px #130e08,inset 0 -4px #c29a5c,inset 0 -6px #432b16,inset 0 -9px #0007}
+header:before,header:after{content:"";position:absolute;inset:50% 12%;height:5px;border-block:1px solid #916936;background:linear-gradient(90deg,transparent,#ae8349,transparent);mask-image:linear-gradient(90deg,transparent,#000 17% 83%,transparent);pointer-events:none}
+header:after{height:19px;margin-top:-7px;background:repeating-linear-gradient(45deg,transparent 0 9px,#986c35 9px 10px,transparent 10px 18px),repeating-linear-gradient(-45deg,transparent 0 9px,#ba9355 9px 10px,transparent 10px 18px);border:none;opacity:.65}
+strong{font:700 clamp(12px,1.35vw,16px) Georgia,serif;letter-spacing:.24em;color:#e3c48d;text-shadow:0 2px 2px black}
+img{position:absolute;left:50%;top:53%;transform:translate(-50%,-50%);height:118%;max-width:57vw;object-fit:contain;filter:drop-shadow(0 3px 3px #000);z-index:2;pointer-events:none}
+section{position:absolute;inset:var(--head) 0 0;background:var(--brass) left/var(--rail) 100% no-repeat,var(--brass) right/var(--rail) 100% no-repeat,linear-gradient(0deg,#150d07,#80502b 2px,#e6bd77 3px,#34281f 5px,#150e0b 8px)}
+iframe{position:absolute;inset:0 var(--rail) var(--rail);width:calc(100% - 2 * var(--rail));height:calc(100% - var(--rail));border:0;box-shadow:0 0 0 1px #000,0 0 0 2px #8f6c39}
+i{position:absolute;width:18px;height:18px;pointer-events:none;transform:rotate(45deg);background:radial-gradient(ellipse at 30% 30%,#a6f2e3,#238687 26%,#082d32 55%,#090f0e 60%);border:2px solid #aa7a40;box-shadow:0 0 0 2px #23150d,0 0 0 3px #805d36,2px 2px 5px #000;z-index:3}
+i:nth-of-type(odd){left:3px}i:nth-of-type(even){right:3px}i:nth-of-type(-n+2){top:-11px}i:nth-of-type(n+3){bottom:3px}
+button{position:absolute;top:calc(var(--head)/2);right:clamp(16px,2.6vw,35px);transform:translateY(-50%);font:600 13px Georgia,serif;color:#f5dcad;padding:6px 12px;border:1px solid #ac8043;border-radius:4px;background:linear-gradient(#383122,#191713);box-shadow:0 0 0 2px #090a08,inset 0 0 0 1px #554226;cursor:pointer;z-index:4}
+button:hover,button:focus-visible{color:white;border-color:#ffe09f;box-shadow:0 0 8px #fbb45670}
+.slim header,.slim i{display:none}.slim section,.slim iframe{inset:0;width:100%;height:100%}
+.slim button{top:0;right:50%;transform:translateX(50%);padding:3px 10px;opacity:.45;border-radius:0 0 5px 5px}
+.slim button:is(:hover,:focus-visible){opacity:1}
+@media(max-width:500px){strong{display:none}button{font-size:11px;padding:5px;right:10px}img{left:43%}i{width:12px;height:12px}}
+</style>
+</head>
+<body><main id="gameFrame">
+<header><strong>HUGIN</strong><img src="crest.webp" alt="Nattvarvet" draggable="false"></header>
+<section><iframe title="Nattvarvet" src="play.html" allow="autoplay; fullscreen"></iframe><i></i><i></i><i></i><i></i></section>
+<button type="button" aria-controls="gameFrame">Dölj ram</button>
+</main>
+<script>
+const frame=document.querySelector('main'), control=document.querySelector('button')
+function resize(slim){
+ frame.classList.toggle('slim',slim)
+ control.textContent=slim?'Visa ram':'Dölj ram'
+}
+try{resize(localStorage.getItem('hugin.frame')==='off')}catch{}
+control.onclick=()=>{
+ const slim=!frame.classList.contains('slim')
+ resize(slim)
+ try{localStorage.setItem('hugin.frame',slim?'off':'on')}catch{}
+ document.querySelector('iframe').focus()
+}
+</script></body></html>

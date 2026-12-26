@@ -13,3 +13,6 @@ Opportunities, My items och Portfolio är tre primära destinationsknappar i Mar
 ## [0028 – spårning i spelet](../.hugin/history/0028-2026-12-25/HANDOVER.md)
 
 Max vill att en framtida Hugin-tracker ska likna [FlareUI:s questlista på bilden](../.hugin/history/0028-2026-12-25/bilder/flareui.webp). Utgå från den smala, mörka och halvgenomskinliga panelen med tunn ram, låg rubrikrad, grupper och indragna mål. Innehållet ska gå att rulla inom panelen. Hela panelen ska gå att minimera. Använd bilden för proportioner och läsordning. Egna färger, text och detaljer följer Hugin.
+
+## 0035 · OVL-001
+Användaren vill ha en tydlig, egen Nattvarvet-skylt i överkanten av spelrutan. [Referens för proportioner](https://cdn-wow.mmoui.com/preview/pvw25704.jpg). Egen korpmedaljong, mörk turkos, mässing och guldbokstäver. Ramen ska kunna döljas under en runda. Se [pass 0035](../.hugin/history/0035-2026-12-26/HANDOVER.md).

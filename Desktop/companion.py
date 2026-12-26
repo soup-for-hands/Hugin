@@ -273,7 +273,7 @@ def prepare_game(local, archive=None):
     folder.mkdir(exist_ok=True)
     with zipfile.ZipFile(archive) as z:
         files = {}
-        for name in (*GAME_FILES, "three.min.js", "THREE-LICENSE.txt"):
+        for name in (*GAME_FILES, "frame.html", "crest.webp", "game.css", "three.min.js", "THREE-LICENSE.txt"):
             entry = z.getinfo("Desktop/Nattvarvet/" + name)
             if entry.file_size > 2 << 20:
                 raise ValueError("Invalid game asset")
@@ -288,6 +288,8 @@ document.addEventListener('visibilitychange',()=>{
  if(typeof AC!=='undefined' && AC && document.hidden) AC.suspend().catch(()=>{})
 })
 </script></body>""")
+    files["play.html"] = files["play.html"].replace(
+        b"</head>", b'<link rel="stylesheet" href="game.css"></head>')
     for name in files:
         dest = folder / name
         dest.parent.mkdir(exist_ok=True)
@@ -295,7 +297,7 @@ document.addEventListener('visibilitychange',()=>{
             tmp = dest.with_suffix(".tmp")
             tmp.write_bytes(files[name])
             tmp.replace(dest)
-    return folder / "play.html"
+    return folder / "frame.html"
 
 
 class FlightWindow:

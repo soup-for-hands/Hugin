@@ -227,11 +227,18 @@ class FlightTests(unittest.TestCase):
             with ZipFile(archive,"w") as z:
                 for name in c.GAME_FILES:
                     z.write(src/name,"Desktop/Nattvarvet/"+name)
+                for name in ("frame.html","crest.webp","game.css"):
+                    z.write(src.parent/"FlightFrame"/name,"Desktop/Nattvarvet/"+name)
                 z.writestr("Desktop/Nattvarvet/three.min.js","// fixture")
                 z.writestr("Desktop/Nattvarvet/THREE-LICENSE.txt","fixture")
                 z.writestr("Desktop/Nattvarvet/../unexpected","bad")
             page=c.prepare_game(folder,archive)
             self.assertFalse((folder/"unexpected").exists())
+            self.assertEqual(page.name,"frame.html")
+            self.assertIn('src="play.html"',page.read_text("utf-8"))
+            self.assertIn('src="crest.webp"',page.read_text("utf-8"))
+            page=page.with_name("play.html")
+            self.assertIn('href="game.css"',page.read_text("utf-8"))
             self.assertIn('src="three.min.js"',page.read_text("utf-8"))
             self.assertNotIn("cdnjs.cloudflare.com",page.read_text("utf-8"))
             for name in c.GAME_FILES:

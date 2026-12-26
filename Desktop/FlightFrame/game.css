@@ -1,0 +1,16 @@
+/* Only the packaged overlay uses the Hugin palette. */
+:root{--deep:#101718;--night:#172323;--bone:#f5ead5;--dim:#b3bdb5;--line:#4c4839;--pine:#ebc282}
+.sheet{background:linear-gradient(120deg,#1d2828f7,#0d1416f7 70%);border:1px solid #8a6a40;box-shadow:0 3px 22px #0009}
+#menu{padding:18px 22px 0;gap:14px;scrollbar-color:#82633e #101617}
+h1,h2,legend{font-family:Georgia,serif;color:var(--pine)}
+h1{font-size:clamp(23px,3.2vw,34px)}
+legend{letter-spacing:.02em;font-size:17px}
+#plan{width:110px;height:110px;box-shadow:0 0 0 1px #8f7244}
+button{background:linear-gradient(#243334,#192525);border:1px solid #465350;min-height:36px;padding:6px 10px}
+button:hover{background:#304541;border-color:#bc955a}
+button[aria-pressed=true]{color:#ffe0a2;background:linear-gradient(#423425,#30251a);border-color:#be9857;box-shadow:inset 0 0 0 2px #1c1914}
+button.go{background:linear-gradient(#a2462d,#702514);color:#fff3ce;border:1px solid #dfb268;box-shadow:inset 0 0 0 2px #572312,0 0 0 2px #151211;font:700 19px Georgia,serif;min-height:44px}
+button.go:hover{background:linear-gradient(#bf5d36,#852a12)}
+#start{position:sticky;bottom:10px;box-shadow:inset 0 0 0 2px #572312,0 0 0 2px #151211,0 10px 0 0 #111819,0 -6px 18px #101718;margin-bottom:12px}
+#clock{top:20px}
+@media(max-width:700px){#menu{padding:12px 14px 0}#clock{top:44px}#plan{width:82px;height:82px}}

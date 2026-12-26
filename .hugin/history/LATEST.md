@@ -1,5 +1,5 @@
 # Senaste arbetspass
 
-[0034 – Hugin Overlay med Nattvarvet](0034-2026-12-26/HANDOVER.md) och [0033 – lägeskontroll](0033-2026-12-26/HANDOVER.md).
+[0035 – Nattvarvets skylt och ram](0035-2026-12-26/HANDOVER.md) och [0034 – Nattvarvet i Hugin Overlay](0034-2026-12-26/HANDOVER.md).
 
-Kontrollera OVL-001 i Windows och Forever. Läs även [0032](0032-2026-12-25/HANDOVER.md) och [0031](0031-2026-12-25/HANDOVER.md) innan vidare arbete med levling. Tidigare speltest av 0.28.1 kvarstår.
+OVL-001 behöver fortfarande provas i Windows och Forever. Läs även 0032 och 0031 för levling. Senaste publicerade version vid passet var 0.28.1.

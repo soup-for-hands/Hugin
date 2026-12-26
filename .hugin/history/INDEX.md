@@ -1,4 +1,5 @@
 # Utvecklingshistorik
+- [0035 – 2026-12-26 – Nattvarvets skylt och ram](0035-2026-12-26/HANDOVER.md)
 - [0034 – 2026-12-26 – Första Hugin-overlayn med Nattvarvet](0034-2026-12-26/HANDOVER.md)
 - [0033 – 2026-12-26 – Lägeskontroll av 0.28.1](0033-2026-12-26/HANDOVER.md)
 - [0032 – 2026-12-25 – Utrustning, spårning och yrken i 0.28.1](0032-2026-12-25/HANDOVER.md)

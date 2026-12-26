@@ -11,6 +11,8 @@ INTEGRITY = "i0ap/E+OaSfzw7bD1TtYnPo3VEplkl70WX5fZqZnfZsE3k3aSFudqrrC9ldFZfYFkn1
 def package_game(z, dist, names):
     for name in names:
         z.write("Desktop/Nattvarvet/" + name)
+    for name in ("frame.html", "crest.webp", "game.css"):
+        z.write("Desktop/FlightFrame/" + name, "Desktop/Nattvarvet/" + name)
     archive = dist / "three-0.128.0.tgz"
     if not archive.is_file():
         urllib.request.urlretrieve(URL, archive)

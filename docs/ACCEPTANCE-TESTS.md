@@ -29,3 +29,6 @@
 ## OVL-001 · Nattvarvet
 
 Testa i Windows med Edge, WebGL och Forever i kantlöst läge. Settings → General → Play Nattvarvet ska starta ett enda flyttbart fönster, med egen profil. Testa ljud, fokus, WASD, Escape, minimera, återuppta, stäng och öppna igen. Kontrollera rekord efter omstart. Aktivera Open on flight paths och /hg sync auto. Vanligt mountande ska inte starta spelet. Kontrollera kort och lång taxiresa, landning, tappad synk, manuell stängning under färd, gammal logg, /reload och Exit Hugin. Kontrollera att WoW inte förlorar fokus vid automatisk öppning och att fönstret inte fastnar över andra program efter landning.
+
+## 0035 · OVL-001
+Prova att visa och dölja Hugin-ramen i Edge. Bekräfta att menyn går att rulla, Spela är åtkomlig, inga HUD-element täcks, muslåset släpper vid paus och landning, samt att ramval och tidigare rekord finns kvar vid omstart. Kontrollera Windows-skala och kantlöst WoW.
