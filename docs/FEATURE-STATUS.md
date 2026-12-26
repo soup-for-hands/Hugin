@@ -88,3 +88,6 @@ Gul status. UI-003 och GEAR-001 behåller utrustningslistan vid val av källa el
 ## 0034 · OVL-001
 
 Första Nattvarvet-overlayn är implementerad för Windows. Spelet provstartat med WebGL i Chromium, flyglogik simulerad. Gul status tills faktiska fönsterbyten och taxiresor verifierats i Windows/Forever.
+
+## 0036 · OVL-001 · 0.28.2
+Settings → Overlay styr fönster, automatisk öppning och landning. Gul tills Windows- och Forever-test. [Pass 0036](../.hugin/history/0036-2026-12-27/HANDOVER.md).

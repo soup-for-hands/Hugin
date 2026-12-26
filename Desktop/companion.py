@@ -14,7 +14,7 @@ import bridge
 import forge_desktop
 import update_addons as updater
 
-VERSION = "0.28.1"
+VERSION = "0.28.2"
 REPO = "repos/soup-for-hands/Hugin"
 MODULES = ("companion.py", "bridge.py", "forge_desktop.py", "update_addons.py", "index.html")
 
@@ -328,11 +328,34 @@ class FlightWindow:
         user.EnumWindows(visit, 0)
         return found[0] if found else None
 
+    sizes = {"compact": (800,600), "standard": (1040,740), "large": (1280,880)}
+
+    def configure(self, size, top, resize=False):
+        self.size, self.top = size, top
+        handle = self.find()
+        if handle:
+            self.place(handle, resize)
+
+    def place(self, handle, resize):
+        import ctypes as c
+        from ctypes import wintypes as w
+        user = c.windll.user32
+        width, height = self.sizes[self.size]
+        flags = 0x12 if resize else 0x13  # Never activate or move the window.
+        if not user.SetWindowPos(handle, w.HWND(-1 if self.top else -2), 0, 0, width, height, flags):
+            raise OSError("Overlay placement unavailable")
+
+    def shown(self):
+        import ctypes as c
+        handle = self.find()
+        return bool(handle and not c.windll.user32.IsIconic(handle))
+
     def open(self, automatic):
         import ctypes as c
         from ctypes import wintypes as w
         user = c.windll.user32
         handle = self.find()
+        fresh = not handle
         if not handle:
             edge = next((p for key in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA")
                          if os.getenv(key) and (p := Path(os.environ[key]) / "Microsoft/Edge/Application/msedge.exe").is_file()), None)
@@ -344,7 +367,7 @@ class FlightWindow:
             start.wShowWindow = 4 if automatic else 1
             self.process = subprocess.Popen([str(edge), "--user-data-dir="+str(self.local/"flight-profile"),
                 "--no-first-run", "--no-default-browser-check", "--disable-background-mode",
-                "--window-size=1040,740", "--app="+page.as_uri()], startupinfo=start)
+                "--window-size=%d,%d" % self.sizes[self.size], "--app="+page.as_uri()], startupinfo=start)
             for _ in range(100):
                 handle = self.find()
                 if handle:
@@ -353,8 +376,7 @@ class FlightWindow:
             if not handle:
                 raise RuntimeError("Could not attach the game window. Close Nattvarvet and retry.")
         user.ShowWindow(handle, 4 if automatic else 9)
-        if not user.SetWindowPos(handle, w.HWND(-1), 0, 0, 0, 0, 0x13):
-            raise OSError("Always-on-top unavailable")
+        self.place(handle, fresh)
 
     def hide(self, close=False):
         import ctypes as c
@@ -368,21 +390,38 @@ class FlightWindow:
 
 
 class FlightOverlay:
+    choices = {"on": ("flightAuto",True), "off": ("flightAuto",False),
+               "land-on": ("flightLand",True), "land-off": ("flightLand",False),
+               "top-on": ("flightTop",True), "top-off": ("flightTop",False),
+               **{size: ("flightSize",size) for size in FlightWindow.sizes}}
+
     def __init__(self, local, panel, window=None):
         import queue
         self.panel = panel
-        self.pref = local / "flight-overlay"
+        self.pref = local / "overlay.json"
         self.window = window or FlightWindow(local)
         self.commands = queue.Queue(maxsize=8)
         self.started = int(time.time())
         self.last = 0
         self.signal = (0, False)
         self.flying = self.visible = False
-        panel.update(flightAuto=self.pref.is_file(), flightStatus="Ready", flightVisible=False)
+        self.settings = dict(flightAuto=True,flightTop=True,flightLand=True,flightSize="standard")
+        try:
+            values = json.loads(self.pref.read_text("utf-8"))
+            if isinstance(values,dict):
+                for key,value in self.choices.values():
+                    if type(values.get(key)) is type(value) and values[key] == value:
+                        self.settings[key] = value
+        except FileNotFoundError:
+            pass
+        except (ValueError,OSError):
+            self.settings["flightAuto"] = False
+        panel.update(self.settings, flightStatus="Ready", flightVisible=False, flightActive=False)
+        self.window.configure(panel["flightSize"],panel["flightTop"])
 
     def request(self, action):
         import queue
-        if action not in ("open", "hide", "on", "off"):
+        if action not in ("open", "hide") and action not in self.choices:
             return False
         try:
             self.commands.put_nowait(action)
@@ -392,13 +431,21 @@ class FlightOverlay:
 
     def flight(self, stamp, active):
         # Coalesce buffered log lines. Never launch from saved character snapshots.
-        if stamp >= max(self.started, self.signal[0]) and -3 <= time.time()-stamp <= 55:
+        if stamp >= max(self.started, self.signal[0]) and -3 <= time.time()-stamp <= 12:
             self.signal = (stamp, active)
+            self.request_wake()
+
+    def request_wake(self):
+        import queue
+        try:
+            self.commands.put_nowait(None)
+        except queue.Full:
+            pass
 
     def show(self, automatic):
         self.window.open(automatic)
         self.visible = True
-        self.panel.update(flightVisible=True, flightStatus="Playing · landing minimizes the game" if self.flying else "Game open")
+        self.panel.update(flightVisible=True, flightStatus="Game open")
 
     def hide(self):
         if self.visible:
@@ -407,29 +454,36 @@ class FlightOverlay:
             self.panel.update(flightVisible=False, flightStatus="Minimized")
 
     def tick(self, action=None):
-        if action in ("on","off"):
-            if action == "on":
-                self.pref.touch()
-            else:
-                self.pref.unlink(missing_ok=True)
-            self.panel["flightAuto"] = action == "on"
+        if action in self.choices:
+            key,value = self.choices[action]
+            updated = {**self.settings,key:value}
+            temp = self.pref.with_suffix(".tmp")
+            temp.write_text(json.dumps(updated),encoding="utf-8")
+            temp.replace(self.pref)
+            self.settings = updated
+            self.panel.update(updated)
+            if key in ("flightSize","flightTop"):
+                self.window.configure(updated["flightSize"],updated["flightTop"],key=="flightSize")
+        if self.visible and not self.window.shown():
+            self.visible = False
+            self.panel.update(flightVisible=False, flightStatus="Ready")
         stamp, active = self.signal
         if stamp >= self.last:
             self.last = stamp
             active = active and time.time()-stamp <= 60
             if active != self.flying:
                 self.flying = active
+                self.panel["flightActive"] = active
                 if not active:
-                    self.hide()
+                    if self.panel["flightLand"]:
+                        self.hide()
                 elif self.panel["flightAuto"] and not self.visible and action != "hide":
                     self.show(True)
         if action == "open":
             self.show(False)
         elif action == "hide":
             self.hide()
-        if self.visible and not self.window.find():
-            self.visible = False
-            self.panel.update(flightVisible=False, flightStatus="Ready")
+
 
     def run(self):
         import queue

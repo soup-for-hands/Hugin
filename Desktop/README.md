@@ -1,4 +1,4 @@
-# Hugin Desktop 0.27.0
+# Hugin Desktop 0.28.2
 
 Nya Windows-skalet använder Edge i appläge och en ikon vid klockan. Den första installationen behöver hela Windows-paketet. Valfria föremålsikoner skickar föremåls-ID och ikonnamn till Wowhead och Zamimg. Senaste karaktär sparas lokalt mellan starter.
 
@@ -76,8 +76,10 @@ Characters visar upp till fyra karaktärer och summerar hela kontolistan. View a
 
 ## Nattvarvet i Hugin Overlay (OVL-001)
 
-Öppna Settings → General → Nattvarvet och välj **Play Nattvarvet**. På Windows använder Hugin ett eget flyttbart Edge-fönster över andra fönster, med separat profil i `local/flight-profile`. Prova med WoW i fönsterläge eller kantlöst. Klicka i spelet för att styra det. Fokusbyte pausar en pågående runda. Minimera för att återvända till WoW. Fönstret ligger över även andra program medan det är öppet.
+Öppna Settings → Overlay → Nattvarvet och välj **Play Nattvarvet**. På Windows använder Hugin ett eget flyttbart Edge-fönster över andra fönster, med separat profil i `local/flight-profile`. Prova med WoW i fönsterläge eller kantlöst. Klicka i spelet för att styra det. Fokusbyte pausar en pågående runda. Minimera för att återvända till WoW. Fönstret ligger över även andra program medan det är öppet.
 
-För automatisk start, slå på **Open on flight paths** och skriv `/hg sync auto` i WoW. Addonet använder UnitOnTaxi för taxiresor. Det skickar start, landning och en livssignal var 40:e sekund under färd till General.log när autosynk är aktiv, även om Desktop-knappen är av. Varje sådan signal använder cirka 100 kB utfyllnad för att tömma loggbufferten. Kör `/hg sync off` för att stoppa synk. Desktop minimerar spelet vid landning eller efter 60 sekunder utan ny flygsignal. Stänger du det mitt under resan öppnas det inte igen på samma flygning. Kontrollera Windows-fokus och loggfördröjning i Forever.
+Automatisk start är förvald. Kontrollera **Open Nattvarvet on takeoff** och skriv `/hg sync auto` i WoW. Addonet använder UnitOnTaxi för taxiresor. Det skickar start, landning och en livssignal var 40:e sekund under färd till General.log när autosynk är aktiv, även om Desktop-knappen är av. Varje sådan signal använder cirka 100 kB utfyllnad för att tömma loggbufferten. Kör `/hg sync off` för att stoppa synk. Desktop minimerar som standard spelet vid landning eller efter 60 sekunder utan ny flygsignal. Stänger du det mitt under resan öppnas det inte igen på samma flygning. Kontrollera Windows-fokus och loggfördröjning i Forever.
 
 Originalets sex filer i Desktop/Nattvarvet ingår i uppdateringspaketet. Bygget hämtar three@0.128.0 från npm och kontrollerar SHA-512. En lokal startsida använder medföljande Three.js (MIT, THREE-LICENSE.txt) och pausar ljud när fönstret döljs. WebGL krävs. Originalets valfria typsnitt hämtas från Google Fonts, vilket innebär nätanrop vid öppning. Inga spelkommandon skickas till WoW.
+
+I Settings → Overlay sparas öppning vid start, minimering vid landning, alltid överst och storlek lokalt i local/overlay.json. Alla tre val är på från början. Standard är 1040 × 740. Välj Compact eller Large för att ändra storlek. Tryck Play Nattvarvet för att prova utan flygning. När loggen rapporterar taxiresa visar Desktop On a flight path. Stäng av automatisk öppning om du enbart vill starta manuellt.

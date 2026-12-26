@@ -32,3 +32,6 @@ Testa i Windows med Edge, WebGL och Forever i kantlöst läge. Settings → Gene
 
 ## 0035 · OVL-001
 Prova att visa och dölja Hugin-ramen i Edge. Bekräfta att menyn går att rulla, Spela är åtkomlig, inga HUD-element täcks, muslåset släpper vid paus och landning, samt att ramval och tidigare rekord finns kvar vid omstart. Kontrollera Windows-skala och kantlöst WoW.
+
+## 0036 · OVL-001
+Efter Update från 0.28.1, välj Exit Hugin i systemfältet och starta om. Verifiera /reload och /hg check 0.28.2. Settings → Overlay ersätter General för Nattvarvet. Kontrollera /hg sync auto, start och landning, inaktiverad automatik, storlekarna och sparade val efter omstart.

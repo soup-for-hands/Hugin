@@ -187,6 +187,8 @@ class FlightTests(unittest.TestCase):
             panel=c.Panel()
             window=Mock()
             controller=c.FlightOverlay(Path(d),panel,window)
+            self.assertTrue(panel["flightAuto"])
+            controller.tick("off")
             controller.flight(1000,True)
             controller.tick()
             window.open.assert_not_called()
@@ -243,3 +245,28 @@ class FlightTests(unittest.TestCase):
             self.assertNotIn("cdnjs.cloudflare.com",page.read_text("utf-8"))
             for name in c.GAME_FILES:
                 self.assertEqual((page.parent/name).read_bytes(),(src/name).read_bytes())
+
+    def test_overlay_preferences_and_landing(self):
+        from unittest.mock import Mock
+        with tempfile.TemporaryDirectory() as d,patch.object(c.time,'time',return_value=1000):
+            w=Mock()
+            controller=c.FlightOverlay(Path(d),c.Panel(),w)
+            for action in ('land-off','top-off','compact'):
+                controller.tick(action)
+            w.configure.assert_called_with('compact',False,True)
+            panel=c.Panel()
+            controller=c.FlightOverlay(Path(d),panel,w)
+            self.assertFalse(panel['flightTop'] or panel['flightLand'])
+            self.assertEqual(panel['flightSize'],'compact')
+            controller.flight(1000,True)
+            controller.tick()
+            controller.flight(1001,False)
+            controller.tick()
+            w.open.assert_called_once_with(True)
+            w.hide.assert_not_called()
+            self.assertTrue(panel['flightVisible'])
+            w.shown.return_value=False
+            controller.tick()
+            self.assertFalse(panel['flightVisible'])
+            controller.tick('off')
+            self.assertFalse(c.FlightOverlay(Path(d),c.Panel(),w).panel['flightAuto'])

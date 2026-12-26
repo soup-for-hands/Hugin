@@ -10,3 +10,5 @@ Fönstret använder Edge i appläge eller din webbläsare om Edge saknas. Krysse
 
 Senaste synken sparas i local/character.json. /hg sync off stoppar ny synk. Marknadsdata gäller EU PvP Horde. Frivilliga Classic-ikoner använder Wowhead och Zamimg. Nätanropen avslöjar efterfrågade föremåls-ID:n och ikonnamn. Bilder lagras i local/icons.
 Ta bort local/game.txt med appen stängd för nytt mappval. Vid fel, läs local/error.log. Programmet är osignerat.
+
+Nattvarvet: välj Settings → Overlay → Play Nattvarvet. I WoW kör du /hg sync auto för automatisk öppning på flight paths. Edge och WebGL krävs. Standard är alltid överst och minimering vid landning. Efter Update, välj Exit Hugin via korpen och starta Hugin.exe igen för att läsa in ny Desktop-kod.

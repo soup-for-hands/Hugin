@@ -1,11 +1,10 @@
-## Hugin 0.28.1 · Speltest av utrustning, yrken och mål
+## Hugin 0.28.2 · Speltest av Nattvarvet
 
-- Högerklicka på ett uppdrag, ett föremål i bosslistan eller ett förslag i Upgrades för att följa det. Högerklicka igen för att ta bort det. Trackern kommer ihåg vald källa även när huvudfönstret är stängt.
-- Öppna **Dungeons** och välj **Map entrance** direkt från bossvyn.
-- Byt källa eller spec i **Upgrades** med utrustningslistan kvar. För tankar markeras lägre armor som en avvägning. Kontrollera gärna Barbaric Bracers med Protection.
-- **Fishing** visar när nästa Cooking-steg behöver rå fisk. Klicka på raden för att se recept och material. Nio steg i Enchanting har fått materialåtgång.
-- **Spend less now** räknar även med material du redan har men saknar pris på. Planen förutsätter ingen gratis påfyllning.
+Nattvarvet ingår i Hugin Desktop. Spelet öppnas som standard när du tar en flight path och minimeras vid landning. Vanliga mounts startar inte spelet.
 
-Uppdatera via Hugin Desktop. Vänta på bekräftelsen och kör sedan /reload och /hg check. Förväntad addonversion är 0.28.1. Starta om Desktop från systemfältet för att läsa in det nya paketet.
+1. Välj Settings → Game & updates → Check for updates och sedan Update om WoW körs. Vänta på bekräftelse.
+2. Avsluta Hugin via korpen vid klockan, välj Exit Hugin och starta Hugin.exe igen. Det räcker inte att stänga läsarfönstret.
+3. I WoW, kör `/reload`, `/hg check` och vid behov `/hg sync auto` utanför strid. Kontrollera 0.28.2.
+4. Under Settings → Overlay kan du provstarta med Play Nattvarvet, välja fönsterstorlek, alltid överst och ändra beteendet vid start och landning. Knappen Dölj ram sitter i spelet.
 
-Osignerad speltestversion. Bekräfta mängder och skillkrav i Forever innan du köper material. Uppskattade skillökningar kan variera. Markets och Desktop-vyerna är oförändrade.
+Windows med Edge och WebGL krävs. Använd fönsterläge eller kantlöst WoW. Fönstret kan ligga över andra program. Three.js följer med, typsnitt kan hämtas från Google Fonts. Flygstatus överförs i den lokala loggen när autosynk är aktiv. Speltesta gärna fokus, ljud, paus och korta flygresor. Det här är ett osignerat speltestpaket. Verklig Windows- och Forever-körning återstår att bekräfta.

@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: |cffffc24aHugin|r
 ## Notes: Personal adviser for WoW Forever. /hg
-## Version: 0.28.1
+## Version: 0.28.2
 ## SavedVariablesPerCharacter: ForgeCharacter
 ## OptionalDeps: Auctionator, TradeSkillMaster
 Data.lua
