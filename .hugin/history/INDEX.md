@@ -1,4 +1,5 @@
 # Utvecklingshistorik
+- [0039 – 2026-12-27 – Första Win32-testet](0039-2026-12-27/HANDOVER.md)
 - [0038 – 2026-12-27 – Windows-omdesign](0038-2026-12-27/HANDOVER.md)
 - [0037 – 2026-12-27 – Alt+H och Desktop-uppdateringar](0037-2026-12-27/HANDOVER.md)
 - [0036 – 2026-12-27 – Overlay-inställningar och speltest 0.28.2](0036-2026-12-27/HANDOVER.md)

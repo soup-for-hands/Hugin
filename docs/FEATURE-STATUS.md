@@ -94,3 +94,6 @@ Settings → Overlay styr fönster, automatisk öppning och landning. Gul tills 
 
 ## 0.28.3 · OVL-001 och DESK-001
 Alt+H och /hg overlay styr Nattvarvet via General.log. Desktop jämför app och addon separat och kan startas om från läsaren. Windows och Forever återstår att speltesta.
+
+## 0039 · OVL-001
+[HuginLab](../Native/README.md) är en separat Win32-prototyp med testdata. Korskompilerad, återstår att köra i Windows.
